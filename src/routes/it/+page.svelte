@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ScanProgress from '#lib/components/ScanProgress.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	let { data } = $props();
 	const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -12,7 +13,7 @@
 	<h1>Übersicht</h1>
 </div>
 
-{#if data.pending}<p class="note" role="status">Gerade läuft ein Scan.</p>{/if}
+<ScanProgress initial={data.status} />
 
 {#if data.scan}
 	<div class="grid">
@@ -81,11 +82,5 @@
 	}
 	.empty p {
 		margin: 8px 0 0;
-	}
-	.note {
-		background: var(--accent-soft);
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
 	}
 </style>

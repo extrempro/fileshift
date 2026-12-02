@@ -219,6 +219,56 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 		expect(found.map((f) => f.rule)).toEqual(['unreadable']);
 	});
 
+	it('meldet den Fortschritt und räumt ihn am Ende weg', async () => {
+		const { getDb } = await import('../db/index.ts');
+		const { scans, sources } = await import('../db/schema.ts');
+		const { runScan } = await import('./scan.ts');
+		await getDb().update(sources).set({ containerPath: root });
+		const seen: string[] = [];
+		const scanId = await runScan({
+			afterWalk: async (id, _touch, progress) => {
+				const [row] = await getDb().select().from(scans).where(eq(scans.id, id));
+				seen.push((row.stats as { progress: { phase: string } }).progress.phase);
+				await progress({ phase: 'acl', done: 2, total: 5 }, true);
+				const [again] = await getDb().select().from(scans).where(eq(scans.id, id));
+				expect((again.stats as { progress: unknown }).progress).toEqual({
+					phase: 'acl',
+					done: 2,
+					total: 5
+				});
+				return {};
+			}
+		});
+		expect(seen).toEqual(['compare']);
+		const [done] = await getDb().select().from(scans).where(eq(scans.id, scanId));
+		expect((done.stats as { progress?: unknown }).progress).toBeUndefined();
+		expect((done.stats as { files: number }).files).toBeGreaterThan(0);
+	});
+
+	it('Stand für die Anzeige: nichts, wartet, läuft; abgebrochene Läufe werden beendet', async () => {
+		const { getDb } = await import('../db/index.ts');
+		const { jobs, scans } = await import('../db/schema.ts');
+		const { scanStatus } = await import('./queue.ts');
+		const { runScan } = await import('./scan.ts');
+		await getDb().delete(jobs);
+		expect(await scanStatus()).toEqual({ state: 'idle', startedAt: null, progress: null });
+		await getDb().insert(jobs).values({ type: 'scan', status: 'running' });
+		expect((await scanStatus()).state).toBe('queued');
+		const [stuck] = await getDb()
+			.insert(scans)
+			.values({ status: 'running', stats: { progress: { phase: 'walk', files: 12, folders: 3 } } })
+			.returning();
+		expect(await scanStatus()).toMatchObject({
+			state: 'running',
+			progress: { phase: 'walk', files: 12, folders: 3 }
+		});
+		// Ein neuer Lauf beendet den hängengebliebenen
+		await runScan();
+		const [old] = await getDb().select().from(scans).where(eq(scans.id, stuck.id));
+		expect(old).toMatchObject({ status: 'failed', error: 'Abgebrochen (Neustart)' });
+		await getDb().delete(jobs);
+	});
+
 	it('Zeitplan reiht höchstens einen Scan je Tag ein', async () => {
 		const { enqueueDueScan, requestScan } = await import('./queue.ts');
 		// Heute lief schon ein Scan: nichts einreihen

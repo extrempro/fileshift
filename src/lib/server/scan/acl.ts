@@ -174,7 +174,8 @@ export async function collectAcls(
 	scanId: string,
 	read: AclReader,
 	depth: number,
-	touch: () => Promise<void> = async () => {}
+	touch: () => Promise<void> = async () => {},
+	onProgress: (done: number, total: number) => Promise<void> = async () => {}
 ): Promise<AclStats> {
 	const db = getDb();
 	const rows = await db
@@ -215,6 +216,7 @@ export async function collectAcls(
 		while (!aborted && next < rows.length) {
 			await one(rows[next++], false);
 			await touch();
+			await onProgress(next, rows.length);
 		}
 	};
 	await Promise.all([worker(), worker(), worker(), worker()]);

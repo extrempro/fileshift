@@ -133,6 +133,7 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 ### Ablauf
 
 - Läuft zeitgesteuert (Standard: täglich 02:00) und auf Knopfdruck.
+- Während des Laufs zeigen Übersicht und Prüfbericht den Schritt und den Fortschritt; die Anzeige aktualisiert sich von selbst.
 - Geht rekursiv über alle konfigurierten Quellen.
 - Speichert pro Ordner: Pfad, Inode, Anzahl Dateien und Unterordner (direkt und gesamt), Größe, jüngste Änderung im Teilbaum, Anteil inaktiver Dateien (über 2 bzw. 5 Jahre unverändert), Berechtigungen (nur wo die Vererbung unterbrochen ist oder auf oberster Ebene).
 - Berechtigungen werden bis zu einer einstellbaren Ordnertiefe gelesen (Standard: 3 Ebenen). Gespeichert werden sie für die oberste Ebene und für Ordner mit eigenen, nicht geerbten Rechten. Schlägt das Lesen fehl, läuft der Scan trotzdem durch; der Hinweis steht in der Ansicht „Berechtigungen“.

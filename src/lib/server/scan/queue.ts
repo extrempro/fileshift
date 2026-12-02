@@ -1,5 +1,5 @@
 /** Scan-Aufträge einreihen: auf Knopfdruck und nach Zeitplan (täglich). */
-import { and, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { getDb } from '../db/index.ts';
 import { jobs, scans, sources } from '../db/schema.ts';
 import { getSetting } from '../settings.ts';
@@ -12,6 +12,32 @@ export async function scanPending(): Promise<boolean> {
 		.where(and(eq(jobs.type, 'scan'), inArray(jobs.status, ['queued', 'running'])))
 		.limit(1);
 	return !!row;
+}
+
+export interface ScanStatus {
+	state: 'idle' | 'queued' | 'running';
+	startedAt: string | null;
+	progress: {
+		phase?: string;
+		files?: number;
+		folders?: number;
+		done?: number;
+		total?: number;
+	} | null;
+}
+
+/** Stand für die Fortschrittsanzeige: wartet ein Scan, läuft einer, und in welchem Schritt? */
+export async function scanStatus(): Promise<ScanStatus> {
+	if (!(await scanPending())) return { state: 'idle', startedAt: null, progress: null };
+	const [running] = await getDb()
+		.select({ startedAt: scans.startedAt, stats: scans.stats })
+		.from(scans)
+		.where(eq(scans.status, 'running'))
+		.orderBy(desc(scans.startedAt))
+		.limit(1);
+	if (!running) return { state: 'queued', startedAt: null, progress: null };
+	const progress = (running.stats as { progress?: ScanStatus['progress'] }).progress ?? null;
+	return { state: 'running', startedAt: running.startedAt.toISOString(), progress };
 }
 
 /** Reiht einen Scan ein, wenn keiner läuft oder wartet. */

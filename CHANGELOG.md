@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.6.0 · 02.12.2026 · Fortschritt des Scans
+
+- Neu: Übersicht und Prüfbericht zeigen, in welchem Schritt ein laufender Scan ist und wie weit: Dateien erfassen, Arbeitsmappen prüfen, mit dem vorherigen Scan vergleichen, Berechtigungen lesen, Gruppen und Personen zuordnen.
+- Die Anzeige aktualisiert sich von selbst. Ist der Scan fertig, erscheinen die neuen Ergebnisse ohne Neuladen.
+- Ein Scan, der durch einen Neustart abgebrochen wurde, gilt jetzt als abgebrochen und nicht mehr als laufend.
+
 ## 0.5.0 · 02.12.2026 · Gruppen aus dem lokalen AD
 
 - Neu: fileshift kann Gruppen aus den Ordnerrechten direkt im lokalen Active Directory nachschlagen (LDAPS). Damit erscheinen auch Gruppen mit Namen und Mitgliedern, die nicht nach Entra synchronisiert sind.

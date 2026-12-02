@@ -140,7 +140,8 @@ export async function checkExcelLinks(
 	scanId: string,
 	prevId: string | null,
 	containerPaths: Map<string, string>,
-	touch: () => Promise<void> = async () => {}
+	touch: () => Promise<void> = async () => {},
+	onProgress: (done: number, total: number) => Promise<void> = async () => {}
 ): Promise<ExcelStats> {
 	const db = getDb();
 	const stats: ExcelStats = { checked: 0, withLinks: 0, carriedOver: 0, errors: 0 };
@@ -166,6 +167,7 @@ export async function checkExcelLinks(
 		order by c.path`)) as unknown as { source_id: string; path: string }[];
 
 	let next = 0;
+	await onProgress(0, candidates.length);
 	const worker = async () => {
 		while (next < candidates.length) {
 			const file = candidates[next++];
@@ -192,6 +194,7 @@ export async function checkExcelLinks(
 				stats.errors++; // gesperrt, nicht lesbar oder beschädigt
 			}
 			await touch();
+			await onProgress(stats.checked, candidates.length);
 		}
 	};
 	await Promise.all([worker(), worker(), worker(), worker()]);

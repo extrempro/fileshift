@@ -11,14 +11,16 @@ import {
 	scanState,
 	setException
 } from '#lib/server/report.ts';
-import { requestScan, scanPending } from '#lib/server/scan/queue.ts';
+import { requestScan, scanStatus } from '#lib/server/scan/queue.ts';
 
 export async function load({ url, locals }) {
 	const state = await scanState();
-	const pending = await scanPending();
+	const status = await scanStatus();
+	const pending = status.state !== 'idle';
 	const base = {
 		isAdmin: isItAdmin(locals.principal),
 		pending,
+		status,
 		lastFailed: state.lastFailed?.error ?? null
 	};
 	if (!state.latest) return { ...base, scan: null };

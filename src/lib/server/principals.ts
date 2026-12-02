@@ -195,7 +195,8 @@ export async function resolvePrincipals(
 	scanId: string,
 	get: GraphGet,
 	maxAgeMs = 20 * 60 * 60 * 1000,
-	directory: Directory | null = null
+	directory: Directory | null = null,
+	onProgress: (done: number, total: number) => Promise<void> = async () => {}
 ): Promise<ResolveStats> {
 	const db = getDb();
 	const sids = await sidsOfScan(scanId);
@@ -220,7 +221,9 @@ export async function resolvePrincipals(
 			.filter((p) => p.resolvedAt && Date.now() - p.resolvedAt.getTime() < maxAgeMs)
 			.map((p) => p.sid)
 	);
+	let done = 0;
 	for (const sid of sids) {
+		await onProgress(done++, sids.length);
 		if (fresh.has(sid)) continue;
 		const cls = classifySid(sid);
 		try {

@@ -2,7 +2,7 @@ import { count, eq } from 'drizzle-orm';
 import { getDb } from '#lib/server/db/index.ts';
 import { areas, sources } from '#lib/server/db/schema.ts';
 import { kpis, scanState } from '#lib/server/report.ts';
-import { scanPending } from '#lib/server/scan/queue.ts';
+import { scanStatus } from '#lib/server/scan/queue.ts';
 
 export async function load() {
 	const db = getDb();
@@ -10,11 +10,11 @@ export async function load() {
 		db.select({ n: count() }).from(sources).where(eq(sources.active, true)),
 		db.select({ n: count() }).from(areas),
 		scanState(),
-		scanPending()
+		scanStatus()
 	]);
 	return {
 		counts: { sources: s.n, areas: a.n },
-		pending,
+		status: pending,
 		scan: state.latest
 			? {
 					startedAt: state.latest.startedAt,

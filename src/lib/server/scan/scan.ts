@@ -67,6 +67,17 @@ export interface ScanStats {
 	excel: ExcelStats;
 }
 
+/** Zwischenstand eines laufenden Scans (steht während des Laufs in scan.stats.progress). */
+export interface ScanProgress {
+	phase: 'walk' | 'excel' | 'compare' | 'acl' | 'principals';
+	files?: number;
+	folders?: number;
+	done?: number;
+	total?: number;
+}
+
+export type ProgressFn = (p: ScanProgress, force?: boolean) => Promise<void>;
+
 export interface ScanOptions {
 	/** Wird regelmäßig aufgerufen, damit der Auftrag nicht als hängend gilt. */
 	touch?: () => Promise<void>;
@@ -75,7 +86,11 @@ export interface ScanOptions {
 	 * Wird nach dem Durchlauf aufgerufen (Berechtigungen lesen, Kennungen auflösen).
 	 * Das Ergebnis landet in den Kennzahlen; ein Fehler bricht den Scan nicht ab.
 	 */
-	afterWalk?: (scanId: string, touch: () => Promise<void>) => Promise<Record<string, unknown>>;
+	afterWalk?: (
+		scanId: string,
+		touch: () => Promise<void>,
+		progress: ProgressFn
+	) => Promise<Record<string, unknown>>;
 }
 
 interface Ctx {
@@ -87,7 +102,10 @@ interface Ctx {
 	folderBatch: Batcher<FolderRow>;
 	findingBatch: Batcher<FindingRow>;
 	counts: Record<string, number>;
+	/** Bisher erfasste Dateien und Ordner über alle Quellen */
+	seen: { files: number; folders: number };
 	touch: () => Promise<void>;
+	progress: ProgressFn;
 }
 
 async function addHits(ctx: Ctx, path: string, hits: Hit[]) {
@@ -144,6 +162,7 @@ async function walk(ctx: Ctx, absPath: string, relPath: string, depth: number): 
 			}
 			const mtime = Number(stat.mtimeMs);
 			filesDirect++;
+			ctx.seen.files++;
 			totals.files++;
 			totals.bytes += stat.size;
 			if (mtime > totals.lastModified) totals.lastModified = mtime;
@@ -201,7 +220,9 @@ async function walk(ctx: Ctx, absPath: string, relPath: string, depth: number): 
 		inactiveShare5y: totals.files ? Math.round((totals.old5y / totals.files) * 100) : null,
 		readable
 	});
+	ctx.seen.folders++;
 	await ctx.touch();
+	await ctx.progress({ phase: 'walk', files: ctx.seen.files, folders: ctx.seen.folders });
 	return totals;
 }
 
@@ -249,6 +270,11 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 		.where(eq(scans.status, 'done'))
 		.orderBy(desc(scans.startedAt))
 		.limit(1);
+	// Ein früherer Lauf, der nicht zu Ende kam (z. B. Neustart des Workers), gilt als abgebrochen
+	await db
+		.update(scans)
+		.set({ status: 'failed', finishedAt: new Date(), error: 'Abgebrochen (Neustart)' })
+		.where(eq(scans.status, 'running'));
 	const [scan] = await db.insert(scans).values({}).returning({ id: scans.id });
 
 	let lastTouch = Date.now();
@@ -259,8 +285,19 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 		}
 	};
 
+	let lastProgress = 0;
+	const progress: ProgressFn = async (p, force = false) => {
+		if (!force && Date.now() - lastProgress < 3000) return;
+		lastProgress = Date.now();
+		await db
+			.update(scans)
+			.set({ stats: { progress: p } })
+			.where(eq(scans.id, scan.id));
+	};
+
 	try {
 		const counts: Record<string, number> = {};
+		const seen = { files: 0, folders: 0 };
 		const sum = { files: 0, folders: 0, bytes: 0n };
 		for (const source of active) {
 			const ctx: Ctx = {
@@ -272,7 +309,9 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 				folderBatch: new Batcher<FolderRow>((rows) => db.insert(folders).values(rows)),
 				findingBatch: new Batcher<FindingRow>((rows) => db.insert(findings).values(rows)),
 				counts,
-				touch
+				seen,
+				touch,
+				progress
 			};
 			const totals = await walk(ctx, source.containerPath, '', 0);
 			await ctx.fileBatch.flush();
@@ -288,10 +327,12 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 			scan.id,
 			prev?.id ?? null,
 			new Map(active.map((a) => [a.id, a.containerPath])),
-			touch
+			touch,
+			(done, total) => progress({ phase: 'excel', done, total }, done === 0)
 		);
 		counts.warning = (counts.warning ?? 0) + excel.withLinks + excel.carriedOver;
 
+		await progress({ phase: 'compare' }, true);
 		const stats: ScanStats = {
 			files: sum.files,
 			folders: sum.folders,
@@ -306,7 +347,7 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 		let extra: Record<string, unknown> = {};
 		if (opts.afterWalk) {
 			try {
-				extra = await opts.afterWalk(scan.id, touch);
+				extra = await opts.afterWalk(scan.id, touch, progress);
 			} catch (err) {
 				extra = {
 					permissionsError: (err instanceof Error ? err.message : String(err)).slice(0, 500)

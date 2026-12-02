@@ -5,10 +5,12 @@ import { createLdapDirectory, readLdapConfig } from '../ldap.ts';
 import { resolvePrincipals } from '../principals.ts';
 import { getSetting } from '../settings.ts';
 import { aclDepth, collectAcls, createSmbcaclsReader, readSmbCredentials } from './acl.ts';
+import type { ProgressFn } from './scan.ts';
 
 export async function readPermissions(
 	scanId: string,
-	touch: () => Promise<void>
+	touch: () => Promise<void>,
+	progress: ProgressFn = async () => {}
 ): Promise<Record<string, unknown>> {
 	const cred = readSmbCredentials();
 	if (!cred) return { acl: { skipped: 'Zugangsdaten für die Freigabe fehlen (NAS_READ_USER)' } };
@@ -16,7 +18,10 @@ export async function readPermissions(
 	const reader = await createSmbcaclsReader(cred);
 	let acl;
 	try {
-		acl = await collectAcls(scanId, reader.read, depth, touch);
+		await progress({ phase: 'acl', done: 0 }, true);
+		acl = await collectAcls(scanId, reader.read, depth, touch, (done, total) =>
+			progress({ phase: 'acl', done, total })
+		);
 	} finally {
 		await reader.close();
 	}
@@ -25,7 +30,13 @@ export async function readPermissions(
 	const ldap = readLdapConfig();
 	const directory = ldap ? await createLdapDirectory(ldap) : null;
 	try {
-		return { acl, principals: await resolvePrincipals(scanId, graphGet, undefined, directory) };
+		await progress({ phase: 'principals', done: 0 }, true);
+		return {
+			acl,
+			principals: await resolvePrincipals(scanId, graphGet, undefined, directory, (done, total) =>
+				progress({ phase: 'principals', done, total })
+			)
+		};
 	} finally {
 		await directory?.close();
 	}

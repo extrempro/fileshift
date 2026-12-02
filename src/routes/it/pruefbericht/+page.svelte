@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import ScanProgress from '#lib/components/ScanProgress.svelte';
 	import { withParams } from '#lib/query.ts';
 	import {
 		CATEGORIES,
@@ -65,6 +66,8 @@
 		{/if}
 	</div>
 </div>
+
+<ScanProgress initial={data.status} />
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
