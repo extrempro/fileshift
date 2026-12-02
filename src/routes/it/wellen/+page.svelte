@@ -72,6 +72,24 @@
 			{/if}
 		</p>
 
+		{#if w.largest.length > 0 && w.storage.light !== 'unknown'}
+			<details open={w.storage.light !== 'ok'}>
+				<summary>Größte Ordner der Welle</summary>
+				<ul class="largest">
+					{#each w.largest as f (f.areaName + '/' + f.path)}
+						<li>
+							<span class="mono">{f.path}</span>
+							<span class="muted small">· {f.areaName}</span>
+							<strong>{formatBytes(f.bytes)}</strong>
+							{#if f.old}
+								<span class="tag">seit 3 Jahren fast unverändert: Archiv oder Verbleib prüfen</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</details>
+		{/if}
+
 		<div class="scroll">
 			<table>
 				<thead>
@@ -240,3 +258,13 @@
 		{/if}
 	</section>
 {/if}
+
+<style>
+	.largest {
+		margin: 6px 0 12px;
+		padding-left: 18px;
+	}
+	.largest li {
+		margin: 4px 0;
+	}
+</style>

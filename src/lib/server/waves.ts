@@ -5,7 +5,7 @@ import { areasOverview } from './area-release.ts';
 import { getDb } from './db/index.ts';
 import { areas, folders, mappings, waves } from './db/schema.ts';
 import { latestScanId } from './mappings.ts';
-import { waveLight } from '../storage.ts';
+import { largest, waveLight } from '../storage.ts';
 import { loadStorage } from './storage.ts';
 
 /** Geschätzter Speicherbedarf je Welle in Bytes, mit Aufschlag für Versionen. */
@@ -50,10 +50,57 @@ export async function waveForecasts(): Promise<Map<string, bigint>> {
 	return out;
 }
 
+/** Die größten zugeordneten Ordner je Welle: Hilfe, wenn der Platz knapp wird. */
+export async function waveLargestFolders(n = 5) {
+	const db = getDb();
+	const scanId = await latestScanId();
+	if (!scanId) return new Map<string, LargeFolder[]>();
+	const rows = await db
+		.select({
+			waveId: areas.waveId,
+			areaName: areas.name,
+			path: mappings.sourcePath,
+			bytes: folders.bytesTotal,
+			inactiveShare3y: folders.inactiveShare3y
+		})
+		.from(mappings)
+		.innerJoin(areas, eq(areas.id, mappings.areaId))
+		.innerJoin(
+			folders,
+			and(
+				eq(folders.scanId, scanId),
+				eq(folders.sourceId, mappings.sourceId),
+				eq(folders.path, mappings.sourcePath)
+			)
+		)
+		.where(sql`${mappings.targetKind} <> 'nas' and ${areas.waveId} is not null`);
+	const out = new Map<string, LargeFolder[]>();
+	for (const r of rows) {
+		const list = out.get(r.waveId!) ?? [];
+		list.push({
+			areaName: r.areaName,
+			path: r.path,
+			bytes: Number(r.bytes),
+			// über 90 % der Dateien seit 3 Jahren unverändert: Kandidat für Archiv oder Verbleib
+			old: (r.inactiveShare3y ?? 0) > 90
+		});
+		out.set(r.waveId!, list);
+	}
+	for (const [id, list] of out) out.set(id, largest(list, n));
+	return out;
+}
+
+export interface LargeFolder {
+	areaName: string;
+	path: string;
+	bytes: number;
+	old: boolean;
+}
+
 /** Alle Wellen mit ihren Bereichen, Stand und Speicherbedarf. */
 export async function listWaves() {
 	const db = getDb();
-	const [waveRows, areaRows, overview, forecasts, storage] = await Promise.all([
+	const [waveRows, areaRows, overview, forecasts, storage, big] = await Promise.all([
 		db
 			.select()
 			.from(waves)
@@ -61,7 +108,8 @@ export async function listWaves() {
 		db.select({ id: areas.id, waveId: areas.waveId }).from(areas),
 		areasOverview(),
 		waveForecasts(),
-		loadStorage()
+		loadStorage(),
+		waveLargestFolders()
 	]);
 	const waveOf = new Map(areaRows.map((a) => [a.id, a.waveId]));
 	const inWave = (waveId: string | null) =>
@@ -82,7 +130,9 @@ export async function listWaves() {
 				/** Geschätzter Speicherbedarf in SharePoint, mit Aufschlag für Versionen */
 				forecastBytes: forecast(w.id).toString(),
 				/** Reicht der Platz in SharePoint? Nur vor der Erstkopie bewertet */
-				storage: waveLight(storage.state, Number(forecast(w.id)), w.phase)
+				storage: waveLight(storage.state, Number(forecast(w.id)), w.phase),
+				/** Größte Ordner der Welle */
+				largest: big.get(w.id) ?? []
 			};
 		}),
 		unassigned: inWave(null)

@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.26.0 · 02.12.2026 · Speicherverlauf und größte Ordner
+
+- Übersicht: Die Karte „Speicher in SharePoint“ zeigt den Verlauf des belegten Speichers als Kurve.
+- Wellen: Je Welle stehen die fünf größten Ordner; alte Bestände sind als Kandidaten für Archiv oder Verbleib markiert.
+
 ## 0.25.0 · 02.12.2026 · Speicher in SharePoint im Blick
 
 - Übersicht: neue Karte „Speicher in SharePoint“ mit freiem Platz, Stand und Bedarf der geplanten Wellen.

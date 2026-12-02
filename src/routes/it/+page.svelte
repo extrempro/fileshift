@@ -166,6 +166,29 @@
 		>
 			<span style:width="{usedPct}%"></span>
 		</span>
+		{#if st.history.length > 1 && st.historyFrom}
+			<figure class="history">
+				<svg
+					viewBox="0 0 300 60"
+					preserveAspectRatio="none"
+					role="img"
+					aria-label="Verlauf des belegten Speichers seit {new Date(
+						st.historyFrom
+					).toLocaleDateString('de-DE')}"
+				>
+					<line x1="0" y1="1" x2="300" y2="1" class="quota" />
+					<polyline
+						points={st.history
+							.map((p) => `${(p.x * 300).toFixed(1)},${(59 - p.y * 58).toFixed(1)}`)
+							.join(' ')}
+					/>
+				</svg>
+				<figcaption class="muted small">
+					Belegt seit {new Date(st.historyFrom).toLocaleDateString('de-DE')}; die Linie oben ist das
+					Kontingent.
+				</figcaption>
+			</figure>
+		{/if}
 		{#if st.plannedWaves > 0}
 			<p class="small">
 				{st.plannedWaves === 1
@@ -247,6 +270,26 @@
 </section>
 
 <style>
+	.history {
+		margin: 12px 0 0;
+	}
+	.history svg {
+		display: block;
+		width: 100%;
+		height: 60px;
+	}
+	.history polyline {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
+	}
+	.history .quota {
+		stroke: var(--border-strong);
+		stroke-width: 1;
+		stroke-dasharray: 4 4;
+		vector-effect: non-scaling-stroke;
+	}
 	.phases {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

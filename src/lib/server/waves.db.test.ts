@@ -76,6 +76,11 @@ describe.skipIf(!testDbUrl)('Wellen', () => {
 		// 1000 − 400 (bleibt auf der NAS) = 600, plus 10 % für Versionen
 		expect(list.waves[0]).toMatchObject({ forecastBytes: '660', released: 0 });
 		expect(list.waves[0].areas.map((a) => a.name)).toEqual(['Finanzen']);
+		// Größte Ordner: nur was umzieht; ohne Kontingent ist der Speicher unbewertet
+		expect(list.waves[0].largest).toEqual([
+			{ areaName: 'Finanzen', path: 'Finanzen', bytes: 1000, old: false }
+		]);
+		expect(list.waves[0].storage).toEqual({ light: 'unknown', missingBytes: 0 });
 		expect(list.unassigned.map((a) => a.name)).toEqual(['Einkauf']);
 		expect(await w.areasWithoutWave()).toMatchObject([{ name: 'Einkauf' }]);
 		expect(await w.waveOfArea(ids.fin)).toMatchObject({ name: 'Welle 1', phase: 'planning' });

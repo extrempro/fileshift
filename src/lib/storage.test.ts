@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	addSample,
 	GB,
+	historyPoints,
+	largest,
 	mergeStorageConfig,
 	parseStorageForm,
 	parseStorageReport,
@@ -115,5 +117,25 @@ describe('Messwerte und Ampel', () => {
 		).toBeNull();
 		const noSample = storageState({ quotaGb: 10, reservePercent: 10, auto: true }, []);
 		expect(waveLight(noSample, 1, 'planning').light).toBe('unknown');
+	});
+	it('rechnet die Punkte der Verlaufskurve', () => {
+		expect(historyPoints([s('2026-12-01', 5)], 10)).toEqual([]);
+		expect(
+			historyPoints([s('2026-12-01', 2), s('2026-12-03', 5), s('2026-12-05', 20)], 10)
+		).toEqual([
+			{ x: 0, y: 0.1 },
+			{ x: 0.5, y: 0.25 },
+			{ x: 1, y: 1 }
+		]);
+		// ohne Kontingent zählt der größte Wert
+		expect(historyPoints([s('2026-12-01', 2), s('2026-12-02', 4)], null).map((p) => p.y)).toEqual([
+			0.5, 1
+		]);
+	});
+	it('nennt die größten zuerst', () => {
+		expect(largest([{ bytes: 1 }, { bytes: 9 }, { bytes: 5 }], 2)).toEqual([
+			{ bytes: 9 },
+			{ bytes: 5 }
+		]);
 	});
 });

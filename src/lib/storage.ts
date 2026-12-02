@@ -160,3 +160,27 @@ export function waveLight(
 		return { light: 'tight', missingBytes: Math.ceil(state.reserveBytes - after) };
 	return { light: 'ok', missingBytes: 0 };
 }
+
+/**
+ * Punkte für die Verlaufskurve: x und y zwischen 0 und 1 (y = Anteil am Kontingent bzw.
+ * am größten Wert). Weniger als zwei Messwerte ergeben keine Kurve.
+ */
+export function historyPoints(
+	samples: StorageSample[],
+	quotaBytes: number | null
+): { x: number; y: number }[] {
+	if (samples.length < 2) return [];
+	const day = (s: StorageSample) => Date.parse(s.date + 'T00:00:00Z') / 86_400_000;
+	const first = day(samples[0]);
+	const span = Math.max(1, day(samples[samples.length - 1]) - first);
+	const top = Math.max(quotaBytes ?? 0, ...samples.map((s) => s.usedBytes), 1);
+	return samples.map((s) => ({
+		x: (day(s) - first) / span,
+		y: Math.min(1, Math.max(0, s.usedBytes / top))
+	}));
+}
+
+/** Die größten Einträge zuerst, höchstens n. */
+export function largest<T extends { bytes: number }>(rows: T[], n = 5): T[] {
+	return [...rows].sort((a, b) => b.bytes - a.bytes).slice(0, n);
+}

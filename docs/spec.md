@@ -410,7 +410,9 @@ Der Speicher im Tenant reicht nicht für alle Wellen auf einmal. fileshift über
 - **Prognose pro Welle:** Größe der zugeordneten Ordner der Welle ohne Doppelzählung und ohne Ordner, die auf der NAS bleiben, zuzüglich 10 % für Versionen. Einzelne ausgeschlossene Dateien und Entscheidungen aus Schritt 4 sind noch nicht abgezogen; die Prognose liegt damit eher zu hoch.
 - **Sicherheitsreserve:** einstellbar (Standard 10 % des Kontingents). Liegt freier Platz minus Prognose unter der Reserve, ist der CSV-Export der Welle **gesperrt**, mit Hinweis, wie viel fehlt. Bewertet wird nur vor der Erstkopie (Phasen Planung und Vorbereitung): Danach steckt die Welle schon im Verbrauch. Ohne Kontingent oder Messwert wird nicht gesperrt.
 - **Anzeige:** Karte „Speicher in SharePoint“ in der Übersicht (frei, belegt, Stand, Bedarf aller noch nicht kopierten Wellen zusammen); Ampel pro Welle in der Wellen-Ansicht.
-- **Noch offen:** Verlaufskurve, E-Mail-Warnungen bei Schwellwerten (hängen an der Entscheidung zum Mailversand) und die Liste der größten Ordner je Welle.
+- **Verlauf:** Die Karte zeigt den belegten Speicher als Kurve über die gespeicherten Tage, mit dem Kontingent als Linie.
+- **Hilfen zum Sparen:** Die Wellen-Ansicht nennt je Welle die fünf größten zugeordneten Ordner und markiert die, in denen über 90 % der Dateien seit 3 Jahren unverändert sind (Kandidaten für Archiv oder Verbleib).
+- **Noch offen:** E-Mail-Warnungen bei Schwellwerten; sie hängen an der Entscheidung zum Mailversand.
 
 ## 12. Sonderfälle und Sonderdaten-Freigabe
 
