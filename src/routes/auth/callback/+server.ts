@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import * as oidc from 'openid-client';
 import { filterAppRoles, hasAnyAccess } from '#lib/server/auth/access.ts';
 import {
+	ENTRA_SETUP_ERROR,
 	getOidcConfiguration,
 	identityFromClaims,
 	OIDC_COOKIE,
@@ -32,7 +33,16 @@ export async function GET({ url, cookies }) {
 		redirect(303, '/anmelden');
 	}
 
-	const config = await getOidcConfiguration(env);
+	let config;
+	try {
+		config = await getOidcConfiguration(env);
+	} catch (err) {
+		console.error(
+			'Anmeldung: Verbindung zu Entra fehlgeschlagen:',
+			err instanceof Error ? err.message : err
+		);
+		error(503, ENTRA_SETUP_ERROR);
+	}
 	let claims: Record<string, unknown> | undefined;
 	try {
 		const tokens = await oidc.authorizationCodeGrant(config, url, {
@@ -42,11 +52,22 @@ export async function GET({ url, cookies }) {
 			idTokenExpected: true
 		});
 		claims = tokens.claims() as Record<string, unknown> | undefined;
-	} catch {
+	} catch (err) {
+		console.error(
+			'Anmeldung: Entra hat die Anmeldung abgelehnt:',
+			err instanceof Error ? err.message : err
+		);
 		error(400, 'Die Anmeldung ist fehlgeschlagen. Bitte versuch es noch einmal.');
 	}
 
-	const identity = identityFromClaims(claims, env.tenantId);
+	let identity;
+	try {
+		identity = identityFromClaims(claims, env.tenantId);
+	} catch (err) {
+		const reason = err instanceof Error ? err.message : 'Unbekannter Fehler';
+		console.error('Anmeldung: Token nicht verwendbar:', reason);
+		error(403, `Die Anmeldung wurde nicht angenommen: ${reason}.`);
+	}
 	const appRoles = filterAppRoles(identity.roles);
 	const account = await upsertAccountFromLogin(identity);
 	const areaCount = (await loadAreas(account.id)).length;

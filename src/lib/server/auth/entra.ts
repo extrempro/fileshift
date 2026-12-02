@@ -31,6 +31,8 @@ export function readEntraEnv(env: NodeJS.ProcessEnv = process.env): EntraEnv | n
 	const certFile = env.ENTRA_CERT_FILE?.trim() ?? '';
 	const keyFile = env.ENTRA_KEY_FILE?.trim() ?? '';
 	if (!GUID.test(tenantId) || !GUID.test(clientId) || !certFile || !keyFile) return null;
+	// Platzhalter aus .env.example (lauter Nullen) zählen als „nicht eingerichtet“
+	if (/^[0-]+$/.test(tenantId) || /^[0-]+$/.test(clientId)) return null;
 	return { tenantId, clientId, certFile, keyFile };
 }
 
@@ -42,6 +44,10 @@ export function certThumbprints(pem: string): { x5t: string; x5tS256: string } {
 		x5tS256: createHash('sha256').update(der).digest('base64url')
 	};
 }
+
+/** Verständliche Meldung, wenn die Verbindung zu Entra nicht zustande kommt. */
+export const ENTRA_SETUP_ERROR =
+	'Die Verbindung zu Microsoft konnte nicht aufgebaut werden. Bitte prüfe in der Konfiguration die Tenant-ID, die Client-ID sowie Zertifikat und Schlüssel. Einzelheiten stehen im Protokoll der Anwendung.';
 
 let cached: { key: string; config: oidc.Configuration } | null = null;
 

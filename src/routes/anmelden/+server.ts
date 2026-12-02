@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import * as oidc from 'openid-client';
 import {
 	ENTRA_LOGIN_ORIGIN,
+	ENTRA_SETUP_ERROR,
 	getOidcConfiguration,
 	OIDC_COOKIE,
 	readEntraEnv,
@@ -13,7 +14,16 @@ import {
 export async function GET({ url, cookies }) {
 	const env = readEntraEnv();
 	if (!env) error(503, 'Die Anmeldung mit Microsoft ist noch nicht eingerichtet.');
-	const config = await getOidcConfiguration(env);
+	let config;
+	try {
+		config = await getOidcConfiguration(env);
+	} catch (err) {
+		console.error(
+			'Anmeldung: Verbindung zu Entra fehlgeschlagen:',
+			err instanceof Error ? err.message : err
+		);
+		error(503, ENTRA_SETUP_ERROR);
+	}
 	const verifier = oidc.randomPKCECodeVerifier();
 	const state = oidc.randomState();
 	const nonce = oidc.randomNonce();

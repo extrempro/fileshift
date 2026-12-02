@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.4.1 · 02.12.2026 · Verständliche Meldungen bei der Anmeldung
+
+- Fehlen Tenant-ID oder Client-ID oder stehen dort noch die Platzhalter aus der Vorlage, sagt die Anmeldeseite das jetzt, statt einen Fehler 500 zu zeigen.
+- Kommt die Verbindung zu Microsoft nicht zustande oder wird das Token nicht angenommen, erscheint eine Meldung mit dem Grund.
+
 ## 0.4.0 · 02.12.2026 · Excel-Verknüpfungen und Einstellungen
 
 - Neu: Der Scan erkennt Excel-Arbeitsmappen, die über einen Laufwerks- oder Netzwerkpfad auf andere Dateien verweisen. Solche Verknüpfungen zeigen nach dem Umzug ins Leere. Der Prüfbericht nennt die Ziele.

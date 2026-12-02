@@ -38,7 +38,9 @@ Weitere Graph-Berechtigungen (Abschnitt 13 der Spezifikation) kommen mit den sp�
 mkdir fileshift && cd fileshift
 # docker-compose.yml und .env.example aus dem Repo holen
 cp .env.example .env    # Werte setzen
-mkdir secrets && cp /pfad/entra.crt /pfad/entra.key secrets/ && chmod 600 secrets/*
+mkdir secrets && cp /pfad/entra.crt /pfad/entra.key secrets/
+# Der Container läuft als Benutzer 1000 und muss beide Dateien lesen können
+sudo chown 1000:1000 secrets/* && chmod 600 secrets/*
 docker compose up -d
 ```
 

@@ -6,6 +6,13 @@ const TENANT = '00000000-0000-4000-8000-000000000001';
 const OID = '00000000-0000-4000-8000-0000000000aa';
 
 describe('readEntraEnv', () => {
+	it('Platzhalter aus der Vorlage gelten als nicht eingerichtet', () => {
+		const zero = '00000000-0000-0000-0000-000000000000';
+		const files = { ENTRA_CERT_FILE: '/run/secrets/c', ENTRA_KEY_FILE: '/run/secrets/k' };
+		expect(readEntraEnv({ ENTRA_TENANT_ID: zero, ENTRA_CLIENT_ID: TENANT, ...files })).toBeNull();
+		expect(readEntraEnv({ ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: zero, ...files })).toBeNull();
+	});
+
 	it('verlangt gültige GUIDs und beide Dateien', () => {
 		expect(readEntraEnv({})).toBeNull();
 		expect(
