@@ -26,7 +26,7 @@ die jeder lesen darf: keine Hostnamen, IP-Adressen, Tenant-IDs, Zugangsdaten, Fi
 - **Versionen:** SemVer. Jede in der Anwendung sichtbare Änderung hebt die Version in `package.json` an (neue Funktion → Minor, Fehlerbehebung → Patch) und bekommt einen Eintrag in `CHANGELOG.md` im Format `## <Version> · <TT.MM.JJJJ> · <kurzer Titel>`. Reine Repo-Änderungen (CI, Tests, Doku) heben die Version nicht an.
 - **Imports:** Serverseitiger Code, den auch der Worker nutzt (`src/lib/server`, `src/worker`), importiert nur relativ und mit Endung `.ts` und nutzt nur TypeScript, das Node ohne Übersetzung ausführt (kein `enum`, keine `namespace`). In Routen und Komponenten `#lib/…`.
 - **Datenbank:** Schema in `src/lib/server/db/schema.ts`, Migrationen mit `npm run db:generate`; bestehende Migrationen nie ändern.
-- **Pakete:** aktuelle stabile Versionen, mindestens 7 Tage alt; vor neuen Abhängigkeiten prüfen, ob es ohne geht.
+- **Pakete:** aktuelle stabile Versionen, mindestens 7 Tage alt; vor neuen Abhängigkeiten prüfen, ob es ohne geht. Die 7-Tage-Regel (`min-release-age` in `.npmrc`) greift erst ab npm 11.10: vor `npm install` oder `npm update` die npm-Version prüfen und mit älterem npm das Lockfile nicht ändern.
 
 ## Pflichten bei jeder Änderung
 
