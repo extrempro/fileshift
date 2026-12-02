@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { formatDay } from '#lib/waves.ts';
 	let { data, children } = $props();
 	const others = $derived(data.areas.filter((a) => a.areaId !== data.area.id));
 	const owners = $derived(data.area.people.filter((p) => p.role === 'owner'));
@@ -48,6 +49,18 @@
 			{#if data.area.shared}· gemeinsamer Bereich: alle Verantwortlichen geben frei{/if}
 		</p>
 	</div>
+	{#if data.wave}
+		<dl class="dates">
+			<div>
+				<dt>Umzug</dt>
+				<dd>{formatDay(data.wave.cutoverDate)}</dd>
+			</div>
+			<div>
+				<dt>Freigabe bis</dt>
+				<dd>{formatDay(data.wave.dueDate)}</dd>
+			</div>
+		</dl>
+	{/if}
 	{#if others.length > 0}
 		<nav aria-label="Bereich wechseln" class="switch">
 			<span class="muted small">Wechseln zu:</span>
@@ -89,6 +102,19 @@
 {@render children()}
 
 <style>
+	.dates {
+		display: flex;
+		gap: 20px;
+		margin: 0;
+	}
+	.dates dt {
+		font-size: 12px;
+		color: var(--text-muted);
+	}
+	.dates dd {
+		margin: 0;
+		font-weight: 600;
+	}
 	.lock {
 		border: 1px solid var(--ok);
 		color: var(--ok);

@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.15.0 · 02.12.2026 · Wellen
+
+- Neu: Unter „Wellen“ fasst du Bereiche zusammen, die am selben Tag umziehen, mit Stichtag und Frist für die Freigabe.
+- Je Welle siehst du, wie weit die Bereiche sind, wie viele Blocker offen sind und wie viel Speicher die Welle in SharePoint voraussichtlich braucht.
+- Die Phase der Welle setzt du von Hand. Ab der Ruhephase können Bereiche ihre Freigabe nicht mehr zurücknehmen.
+- Die Bereiche sehen Umzugstermin und Frist oben in ihrer Ansicht.
+
 ## 0.14.0 · 02.12.2026 · Bereichsansicht: Freigeben
 
 - Neu: Schritt 5 zeigt den Stand der vier Schritte davor. Sind alle fertig, gibt die verantwortliche Person den Bereich frei. Die Vertretung kann alles vorbereiten, aber nicht freigeben.

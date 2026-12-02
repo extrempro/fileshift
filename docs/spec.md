@@ -336,6 +336,9 @@ Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der
 | Ruhephase (Erstkopie bis Stichtag) | bearbeiten und neu anlegen; Umbenennen, Verschieben, Löschen möglichst nicht |
 | Stichtag                           | Quelle schreibgeschützt, letzter vollständiger Lauf                          |
 
+- Eine Welle fasst Bereiche zusammen (ein Bereich gehört zu höchstens einer Welle) und hat Stichtag und Frist für die Freigabe. Beides sehen die Bereiche in ihrer Ansicht.
+- Die IT setzt die Phase der Welle von Hand: Planung, Vorbereitung, Ruhephase, Stichtag, abgeschlossen. Ab der Ruhephase können Bereiche ihre Freigabe nicht mehr zurücknehmen.
+- Die Wellen-Ansicht zeigt je Welle die Bereiche mit Stand der Schritte, offenen Blockern und Freigabe sowie den geschätzten Speicherbedarf: Größe der zugeordneten Ordner ohne Doppelzählung verschachtelter Zeilen und ohne Ordner, die auf der NAS bleiben, plus 10 % für Versionen. Einzelne ausgeschlossene Dateien und Entscheidungen aus Schritt 4 sind darin noch nicht abgezogen.
 - Die Ruhephase soll kurz sein (Erstkopie wenige Tage vor dem Stichtag).
 - Der letzte Lauf ist ein vollständiger inkrementeller Lauf, kein reiner Delta-Lauf (sonst werden Dateien mit altem Änderungsdatum übersehen).
 

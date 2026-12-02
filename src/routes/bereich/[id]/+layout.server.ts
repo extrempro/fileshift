@@ -3,14 +3,16 @@ import { releaseState } from '#lib/server/area-release.ts';
 import { getArea } from '#lib/server/areas.ts';
 import { areaRole } from '#lib/server/auth/access.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { waveOfArea } from '#lib/server/waves.ts';
 
 export async function load({ params, locals }) {
 	const role = areaRole(locals.principal, params.id);
 	if (!isUuid(params.id) || !role) error(403, 'Kein Zugriff auf diesen Bereich.');
 	const area = await getArea(params.id);
 	if (!area) error(404, 'Bereich nicht gefunden.');
-	const state = await releaseState(params.id);
+	const [state, wave] = await Promise.all([releaseState(params.id), waveOfArea(params.id)]);
 	return {
+		wave,
 		locked: state.locked,
 		released: state.released,
 		area: {
