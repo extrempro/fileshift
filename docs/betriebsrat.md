@@ -42,3 +42,4 @@ fileshift unterstützt den Umzug der Abteilungs- und Transferlaufwerke nach Micr
 - Betrieb im eigenen Rechenzentrum, Anmeldung nur mit dem Microsoft-Konto.
 - fileshift liest die alten Laufwerke nur und verändert sie nicht.
 - Zugriff auf Bereiche wird serverseitig geprüft; jede Änderung wird protokolliert.
+- Die Bereichsansicht erklärt den Verantwortlichen, was passiert, warum gefragt wird und was mit Dateien geschieht, die nicht nach Teams umziehen. Ob jemand die Einführung gelesen hat, wird nicht gespeichert: Das merkt sich nur ein Cookie im eigenen Browser, ohne Bezug zur Person.

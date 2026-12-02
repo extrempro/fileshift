@@ -7,10 +7,12 @@
 
 <svelte:head><title>Einstellungen · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted small">Gelten ab dem nächsten Scan.</p>
-	<h1>Einstellungen</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Einstellungen</h1>
+		<p class="lead">Gelten ab dem nächsten Scan.</p>
+	</div>
+</header>
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if Object.keys(errors).length > 0}
@@ -142,88 +144,61 @@
 	{/if}
 </form>
 
+<form method="POST" action="?/hilfetexte">
+	<fieldset class="card" disabled={ro}>
+		<legend>Texte für die Bereiche</legend>
+		<p class="hint">
+			Diese Texte sehen die Verantwortlichen in ihrer Ansicht. Sie stehen nur in deiner Datenbank.
+		</p>
+		{#if form?.helpMessage}<p class="note ok" role="status">{form.helpMessage}</p>{/if}
+		<label>
+			Wer hilft bei Fragen?
+			<textarea
+				name="contact"
+				rows="2"
+				maxlength="600"
+				placeholder="z. B. Name, Telefon oder Postfach der IT">{data.help.contact}</textarea
+			>
+		</label>
+		<label>
+			Wie erreicht man Dateien, die auf dem Laufwerk bleiben?
+			<textarea
+				name="special"
+				rows="3"
+				maxlength="600"
+				placeholder="z. B. unter welchem Laufwerksbuchstaben oder Pfad der Ordner des Bereichs zu finden ist"
+				>{data.help.special}</textarea
+			>
+		</label>
+		{#if !ro}<div><button class="btn" type="submit">Texte speichern</button></div>{/if}
+	</fieldset>
+</form>
+
 <style>
-	.head {
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.small {
-		font-size: 13px;
-	}
 	form {
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-		max-width: 640px;
-		align-items: flex-start;
+		max-width: 720px;
+		align-items: stretch;
 	}
-	fieldset {
-		width: 100%;
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
+	form > .btn,
+	fieldset .btn {
+		align-self: flex-start;
 	}
-	legend {
-		font-weight: 700;
-		font-size: 16px;
-		padding: 0 6px;
-	}
-	fieldset p {
-		margin: 0;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 13px;
-		color: var(--text-muted);
-	}
-	label.check {
-		flex-direction: row;
-		align-items: center;
-		gap: 8px;
-		font-size: 14px;
-		color: var(--text);
-		min-height: 40px;
+	input[type='number'] {
+		max-width: 160px;
 	}
 	label.check input {
 		width: 18px;
 		height: 18px;
 	}
-	input[type='number'],
-	input[type='text'] {
-		min-height: 40px;
-		max-width: 160px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
 	input[aria-invalid='true'] {
 		border-color: var(--danger);
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
 	}
 	.note ul {
 		margin: 6px 0 0;
 		padding-left: 18px;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
-	}
-	.note.bad {
-		background: var(--danger-soft);
-		color: var(--danger);
 	}
 	.note.bad a {
 		color: var(--danger);

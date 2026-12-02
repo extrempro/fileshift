@@ -11,18 +11,3 @@
 		<a class="btn" href={resolve('/anmelden')} data-sveltekit-reload>Mit Microsoft anmelden</a>
 	</div>
 </main>
-
-<style>
-	.center {
-		min-height: 100vh;
-		display: grid;
-		place-items: center;
-		padding: 24px;
-	}
-	.box {
-		max-width: 420px;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-</style>

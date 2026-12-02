@@ -1,27 +1,89 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Icon from '#lib/components/Icon.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
+	import type { IconName } from '#lib/icons.ts';
 	let { data, children } = $props();
 
-	// Nur fertige Bereiche erscheinen in der Navigation.
-	const nav = [
-		{ path: '/it', href: resolve('/it'), label: 'Übersicht' },
-		{ path: '/it/pruefbericht', href: resolve('/it/pruefbericht'), label: 'Prüfbericht' },
-		{ path: '/it/berechtigungen', href: resolve('/it/berechtigungen'), label: 'Berechtigungen' },
-		{ path: '/it/vorschlaege', href: resolve('/it/vorschlaege'), label: 'Vorschläge' },
-		{ path: '/it/mapping', href: resolve('/it/mapping'), label: 'Mapping' },
+	interface Item {
+		path: string;
+		href: string;
+		label: string;
+		icon: IconName;
+		count?: number;
+	}
+	// Das Menü folgt dem Ablauf des Umzugs. Nur fertige Bereiche erscheinen darin.
+	const groups: { label: string; items: Item[] }[] = $derived([
 		{
-			path: '/it/zustaendigkeiten',
-			href: resolve('/it/zustaendigkeiten'),
-			label: 'Zuständigkeiten'
+			label: '1 · Analyse',
+			items: [
+				{
+					path: '/it/pruefbericht',
+					href: resolve('/it/pruefbericht'),
+					label: 'Prüfbericht',
+					icon: 'report'
+				},
+				{
+					path: '/it/berechtigungen',
+					href: resolve('/it/berechtigungen'),
+					label: 'Berechtigungen',
+					icon: 'shield'
+				}
+			]
 		},
-		{ path: '/it/wellen', href: resolve('/it/wellen'), label: 'Wellen' },
-		{ path: '/it/teams', href: resolve('/it/teams'), label: 'Teams' },
-		{ path: '/it/rueckfragen', href: resolve('/it/rueckfragen'), label: 'Rückfragen' },
-		{ path: '/it/quellen', href: resolve('/it/quellen'), label: 'Quellen' },
-		{ path: '/it/einstellungen', href: resolve('/it/einstellungen'), label: 'Einstellungen' }
-	];
+		{
+			label: '2 · Planung',
+			items: [
+				{
+					path: '/it/vorschlaege',
+					href: resolve('/it/vorschlaege'),
+					label: 'Vorschläge',
+					icon: 'bulb',
+					count: data.openFolders
+				},
+				{ path: '/it/mapping', href: resolve('/it/mapping'), label: 'Mapping', icon: 'swap' },
+				{
+					path: '/it/zustaendigkeiten',
+					href: resolve('/it/zustaendigkeiten'),
+					label: 'Zuständigkeiten',
+					icon: 'users'
+				}
+			]
+		},
+		{
+			label: '3 · Abstimmung',
+			items: [
+				{
+					path: '/it/rueckfragen',
+					href: resolve('/it/rueckfragen'),
+					label: 'Rückfragen',
+					icon: 'message',
+					count: data.openRequests
+				}
+			]
+		},
+		{
+			label: '4 · Umzug',
+			items: [
+				{ path: '/it/wellen', href: resolve('/it/wellen'), label: 'Wellen', icon: 'calendar' },
+				{ path: '/it/teams', href: resolve('/it/teams'), label: 'Teams', icon: 'grid' }
+			]
+		},
+		{
+			label: 'System',
+			items: [
+				{ path: '/it/quellen', href: resolve('/it/quellen'), label: 'Quellen', icon: 'drive' },
+				{
+					path: '/it/einstellungen',
+					href: resolve('/it/einstellungen'),
+					label: 'Einstellungen',
+					icon: 'sliders'
+				}
+			]
+		}
+	]);
 
 	// Unterseiten (z. B. ein einzelnes Mapping) gehören zum selben Menüpunkt. Verglichen
 	// wird mit dem festen Pfad: resolve() liefert auf dem Server relative Adressen.
@@ -32,15 +94,23 @@
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <div class="shell">
 	<nav aria-label="Hauptnavigation">
-		<div class="brand">fileshift</div>
-		{#each nav as item (item.href)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
-			<a href={item.href} aria-current={isCurrent(item.path) ? 'page' : undefined}>
-				{item.label}
-				{#if item.label === 'Rückfragen' && data.openRequests > 0}
-					<span class="count">{data.openRequests}<span class="visually-hidden"> offen</span></span>
-				{/if}
-			</a>
+		<div class="brand"><Logo /> fileshift</div>
+		<a href={resolve('/it')} aria-current={isCurrent('/it') ? 'page' : undefined}>
+			<span class="label"><Icon name="home" /> Übersicht</span>
+		</a>
+		{#each groups as group (group.label)}
+			<div class="group" role="group" aria-label={group.label}>
+				<div class="group-label" aria-hidden="true">{group.label}</div>
+				{#each group.items as item (item.path)}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+					<a href={item.href} aria-current={isCurrent(item.path) ? 'page' : undefined}>
+						<span class="label"><Icon name={item.icon} /> {item.label}</span>
+						{#if item.count}
+							<span class="count">{item.count}<span class="visually-hidden"> offen</span></span>
+						{/if}
+					</a>
+				{/each}
+			</div>
 		{/each}
 		<div class="foot">
 			<div class="who">
@@ -52,7 +122,7 @@
 			</form>
 		</div>
 	</nav>
-	<main id="inhalt" tabindex="-1">
+	<main id="inhalt" tabindex="-1" class="page">
 		{@render children()}
 	</main>
 </div>
@@ -75,40 +145,73 @@
 		flex-wrap: wrap;
 	}
 	nav {
-		flex: 1 1 220px;
-		max-width: 240px;
+		flex: 1 1 232px;
+		max-width: 248px;
 		background: var(--nav-bg);
-		padding: 24px 16px;
+		padding: 20px 14px;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: 2px;
 	}
 	.brand {
+		display: flex;
+		align-items: center;
+		gap: 10px;
 		color: #fff;
 		font-weight: 700;
-		font-size: 16px;
-		padding: 0 12px 20px;
+		font-size: 17px;
+		padding: 4px 10px 16px;
+	}
+	.group {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		margin-top: 16px;
+	}
+	.group-label {
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: #98a2b3;
+		padding: 0 10px 6px;
 	}
 	nav a {
-		display: block;
-		padding: 9px 12px;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 8px;
+		min-height: 36px;
+		padding: 0 10px;
 		border-radius: 8px;
 		color: var(--nav-text);
 		text-decoration: none;
 		font-size: 14px;
+	}
+	.label {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 10px;
+		color: inherit;
+		font-size: inherit;
+		font-weight: inherit;
 	}
 	nav a:hover,
 	nav a[aria-current='page'] {
 		background: var(--nav-active);
 		color: #fff;
 	}
+	nav a[aria-current='page'] {
+		font-weight: 600;
+	}
 	.count {
-		float: right;
-		border: 1px solid currentColor;
+		background: #2457c5;
 		color: #fff;
 		border-radius: 999px;
 		padding: 0 8px;
 		font-size: 12px;
+		font-weight: 600;
 		line-height: 20px;
 	}
 	.foot {
@@ -116,20 +219,22 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		padding: 12px;
+		padding: 16px 10px 0;
 	}
 	.who {
 		color: #fff;
 		font-size: 13px;
+		font-weight: 500;
 	}
 	.who span {
-		color: var(--nav-text);
+		color: #98a2b3;
 		font-size: 12px;
+		font-weight: 400;
 	}
 	.logout {
 		width: 100%;
 		min-height: 40px;
-		border: 1px solid var(--border-strong);
+		border: 1px solid #3d4450;
 		background: transparent;
 		color: var(--nav-text);
 		border-radius: 8px;

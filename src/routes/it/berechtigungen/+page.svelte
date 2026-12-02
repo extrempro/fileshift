@@ -35,13 +35,15 @@
 
 <svelte:head><title>Berechtigungen · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted small">
-		Rechte der obersten Ebene und aller Ordner mit eigenen Rechten. Grundlage für die späteren
-		Vorschläge zu Teams und Mitgliedern.
-	</p>
-	<h1>Berechtigungen</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Berechtigungen</h1>
+		<p class="lead">
+			Rechte der obersten Ebene und aller Ordner mit eigenen Rechten. Grundlage für die späteren
+			Vorschläge zu Teams und Mitgliedern.
+		</p>
+	</div>
+</header>
 
 {#if !data.scan}
 	<div class="card"><h2>Noch kein Scan</h2></div>
@@ -171,33 +173,11 @@
 {/if}
 
 <style>
-	.head {
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	section {
-		margin-bottom: 20px;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 12px;
 		align-items: flex-end;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
 	}
 	label.check {
 		flex-direction: row;
@@ -211,56 +191,10 @@
 		width: 18px;
 		height: 18px;
 	}
-	select,
-	input[type='text'] {
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
 	details {
 		border: 1px solid var(--border);
 		border-radius: 10px;
 		padding: 0 14px;
-	}
-	summary {
-		cursor: pointer;
-		padding: 12px 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-		justify-content: space-between;
-		align-items: center;
-		min-height: 44px;
-	}
-	.scroll {
-		overflow-x: auto;
-		padding-bottom: 10px;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 13px;
-		min-width: 560px;
-	}
-	th {
-		text-align: left;
-		padding: 6px 10px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 8px 10px;
-	}
-	.mono {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 12.5px;
-		word-break: break-all;
 	}
 	.sids {
 		margin: 0;
@@ -269,12 +203,5 @@
 	.pager {
 		display: flex;
 		gap: 8px;
-	}
-	.note.warn {
-		background: var(--warn-soft);
-		color: var(--warn);
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
 	}
 </style>

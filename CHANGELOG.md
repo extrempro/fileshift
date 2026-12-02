@@ -8,6 +8,18 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.18.0 · 02.12.2026 · Neue Oberfläche und Erklärungen für die Bereiche
+
+- Alle Seiten sind gleich aufgebaut: Titel mit einem Satz, „Als Nächstes“, Inhalt in Karten.
+- Das Menü der IT folgt dem Ablauf (Analyse, Planung, Abstimmung, Umzug, System) und zeigt, wo etwas offen ist.
+- Die Übersicht zeigt den Stand des ganzen Umzugs und je Bereich die fünf Schritte, die Welle und was fehlt.
+- Jeder Stand hat überall dieselbe Farbe, dasselbe Symbol und ein Wort dazu.
+- Neues Logo und neue Symbole; hell und dunkel überarbeitet.
+- Bereichsansicht: Die fünf Schritte stehen mit ihrem Stand oben, darunter der nächste offene Schritt.
+- Neu für Verantwortliche: „So läuft der Umzug“ erklärt beim ersten Besuch, was passiert, wann es passiert und was nicht nach Teams umzieht.
+- Jeder Schritt erklärt, warum gefragt wird und was danach passiert; Schritt 4 erklärt jede Entscheidung.
+- Einstellungen: Die IT kann eintragen, wer bei Fragen hilft und wie man Dateien erreicht, die auf dem Laufwerk bleiben.
+
 ## 0.17.0 · 02.12.2026 · Teams anlegen
 
 - Neu: Auf der Seite „Teams“ legst du ein einzelnes Team mit seinen Kanälen in Microsoft 365 an. Das geht nur nach der Prüfung gegen Microsoft 365, nur für freigegebene Bereiche und mit ausdrücklicher Bestätigung.

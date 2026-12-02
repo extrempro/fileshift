@@ -1,160 +1,251 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Chip from '#lib/components/Chip.svelte';
+	import NextStep from '#lib/components/NextStep.svelte';
 	import ScanProgress from '#lib/components/ScanProgress.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
+	import type { ChipKind } from '#lib/icons.ts';
+	import { formatDay } from '#lib/waves.ts';
 	let { data } = $props();
 	const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+	const f = $derived(data.flow);
+
+	const links = {
+		'/it/quellen': resolve('/it/quellen'),
+		'/it/pruefbericht': resolve('/it/pruefbericht'),
+		'/it/vorschlaege': resolve('/it/vorschlaege'),
+		'/it/zustaendigkeiten': resolve('/it/zustaendigkeiten'),
+		'/it/rueckfragen': resolve('/it/rueckfragen'),
+		'/it/wellen': resolve('/it/wellen'),
+		'/it/teams': resolve('/it/teams'),
+		'/it/mapping': resolve('/it/mapping')
+	};
+	const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+	// Der Ablauf in fünf Kacheln, in der Reihenfolge des Menüs
+	const phases = $derived.by(() => {
+		const n = data.scan?.numbers;
+		const folders = f.mapped + f.unmapped;
+		return [
+			{
+				label: '1 · Analyse',
+				value: data.scan ? formatBytes(data.scan.stats.bytes ?? 0) : '–',
+				note: n ? `${formatNumber(n.blockerOpen)} Blocker offen` : 'noch nicht geprüft',
+				pct: n ? pct(n.blocker - n.blockerOpen, n.blocker || 1) : 0,
+				kind: n && n.blockerOpen > 0 ? 'stop' : n ? 'done' : '',
+				href: links['/it/pruefbericht']
+			},
+			{
+				label: '2 · Planung',
+				value: `${f.mapped} von ${folders}`,
+				note: 'Ordner mit Ziel',
+				pct: pct(f.mapped, folders),
+				kind: folders > 0 && f.unmapped === 0 ? 'done' : '',
+				href: links['/it/mapping']
+			},
+			{
+				label: '3 · Abstimmung',
+				value: `${f.areasReleased} von ${f.areas}`,
+				note: 'Bereiche freigegeben',
+				pct: pct(f.areasReleased, f.areas),
+				kind: f.areas > 0 && f.areasReleased === f.areas ? 'done' : '',
+				href: links['/it/zustaendigkeiten']
+			},
+			{
+				label: '4 · Umzug',
+				value: `${f.teamsReady} von ${f.teams}`,
+				note: 'Teams angelegt',
+				pct: pct(f.teamsReady, f.teams),
+				kind: f.teams > 0 && f.teamsReady === f.teams ? 'done' : '',
+				href: links['/it/teams']
+			},
+			{
+				label: '5 · Abschluss',
+				value: f.rowsDone > 0 ? `${f.rowsDone} von ${f.mapped}` : '–',
+				note: f.rowsDone > 0 ? 'Ordner umgezogen' : 'noch nicht begonnen',
+				pct: pct(f.rowsDone, f.mapped),
+				kind: f.mapped > 0 && f.rowsDone === f.mapped ? 'done' : '',
+				href: links['/it/wellen']
+			}
+		];
+	});
+
+	type Area = (typeof data.areas)[number];
+	const stepsDone = (a: Area) => a.steps.filter((s) => s.ok).length + (a.released ? 1 : 0);
+	// Fünf Segmente: Schritte 1–4 und die Freigabe; das erste offene ist das aktuelle
+	const segments = (a: Area) => {
+		const done = [...a.steps.map((s) => s.ok), a.released];
+		const first = done.indexOf(false);
+		return done.map((ok, i) => (ok ? 'done' : i === first ? 'now' : ''));
+	};
+	const stand = (a: Area): { kind: ChipKind; label: string } => {
+		if (a.released) return { kind: 'done', label: 'freigegeben' };
+		if (a.owners === 0) return { kind: 'stop', label: 'niemand verantwortlich' };
+		if (a.blockers > 0) return { kind: 'stop', label: `${formatNumber(a.blockers)} Blocker` };
+		if (a.ownersReleased > 0)
+			return { kind: 'wait', label: `${a.ownersReleased} von ${a.owners} freigegeben` };
+		if (stepsDone(a) > 0) return { kind: 'work', label: 'in Abstimmung' };
+		return { kind: 'open', label: 'nicht begonnen' };
+	};
 </script>
 
 <svelte:head><title>Übersicht · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted">Stand der Laufwerke und des Umzugs</p>
-	<h1>Übersicht</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Übersicht</h1>
+		<p class="lead">Stand des Umzugs von den Laufwerken nach Teams</p>
+	</div>
+	<div class="actions">
+		{#if data.scan}
+			<span class="muted small">Letzte Prüfung: {dateTime.format(data.scan.startedAt)}</span>
+		{/if}
+		<a class="btn btn-secondary" href={resolve('/it/pruefbericht')}>Zum Prüfbericht</a>
+	</div>
+</header>
 
 <ScanProgress initial={data.status} />
 
-{#if data.scan}
-	<div class="grid">
-		<div class="card">
-			<div class="muted">Dateien</div>
-			<div class="num">{formatNumber(data.scan.stats.files ?? 0)}</div>
-			<div class="muted small">
-				{formatBytes(data.scan.stats.bytes ?? 0)} in {data.counts.sources} Quellen
-			</div>
-		</div>
-		<div class="card">
-			<div class="muted">Blocker offen</div>
-			<div class="num bad">{formatNumber(data.scan.numbers.blockerOpen)}</div>
-			<div class="muted small">von {formatNumber(data.scan.numbers.blocker)} Blockern</div>
-		</div>
-		<div class="card">
-			<div class="muted">Warnungen</div>
-			<div class="num">{formatNumber(data.scan.numbers.warning)}</div>
-		</div>
-		<div class="card">
-			<div class="muted">Bereiche</div>
-			<div class="num">{data.counts.areas}</div>
-		</div>
-	</div>
-	<p class="muted small">
-		Letzter Scan: {dateTime.format(data.scan.startedAt)} ·
-		<a href={resolve('/it/pruefbericht')}>Zum Prüfbericht</a>
-	</p>
-{:else}
-	<div class="card empty">
-		<h2>Noch kein Scan</h2>
-		<p class="muted">
-			{#if data.counts.sources === 0}
-				Richte zuerst unter <a href={resolve('/it/quellen')}>Quellen</a> eine Freigabe ein.
-			{:else}
-				Starte den ersten Scan im <a href={resolve('/it/pruefbericht')}>Prüfbericht</a>.
-			{/if}
-		</p>
-	</div>
+{#if data.next}
+	<NextStep
+		title={data.next.title}
+		text={data.next.text}
+		href={links[data.next.path]}
+		label={data.next.label}
+	/>
 {/if}
 
-{#if data.areas.length > 0}
-	<section class="card areas">
+<section class="phases" aria-label="Ablauf">
+	{#each phases as p (p.label)}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+		<a class="phase {p.kind}" href={p.href}>
+			<span class="phase-label">{p.label}</span>
+			<span class="phase-value">{p.value}</span>
+			<span class="muted small">{p.note}</span>
+			<span class="bar {p.kind}" role="img" aria-label="{p.pct} Prozent">
+				<span style:width="{p.pct}%"></span>
+			</span>
+		</a>
+	{/each}
+</section>
+
+<section class="card flush">
+	<div class="card-head pad">
 		<h2>Bereiche</h2>
+		<span class="muted small">{f.areasReleased} von {f.areas} freigegeben</span>
+	</div>
+	{#if data.areas.length === 0}
+		<p class="muted pad">
+			Noch kein Bereich. Übernimm einen <a href={links['/it/vorschlaege']}>Vorschlag</a> oder lege
+			unter
+			<a href={links['/it/zustaendigkeiten']}>Zuständigkeiten</a> einen Bereich an.
+		</p>
+	{:else}
 		<div class="scroll">
 			<table>
 				<thead>
 					<tr>
-						<th>Bereich</th>
-						<th>1 Struktur</th>
-						<th>2 Dateien</th>
-						<th>3 Zugriff</th>
-						<th>4 Sonderfälle</th>
-						<th>5 Freigabe</th>
+						<th>Bereich</th><th>Welle</th><th>Schritte 1–5</th><th class="num">Blocker</th><th>
+							Stand
+						</th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each data.areas as a (a.id)}
+						{@const s = stand(a)}
 						<tr>
 							<td>
 								<a href={resolve('/it/zustaendigkeiten/[id]', { id: a.id })}>
 									<strong>{a.name}</strong>
 								</a>
-								{#if a.shared}<div class="muted small">gemeinsam</div>{/if}
+								<div class="muted small">
+									{a.ownerNames.join(', ') || 'noch niemand'}{a.shared ? ' · gemeinsam' : ''}
+								</div>
 							</td>
-							{#each a.steps as s (s.nr)}
-								<td class:okcell={s.ok}>
-									<span aria-hidden="true">{s.ok ? '✓' : '○'}</span>
-									<span class="visually-hidden">{s.ok ? 'fertig' : 'offen'}:</span>
-									<span class="small">{s.detail}</span>
-								</td>
-							{/each}
-							<td class:okcell={a.released}>
-								{#if a.owners === 0}
-									<span class="bad small">niemand verantwortlich</span>
-								{:else if a.released}
-									✓ <span class="small">freigegeben</span>
+							<td>
+								{#if a.waveName}
+									{a.waveName}
+									<div class="muted small">{formatDay(a.cutoverDate)}</div>
 								{:else}
-									<span class="small">{a.ownersReleased} von {a.owners} freigegeben</span>
+									<span class="muted">–</span>
 								{/if}
 							</td>
+							<td>
+								<span class="segs" role="img" aria-label="{stepsDone(a)} von 5 Schritten fertig">
+									{#each segments(a) as seg, i (i)}<span class={seg}></span>{/each}
+								</span>
+								<div class="muted small">
+									{stepsDone(a)} von 5 fertig{a.steps.find((x) => !x.ok)
+										? ` · ${a.steps.find((x) => !x.ok)?.detail}`
+										: ''}
+								</div>
+							</td>
+							<td class="num" class:bad={a.blockers > 0}>{formatNumber(a.blockers)}</td>
+							<td><Chip kind={s.kind} label={s.label} /></td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
-	</section>
-{/if}
+	{/if}
+</section>
 
 <style>
-	.areas {
-		margin-top: 24px;
+	.phases {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+		gap: 12px;
 	}
-	.scroll {
-		overflow-x: auto;
+	.phase {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-top: 3px solid var(--accent);
+		border-radius: var(--radius);
+		padding: 14px 16px;
+		color: var(--text);
+		text-decoration: none;
 	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 14px;
-		min-width: 860px;
+	.phase.stop {
+		border-top-color: var(--danger);
 	}
-	th {
-		text-align: left;
-		padding: 8px 10px;
+	.phase.done {
+		border-top-color: var(--ok);
+	}
+	.phase:hover {
+		border-color: var(--border-strong);
+	}
+	.phase-label {
 		font-size: 12px;
+		font-weight: 600;
 		color: var(--text-muted);
 	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 9px 10px;
-		vertical-align: top;
-	}
-	.okcell {
-		color: var(--ok);
-	}
-	.head {
-		margin-bottom: 24px;
-	}
-	.head p {
-		margin: 0 0 4px;
-		font-size: 13px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-		gap: 16px;
-		margin-bottom: 16px;
-	}
-	.num {
-		font-size: 30px;
+	.phase-value {
+		font-size: 26px;
 		font-weight: 700;
-		margin: 6px 0 4px;
+		line-height: 1.1;
 	}
-	.bad {
-		color: var(--danger);
+	.flush {
+		padding: 0;
 	}
-	.empty p {
-		margin: 8px 0 0;
+	.pad {
+		padding: 16px 20px;
+		margin: 0;
+	}
+	.flush .card-head {
+		border-bottom: 1px solid var(--border);
+	}
+	.flush td:first-child,
+	.flush th:first-child {
+		padding-left: 20px;
+	}
+	.flush td:last-child,
+	.flush th:last-child {
+		padding-right: 20px;
+	}
+	.segs {
+		margin-bottom: 4px;
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Logo from '#lib/components/Logo.svelte';
 	import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
 	let { data, children } = $props();
 </script>
@@ -6,9 +7,9 @@
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <header>
 	<div class="inner">
-		<strong>Umzug in Teams</strong>
+		<span class="brand"><Logo /> <strong>Umzug in Teams</strong></span>
 		<div class="right">
-			<span>Angemeldet als <strong>{data.user.displayName}</strong></span>
+			<span class="muted">{data.user.displayName}</span>
 			<ThemeSwitch theme={data.theme} />
 			<form method="POST" action="/abmelden">
 				<button class="btn btn-secondary" type="submit">Abmelden</button>
@@ -22,6 +23,12 @@
 </main>
 
 <style>
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		font-size: 16px;
+	}
 	.skip {
 		position: absolute;
 		left: -9999px;

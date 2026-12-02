@@ -1,4 +1,4 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import {
 	areaStructure,
 	confirmAll,
@@ -13,7 +13,9 @@ import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { validateRequestText } from '#lib/server/requests.ts';
 
-export async function load({ params }) {
+export async function load({ params, cookies }) {
+	// Beim ersten Besuch zuerst die Einführung „So läuft der Umzug“
+	if (!cookies.get('fileshift-ablauf')) redirect(303, `/bereich/${params.id}/ablauf`);
 	const rows = await areaStructure(params.id);
 	return { rows, progress: structureProgress(rows) };
 }

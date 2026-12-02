@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
+	import { mappingChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	import { MAPPING_STATUS_LABEL, MAX_TARGET_PATH, describeTarget } from '#lib/mapping.ts';
@@ -14,13 +16,15 @@
 
 <svelte:head><title>Mapping · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted small">
-		Welcher Ordner der NAS kommt in welches Team? Jede Zeile ordnet einen Ordner einem Ziel und
-		einem Bereich zu.
-	</p>
-	<h1>Mapping</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Mapping</h1>
+		<p class="lead">
+			Welcher Ordner der NAS kommt in welches Team? Jede Zeile ordnet einen Ordner einem Ziel und
+			einem Bereich zu.
+		</p>
+	</div>
+</header>
 
 {#if tooLong > 0}
 	<p class="note warn" role="status">
@@ -74,7 +78,12 @@
 								</meter>
 							{/if}
 						</td>
-						<td>{MAPPING_STATUS_LABEL[m.status] ?? m.status}</td>
+						<td>
+							<Chip
+								kind={mappingChip(m.status)}
+								label={MAPPING_STATUS_LABEL[m.status] ?? m.status}
+							/>
+						</td>
 					</tr>
 				{:else}
 					<tr><td colspan="7" class="muted">Noch kein Ordner zugeordnet.</td></tr>
@@ -149,90 +158,3 @@
 		</form>
 	</section>
 {/if}
-
-<style>
-	.head {
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	section {
-		margin-bottom: 20px;
-	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 14px;
-		min-width: 760px;
-	}
-	th {
-		text-align: left;
-		padding: 8px 12px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 10px 12px;
-		vertical-align: top;
-	}
-	.num,
-	.right {
-		text-align: right;
-		white-space: nowrap;
-	}
-	.flag {
-		color: var(--danger);
-		font-size: 13px;
-	}
-	meter {
-		display: block;
-		width: 140px;
-		height: 8px;
-		margin-top: 4px;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.warn {
-		border: 1px solid var(--danger);
-		color: var(--danger);
-	}
-	.inline {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 14px;
-		align-items: end;
-		margin-top: 12px;
-	}
-	.grow {
-		flex: 1 1 280px;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	input[type='text'],
-	select {
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
-</style>

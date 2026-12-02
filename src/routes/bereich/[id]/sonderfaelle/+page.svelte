@@ -1,5 +1,8 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
+	import Why from '#lib/components/Why.svelte';
 	import { resolve } from '$app/paths';
+	import { DECISION_HELP } from '#lib/area-help.ts';
 	import { SPECIAL_DECISIONS, formatBytes, formatNumber } from '#lib/findings.ts';
 	let { data, form } = $props();
 	const v = $derived(data.special);
@@ -14,11 +17,40 @@
 
 <svelte:head><title>{data.area.name} · Alte Daten und Sonderfälle · fileshift</title></svelte:head>
 
-<h2>4. Alte Daten und Sonderfälle</h2>
-<p class="lead">
-	Manche Dateien passen nicht gut nach Teams, und manches wird vielleicht gar nicht mehr gebraucht.
-	Entscheide je Gruppe, was damit geschehen soll. Bis zum Umzug kannst du jede Entscheidung ändern.
-</p>
+<header class="page-head">
+	<div>
+		<h2>4. Alte Daten und Sonderfälle</h2>
+		<p class="lead">
+			Manche Dateien passen nicht gut nach Teams, und manches wird vielleicht gar nicht mehr
+			gebraucht. Entscheide je Gruppe, was damit geschehen soll. Bis zum Umzug kannst du jede
+			Entscheidung ändern.
+		</p>
+	</div>
+</header>
+
+<Why step={4} />
+
+{#if v.groups.length > 0}
+	<details class="card meaning">
+		<summary>Was bedeuten die Möglichkeiten?</summary>
+		<div class="scroll">
+			<table>
+				<thead><tr><th>Entscheidung</th><th>Wohin die Dateien kommen</th><th>Wann</th></tr></thead>
+				<tbody>
+					{#each DECISION_HELP as d (d.label)}
+						<tr><td><strong>{d.label}</strong></td><td>{d.where}</td><td>{d.when}</td></tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		{#if data.help.special}
+			<p class="special">
+				<strong>So erreichst du später, was auf dem Laufwerk bleibt:</strong>
+				{data.help.special}
+			</p>
+		{/if}
+	</details>
+{/if}
 
 {#if form?.top && form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 
@@ -50,11 +82,12 @@
 <fieldset class="lockable" disabled={data.locked}>
 	{#each v.groups as g, i (g.key)}
 		<section class="card group" id="gruppe-{i + 1}">
-			<div class="top">
+			<div class="card-head">
 				<h3>{g.text.title}{g.folder ? `: ${g.folder}` : ''}</h3>
-				<span class="tag" class:open={g.decision === ''}>
-					{g.decision === '' ? 'offen' : SPECIAL_DECISIONS[g.decision].label}
-				</span>
+				<Chip
+					kind={g.decision === '' ? 'wait' : 'done'}
+					label={g.decision === '' ? 'offen' : SPECIAL_DECISIONS[g.decision].label}
+				/>
 			</div>
 			<p class="muted small">
 				{formatNumber(g.count)}
@@ -75,7 +108,7 @@
 				<p class="note ok" role="status">{form.message}</p>
 			{/if}
 
-			<form method="POST" action="?/entscheiden#gruppe-{i + 1}">
+			<form method="POST" action="?/entscheiden#gruppe-{i + 1}" class="stack">
 				<input type="hidden" name="key" value={g.key} />
 				<fieldset>
 					<legend>Was soll damit geschehen?</legend>
@@ -84,7 +117,7 @@
 							<input type="radio" name="decision" value={o} checked={g.decision === o} required />
 							<span>
 								<strong>{SPECIAL_DECISIONS[o].label}</strong>
-								{#if g.text.suggested === o}<span class="hint">Vorschlag</span>{/if}
+								{#if g.text.suggested === o}<span class="tag">Vorschlag</span>{/if}
 								<span class="muted small block">{SPECIAL_DECISIONS[o].meaning}</span>
 							</span>
 						</label>
@@ -121,7 +154,7 @@
 				ändern darf. Verantwortliche und Vertretung haben immer Zugriff.
 			</p>
 			{#if form?.rights && form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
-			<form method="POST" action="?/rechte#rechte">
+			<form method="POST" action="?/rechte#rechte" class="stack">
 				<div class="scroll">
 					<table>
 						<thead><tr><th>Person</th><th>Zugriff</th></tr></thead>
@@ -170,28 +203,12 @@
 </fieldset>
 
 <style>
-	.lockable {
-		border: 0;
-		padding: 0;
-		margin: 0;
-		min-width: 0;
+	.meaning {
+		padding: 4px 20px;
 	}
-	h2 {
-		margin: 0 0 6px;
-	}
-	h3 {
-		margin: 0;
-		font-size: 16px;
-	}
-	.lead {
-		max-width: 76ch;
-		margin: 0 0 16px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	.good {
-		color: var(--ok);
+	.special {
+		white-space: pre-line;
+		margin: 12px 0;
 	}
 	.progress {
 		display: flex;
@@ -203,130 +220,7 @@
 	.progress p {
 		margin: 0;
 	}
-	progress {
-		width: 200px;
-		height: 10px;
-	}
-	section {
-		margin-bottom: 16px;
-		scroll-margin-top: 12px;
-	}
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px 16px;
-		justify-content: space-between;
-		align-items: center;
-	}
-	.top + p {
-		margin: 4px 0 0;
-	}
 	section > p {
 		max-width: 84ch;
-	}
-	.tag {
-		border: 1px solid var(--ok);
-		color: var(--ok);
-		border-radius: 999px;
-		padding: 3px 10px;
-		font-size: 12.5px;
-	}
-	.tag.open {
-		border-color: var(--warn);
-		color: var(--warn);
-	}
-	.mono {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 12.5px;
-		word-break: break-all;
-	}
-	fieldset {
-		border: 0;
-		padding: 0;
-		margin: 12px 0;
-	}
-	legend {
-		font-size: 12px;
-		color: var(--text-muted);
-		margin-bottom: 4px;
-	}
-	.radio {
-		display: flex;
-		gap: 10px;
-		align-items: flex-start;
-		padding: 6px 0;
-		min-height: 40px;
-	}
-	.radio input {
-		margin-top: 4px;
-	}
-	.block {
-		display: block;
-	}
-	.hint {
-		border: 1px solid var(--border-strong);
-		border-radius: 999px;
-		padding: 0 8px;
-		font-size: 12px;
-		margin-left: 6px;
-	}
-	.note-field {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-		max-width: 640px;
-		margin-bottom: 10px;
-	}
-	textarea,
-	select {
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 8px 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
-	select {
-		min-height: 40px;
-	}
-	.err {
-		color: var(--danger);
-		font-size: 13px;
-		margin: 0 0 8px;
-	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 14px;
-		min-width: 480px;
-	}
-	th {
-		text-align: left;
-		padding: 6px 10px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 8px 10px;
-		vertical-align: top;
-	}
-	.buttons {
-		margin-top: 12px;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 10px 0;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
 	}
 </style>

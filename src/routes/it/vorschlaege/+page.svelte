@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	let { data, form } = $props();
@@ -16,13 +17,15 @@
 
 <svelte:head><title>Vorschläge · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted small">
-		Entwurf aus dem letzten Scan und den Rechten der Ordner. Nichts davon gilt, bevor du es
-		übernimmst; danach kannst du alles im Mapping und unter Zuständigkeiten ändern.
-	</p>
-	<h1>Vorschläge</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Vorschläge</h1>
+		<p class="lead">
+			Entwurf aus dem letzten Scan und den Rechten der Ordner. Nichts davon gilt, bevor du es
+			übernimmst; danach kannst du alles im Mapping und unter Zuständigkeiten ändern.
+		</p>
+	</div>
+</header>
 
 {#if form?.applied}
 	<p class="note ok" role="status">
@@ -54,7 +57,7 @@
 
 {#each data.suggestions as s (s.sourceId + '/' + s.path)}
 	<section class="card">
-		<div class="top">
+		<div class="card-head">
 			<div>
 				<h2>{s.path}</h2>
 				<p class="muted small">
@@ -65,7 +68,7 @@
 					{/if}
 				</p>
 			</div>
-			<span class="tag" class:review={s.kind === 'review'}>{kindLabel[s.kind]}</span>
+			<Chip kind={s.kind === 'review' ? 'wait' : 'open'} label={kindLabel[s.kind]} />
 		</div>
 
 		{#if s.kind !== 'review'}
@@ -191,24 +194,6 @@
 {/if}
 
 <style>
-	.split {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 10px;
-		align-items: center;
-		margin-top: 12px;
-	}
-	.link {
-		background: none;
-		border: 0;
-		padding: 0;
-		min-height: 32px;
-		font: inherit;
-		font-size: 14px;
-		color: var(--accent, inherit);
-		text-decoration: underline;
-		cursor: pointer;
-	}
 	.splits {
 		list-style: none;
 		margin: 0;
@@ -222,115 +207,5 @@
 		align-items: center;
 		border-top: 1px solid var(--border);
 		padding: 10px 0;
-	}
-	.flag {
-		color: var(--danger);
-		font-size: 13px;
-	}
-	.head {
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	section {
-		margin-bottom: 16px;
-	}
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px 16px;
-		justify-content: space-between;
-		align-items: start;
-	}
-	h2 {
-		margin: 0;
-		word-break: break-word;
-	}
-	.top p {
-		margin: 2px 0 0;
-	}
-	.tag {
-		border: 1px solid var(--border-strong);
-		border-radius: 999px;
-		padding: 3px 10px;
-		font-size: 12.5px;
-		white-space: nowrap;
-	}
-	.tag.review {
-		border-color: var(--danger);
-		color: var(--danger);
-	}
-	.hints {
-		margin: 8px 0 12px;
-		padding-left: 18px;
-		font-size: 13.5px;
-		color: var(--text-muted);
-	}
-	.hints li {
-		margin: 3px 0;
-	}
-	.apply {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		margin-top: 8px;
-	}
-	fieldset {
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		padding: 8px 12px;
-		margin: 0;
-	}
-	legend {
-		font-size: 12px;
-		color: var(--text-muted);
-		padding: 0 4px;
-	}
-	.check {
-		display: flex;
-		gap: 8px;
-		align-items: center;
-		min-height: 32px;
-		font-size: 14px;
-	}
-	.owner {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-		max-width: 560px;
-	}
-	select {
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
-	}
-	.note.bad {
-		border: 1px solid var(--danger);
-		color: var(--danger);
 	}
 </style>

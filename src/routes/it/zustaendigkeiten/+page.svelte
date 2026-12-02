@@ -9,13 +9,15 @@
 
 <svelte:head><title>Zuständigkeiten · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted small">
-		Ein Bereich fasst Ordner zusammen, für die dieselben Personen entscheiden. Verantwortliche geben
-		frei, Vertretungen können alles vorbereiten.
-	</p>
-	<h1>Zuständigkeiten</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Zuständigkeiten</h1>
+		<p class="lead">
+			Ein Bereich fasst Ordner zusammen, für die dieselben Personen entscheiden. Verantwortliche
+			geben frei, Vertretungen können alles vorbereiten.
+		</p>
+	</div>
+</header>
 
 {#if without > 0}
 	<p class="note warn" role="status">
@@ -133,110 +135,8 @@
 {/if}
 
 <style>
-	.head {
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	section {
-		margin-bottom: 20px;
-	}
-	.tabs {
-		display: flex;
-		gap: 4px;
-		margin-bottom: 12px;
-	}
-	.tabs a {
-		padding: 8px 14px;
-		border-radius: 8px;
-		border: 1px solid var(--border);
-		text-decoration: none;
-		color: var(--text);
-		font-size: 14px;
-	}
-	.tabs a[aria-current='page'] {
-		border-color: var(--border-strong);
-		font-weight: 600;
-		background: var(--surface);
-	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 14px;
-		min-width: 560px;
-	}
-	th {
-		text-align: left;
-		padding: 8px 12px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 10px 12px;
-		vertical-align: top;
-	}
-	.num {
-		text-align: right;
-	}
 	ul {
 		margin: 0;
 		padding-left: 18px;
-	}
-	.flag,
-	.err {
-		color: var(--danger);
-		font-size: 13px;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.warn {
-		border: 1px solid var(--danger);
-		color: var(--danger);
-	}
-	.inline {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 14px;
-		align-items: end;
-		margin-top: 12px;
-	}
-	.grow {
-		flex: 1 1 240px;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	.check {
-		flex-direction: row;
-		align-items: center;
-		gap: 8px;
-		font-size: 14px;
-		color: var(--text);
-		min-height: 40px;
-	}
-	input[type='text'] {
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
 	}
 </style>

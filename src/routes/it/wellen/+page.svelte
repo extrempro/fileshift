@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
+	import { wavePhaseChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
 	import { formatBytes } from '#lib/findings.ts';
 	import {
@@ -16,19 +18,21 @@
 
 <svelte:head><title>Wellen · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted small">
-		Eine Welle fasst Bereiche zusammen, die am selben Tag umziehen. Die Bereiche sehen Stichtag und
-		Frist in ihrer Ansicht.
-	</p>
-	<h1>Wellen</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Wellen</h1>
+		<p class="lead">
+			Eine Welle fasst Bereiche zusammen, die am selben Tag umziehen. Die Bereiche sehen Stichtag
+			und Frist in ihrer Ansicht.
+		</p>
+	</div>
+</header>
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 
 {#each data.waves as w (w.id)}
 	<section class="card wave">
-		<div class="top">
+		<div class="card-head">
 			<div>
 				<h2>{w.name}</h2>
 				<p class="muted small">
@@ -36,7 +40,7 @@
 					<strong>{formatDay(w.dueDate)}</strong>
 				</p>
 			</div>
-			<span class="tag">{WAVE_PHASE_LABEL[w.phase]}</span>
+			<Chip kind={wavePhaseChip(w.phase)} label={WAVE_PHASE_LABEL[w.phase]} />
 		</div>
 		<p class="small">{WAVE_PHASE_MEANING[w.phase]}</p>
 		<p class="small">
@@ -218,131 +222,3 @@
 		{/if}
 	</section>
 {/if}
-
-<style>
-	.head {
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	section {
-		margin-bottom: 18px;
-	}
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px 16px;
-		justify-content: space-between;
-		align-items: start;
-	}
-	h2 {
-		margin: 0;
-	}
-	.top p {
-		margin: 2px 0 0;
-	}
-	.tag {
-		border: 1px solid var(--border-strong);
-		border-radius: 999px;
-		padding: 3px 10px;
-		font-size: 12.5px;
-		white-space: nowrap;
-	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 14px;
-		min-width: 620px;
-	}
-	th {
-		text-align: left;
-		padding: 8px 10px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 8px 10px;
-		vertical-align: middle;
-	}
-	.right {
-		text-align: right;
-	}
-	.bad,
-	.err {
-		color: var(--danger);
-	}
-	.good {
-		color: var(--ok);
-	}
-	.err {
-		font-size: 13px;
-		margin: 6px 0 0;
-	}
-	.inline {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-		align-items: end;
-		margin-top: 12px;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	.check {
-		flex-direction: row;
-		align-items: center;
-		gap: 8px;
-		font-size: 14px;
-		color: var(--text);
-		min-height: 40px;
-	}
-	input[type='text'],
-	input[type='date'],
-	select {
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
-	summary {
-		cursor: pointer;
-		min-height: 40px;
-		display: inline-flex;
-		align-items: center;
-		color: var(--accent);
-		text-decoration: underline;
-		font-size: 14px;
-		margin-top: 8px;
-	}
-	.plain {
-		list-style: none;
-		margin: 8px 0 0;
-		padding: 0;
-		line-height: 1.9;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
-	}
-</style>

@@ -52,25 +52,3 @@
 		/>
 	</section>
 {/if}
-
-<style>
-	.back {
-		margin: 0 0 4px;
-		font-size: 13px;
-	}
-	.src {
-		margin: 4px 0 20px;
-	}
-	.mono {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 13px;
-		word-break: break-all;
-	}
-	.note {
-		border: 1px solid var(--danger);
-		color: var(--danger);
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-</style>

@@ -183,8 +183,15 @@ export async function withdrawRelease(areaId: string, accountId: string): Promis
 export async function areasOverview() {
 	const db = getDb();
 	const list = await db
-		.select({ id: areas.id, name: areas.name, shared: areas.shared })
+		.select({
+			id: areas.id,
+			name: areas.name,
+			shared: areas.shared,
+			waveName: waves.name,
+			cutoverDate: waves.cutoverDate
+		})
 		.from(areas)
+		.leftJoin(waves, eq(waves.id, areas.waveId))
 		.orderBy(areas.name);
 	const out = [];
 	for (const a of list) {
@@ -196,6 +203,9 @@ export async function areasOverview() {
 			steps: checklist.steps.map((s) => ({ nr: s.nr, label: s.label, ok: s.ok, detail: s.detail })),
 			blockers: checklist.blockers,
 			released: state.released,
+			waveName: a.waveName,
+			cutoverDate: a.cutoverDate,
+			ownerNames: state.owners.map((o) => o.displayName),
 			owners: state.owners.length,
 			ownersReleased: state.owners.filter((o) => o.releasedAt !== null).length
 		});

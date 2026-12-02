@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
+	import { severityChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ScanProgress from '#lib/components/ScanProgress.svelte';
@@ -40,15 +42,17 @@
 
 <svelte:head><title>Prüfbericht · fileshift</title></svelte:head>
 
-<div class="head">
+<header class="page-head">
 	<div>
-		{#if data.scan}
-			<p class="muted small">
+		<h1>Prüfbericht</h1>
+		<p class="lead">
+			{#if data.scan}
 				Scan vom {dateTime.format(data.scan.startedAt)} · {formatNumber(data.scan.stats.files ?? 0)} Dateien
 				· {formatBytes(data.scan.stats.bytes ?? 0)}
-			</p>
-		{/if}
-		<h1>Prüfbericht</h1>
+			{:else}
+				Was vor dem Umzug auffällt: Blocker, Warnungen und automatisch Ausgeschlossenes.
+			{/if}
+		</p>
 	</div>
 	<div class="actions">
 		{#if data.scan}
@@ -65,7 +69,7 @@
 			</form>
 		{/if}
 	</div>
-</div>
+</header>
 
 <ScanProgress initial={data.status} />
 
@@ -87,24 +91,24 @@
 	<div class="kpis">
 		<div class="card">
 			<div class="muted small">Blocker</div>
-			<div class="num bad-text">{formatNumber(data.numbers.blocker)}</div>
+			<div class="kpi bad-text">{formatNumber(data.numbers.blocker)}</div>
 			<div class="muted small">
 				{formatNumber(data.numbers.blockerOpen)} offen · verhindern die Freigabe
 			</div>
 		</div>
 		<div class="card">
 			<div class="muted small">Warnungen</div>
-			<div class="num warn-text">{formatNumber(data.numbers.warning)}</div>
+			<div class="kpi warn-text">{formatNumber(data.numbers.warning)}</div>
 			<div class="muted small">funktionieren danach evtl. nicht</div>
 		</div>
 		<div class="card">
 			<div class="muted small">Automatisch ausgeschlossen</div>
-			<div class="num">{formatNumber(data.numbers.excluded)}</div>
+			<div class="kpi">{formatNumber(data.numbers.excluded)}</div>
 			<div class="muted small">Systemdateien, Temp-Dateien, Verknüpfungen</div>
 		</div>
 		<div class="card">
 			<div class="muted small">Pfade über 400 Zeichen (Ziel)</div>
-			<div class="num">{formatNumber(data.numbers.pathLength)}</div>
+			<div class="kpi">{formatNumber(data.numbers.pathLength)}</div>
 			<div class="muted small">
 				dazu {formatNumber(data.numbers.localPath)} lange lokale Sync-Pfade
 			</div>
@@ -121,24 +125,21 @@
 
 	<div class="cols">
 		<section class="card list" aria-label="Funde">
-			<nav class="chips" aria-label="Kategorie">
+			<nav class="tabs" aria-label="Kategorie">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- link() baut mit resolve() -->
 				<a
-					class="chip"
-					class:on={!data.filters.category}
 					href={link({ kategorie: null, seite: null, fund: null })}
 					aria-current={!data.filters.category ? 'true' : undefined}
 				>
-					Alle <span>{formatNumber(data.numbers.total)}</span>
+					Alle <span class="count">{formatNumber(data.numbers.total)}</span>
 				</a>
 				{#each CATEGORIES as cat (cat.id)}
 					<a
-						class="chip"
-						class:on={data.filters.category === cat.id}
 						href={link({ kategorie: cat.id, seite: null, fund: null })}
 						aria-current={data.filters.category === cat.id ? 'true' : undefined}
 					>
-						{cat.label} <span>{formatNumber(data.numbers.byCategory[cat.id] ?? 0)}</span>
+						{cat.label}
+						<span class="count">{formatNumber(data.numbers.byCategory[cat.id] ?? 0)}</span>
 					</a>
 				{/each}
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -214,7 +215,9 @@
 						{#each data.list.rows as row (row.id)}
 							{@const count = (row.details as { count?: number }).count}
 							<tr class:selected={sel?.id === row.id}>
-								<td><span class="pill {row.severity}">{SEVERITY_LABEL[row.severity]}</span></td>
+								<td>
+									<Chip kind={severityChip(row.severity)} label={SEVERITY_LABEL[row.severity]} />
+								</td>
 								<td class="nowrap">{ruleInfo(row.rule).label}</td>
 								<td>
 									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- link() baut mit resolve() -->
@@ -255,7 +258,7 @@
 		{#if sel && selInfo}
 			<aside class="card detail" aria-label="Details zum Fund">
 				<div class="row">
-					<span class="pill {sel.severity}">{SEVERITY_LABEL[sel.severity]}</span>
+					<Chip kind={severityChip(sel.severity)} label={SEVERITY_LABEL[sel.severity]} />
 					<span class="muted small">{selInfo.label} · {sel.sourceName}</span>
 				</div>
 				<div class="mono box">{sel.uncPath}\{sel.path.replaceAll('/', '\\')}</div>
@@ -334,35 +337,16 @@
 {/if}
 
 <style>
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 16px;
-		align-items: flex-end;
-		justify-content: space-between;
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.actions {
-		display: flex;
-		gap: 8px;
-		flex-wrap: wrap;
-	}
-	.small {
-		font-size: 13px;
-	}
 	.kpis {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 		gap: 16px;
 		margin-bottom: 12px;
 	}
-	.num {
-		font-size: 30px;
+	.kpi {
+		font-size: 26px;
 		font-weight: 700;
-		margin: 6px 0 4px;
+		line-height: 1.3;
 	}
 	.bad-text {
 		color: var(--danger);
@@ -396,79 +380,11 @@
 	.detail p {
 		margin: 6px 0 0;
 	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-	.chip {
-		border: 1px solid var(--border-strong);
-		border-radius: 999px;
-		padding: 8px 14px;
-		font-size: 13px;
-		font-weight: 500;
-		color: var(--text);
-		text-decoration: none;
-		min-height: 36px;
-	}
-	.chip span {
-		color: var(--text-muted);
-	}
-	.chip.on {
-		background: var(--text);
-		color: var(--surface);
-		border-color: var(--text);
-	}
-	.chip.on span {
-		color: var(--surface);
-	}
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 12px;
 		align-items: flex-end;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	.grow {
-		flex: 1 1 200px;
-	}
-	select,
-	input[type='search'],
-	input[type='text'] {
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 13px;
-		min-width: 680px;
-	}
-	th {
-		text-align: left;
-		padding: 8px 12px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 10px 12px;
-		vertical-align: top;
 	}
 	tr.selected td {
 		background: var(--accent-soft);
@@ -489,42 +405,11 @@
 		margin: 4px 0 0;
 		padding-left: 18px;
 	}
-	.box {
-		background: var(--bg);
-		border-radius: 8px;
-		padding: 10px;
-	}
-	.pill {
-		display: inline-block;
-		padding: 2px 8px;
-		border-radius: 999px;
-		font-size: 12px;
-		font-weight: 600;
-		white-space: nowrap;
-	}
-	.pill.blocker {
-		background: var(--danger-soft);
-		color: var(--danger);
-	}
-	.pill.warning {
-		background: var(--warn-soft);
-		color: var(--warn);
-	}
-	.pill.excluded {
-		background: var(--border);
-		color: var(--text-muted);
-	}
 	.row {
 		display: flex;
 		gap: 8px;
 		align-items: center;
 		flex-wrap: wrap;
-	}
-	.label {
-		font-size: 12px;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: var(--text-muted);
 	}
 	dl {
 		margin: 8px 0 0;
@@ -558,23 +443,5 @@
 	.pager {
 		display: flex;
 		gap: 8px;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
-	}
-	.note.bad {
-		background: var(--danger-soft);
-		color: var(--danger);
-	}
-	.note.warn {
-		background: var(--warn-soft);
-		color: var(--warn);
-		margin: 0;
 	}
 </style>

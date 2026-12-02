@@ -1,0 +1,63 @@
+# Gestaltung der Oberfläche
+
+Diese Regeln gelten für alle Seiten. Ziel: Jede Seite ist gleich aufgebaut, und man sieht sofort, wo man steht und was als Nächstes zu tun ist.
+
+## Aufbau jeder Seite
+
+1. **Seitenkopf** (`<header class="page-head">`): Titel, ein Satz, worum es geht, höchstens eine Hauptaktion rechts.
+2. **Als Nächstes** (`NextStep`): ein Satz und ein Link zum nächsten sinnvollen Schritt. Die IT-Übersicht und die Bereichsansicht berechnen ihn aus dem Stand (`src/lib/server/next-step.ts`, Checkliste des Bereichs).
+3. **Inhalt in Karten** (`.card`): Titel links, Stand als Chip rechts (`.card-head`).
+
+Die Seite steht in `<main class="page">`; die Abstände zwischen den Blöcken kommen von dort, nicht von der einzelnen Seite.
+
+## Menü der IT
+
+Das Menü folgt dem Ablauf: 1 Analyse (Prüfbericht, Berechtigungen), 2 Planung (Vorschläge, Mapping, Zuständigkeiten), 3 Abstimmung (Rückfragen), 4 Umzug (Wellen, Teams), System (Quellen, Einstellungen). Zähler zeigen, wo etwas offen ist.
+
+## Bausteine
+
+Alle Bausteine stehen in `src/app.css` und `src/lib/components`. Seiten haben eigene Stile nur für die Anordnung.
+
+| Baustein    | Wofür                                   | Wie                                                                 |
+| ----------- | --------------------------------------- | ------------------------------------------------------------------- |
+| Chip        | Stand eines Dings                       | `Chip` mit `kind` und Wort; Zuordnung in `src/lib/chips.ts`         |
+| Knopf       | Aktion                                  | `.btn` (Hauptaktion), `.btn-secondary`, `.btn-quiet`, `.btn-danger` |
+| Feld        | Eingabe                                 | `label` mit Text oben, Hilfe darunter (`.hint`), Fehler mit `.err`  |
+| Feldgruppe  | zusammengehörige Felder                 | `fieldset.card` mit `legend`                                        |
+| Formular    | Felder untereinander oder nebeneinander | `.stack` oder `.inline` (mit `.grow` für das breite Feld)           |
+| Sichten     | Filter und Umschalter                   | `nav.tabs` mit Links, aktuelle Sicht über `aria-current`            |
+| Hinweis     | Meldung nach einer Aktion, Warnung      | `.note` mit `ok`, `warn`, `bad`                                     |
+| Fortschritt | Mengen und Schritte                     | `.bar` für Mengen, `.segs` für die fünf Schritte                    |
+| Erklärung   | „Warum fragen wir das?“                 | `Why` in den Schritten der Bereichsansicht                          |
+| Symbol      | Menü, Chips, Knöpfe                     | `Icon` mit Namen aus `src/lib/icons.ts`                             |
+
+## Stand: immer Farbe, Symbol und Wort
+
+| Art    | Bedeutung                    | Symbol    |
+| ------ | ---------------------------- | --------- |
+| `open` | offen, noch nichts getan     | Kreis     |
+| `work` | in Arbeit                    | Teilkreis |
+| `wait` | wartet auf eine Entscheidung | Uhr       |
+| `stop` | gesperrt, Blocker            | Dreieck   |
+| `done` | fertig                       | Haken     |
+
+Farbe allein trägt nie eine Bedeutung (WCAG 2.2 AA). Neue Zustände bekommen eine Zeile in `src/lib/chips.ts`, keinen eigenen Stil auf der Seite.
+
+## Farben und Schrift
+
+- Schrift Inter, Grundgröße 14 px; Titel 22 px, Kartentitel 15–16 px.
+- Ein Blau als Akzent für Hauptaktionen und Links. Rot, Gelb und Grün nur für Stände.
+- Dunkle Seitenleiste bei der IT, helle Kopfzeile in der Bereichsansicht.
+- Hell, Dunkel und „Automatisch“; alle Farben kommen aus den Variablen in `src/app.css`.
+- Knöpfe und Felder sind 40 px hoch.
+
+## Bereichsansicht
+
+- Oben stehen Bereich, Frist und Umzugstermin, darunter die fünf Schritte mit Stand.
+- Beim ersten Besuch öffnet sich „So läuft der Umzug“; die Seite bleibt über den Link im Kopf erreichbar.
+- Jeder Schritt erklärt in einem aufklappbaren Kasten, warum gefragt wird und was danach passiert. Die Texte stehen in `src/lib/area-help.ts`.
+- Keine Fachbegriffe ohne Erklärung; Ansprache „du“.
+
+## Prüfen
+
+Jede geänderte Seite wird hell und dunkel angesehen, mit der Tastatur bedient und auf schmaler Breite geprüft.

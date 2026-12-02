@@ -1,0 +1,242 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import Icon from '#lib/components/Icon.svelte';
+	import { NOT_MOVING, STEP_HELP, TERMS, TIMELINE, type AreaStep } from '#lib/area-help.ts';
+	import { formatDay } from '#lib/waves.ts';
+	let { data } = $props();
+	const stepNrs: AreaStep[] = [1, 2, 3, 4, 5];
+	// Die Phase der Welle bestimmt, wo ihr gerade steht
+	const current = $derived(
+		!data.wave || data.wave.phase === 'planning' ? 'preparation' : data.wave.phase
+	);
+	const when = (key: string) =>
+		key === 'preparation'
+			? data.wave?.dueDate
+				? `bis ${formatDay(data.wave.dueDate)}`
+				: 'Termin folgt'
+			: key === 'cutover'
+				? data.wave?.cutoverDate
+					? formatDay(data.wave.cutoverDate)
+					: 'Termin folgt'
+				: key === 'quiet'
+					? 'wenige Tage vor dem Umzug'
+					: 'nach dem Umzug';
+</script>
+
+<svelte:head><title>{data.area.name} · So läuft der Umzug · fileshift</title></svelte:head>
+
+<header class="page-head">
+	<div>
+		<h2>So läuft der Umzug</h2>
+		<p class="lead">
+			Eure Ordner ziehen vom Laufwerk nach Microsoft Teams. Hier steht, was passiert, was du dafür
+			tust und warum.
+		</p>
+	</div>
+	<div class="actions">
+		<a class="btn" href={resolve('/bereich/[id]', { id: data.area.id })}>
+			Zu Schritt 1 <Icon name="arrow" size={16} />
+		</a>
+	</div>
+</header>
+
+<section class="card">
+	<h3>Was passiert</h3>
+	<div class="what">
+		<div>
+			<p class="label">Bisher</p>
+			<p><Icon name="drive" /> <strong>Ordner auf dem Laufwerk</strong></p>
+			<p class="muted small">
+				Rechte hängen an einzelnen Ordnern. Zugriff nur im Haus oder über VPN.
+			</p>
+		</div>
+		<div class="arrow" aria-hidden="true"><Icon name="arrow" size={24} /></div>
+		<div>
+			<p class="label">Neu</p>
+			<p><Icon name="grid" /> <strong>Teams mit Kanälen</strong></p>
+			<p class="muted small">
+				Wer im Team ist, sieht dessen Dateien. Gemeinsam bearbeiten, ältere Fassungen zurückholen,
+				von überall arbeiten.
+			</p>
+		</div>
+	</div>
+	<p class="muted small">
+		Deine Dateien bleiben deine Dateien: Inhalt und Ordner darunter ziehen unverändert um. Es ändert
+		sich der Ort und wer Zugriff hat.
+	</p>
+</section>
+
+<section class="card">
+	<h3>Was du tust: fünf Schritte</h3>
+	<ol class="list">
+		{#each stepNrs as nr (nr)}
+			<li>
+				<span class="nr" aria-hidden="true">{nr}</span>
+				<div>
+					<strong>{STEP_HELP[nr].label}</strong>
+					<div class="muted">{STEP_HELP[nr].short}</div>
+				</div>
+			</li>
+		{/each}
+	</ol>
+	<p class="muted small">
+		Du kannst jederzeit unterbrechen und später weitermachen; alles wird gespeichert. Die Vertretung
+		kann alles vorbereiten, freigeben kann nur, wer verantwortlich ist.
+	</p>
+</section>
+
+<section class="card">
+	<h3>Wann was passiert</h3>
+	<ol class="timeline">
+		{#each TIMELINE as t (t.key)}
+			<li class:current={t.key === current} aria-current={t.key === current ? 'step' : undefined}>
+				<span class="track"></span>
+				<strong>{t.label}{t.key === current ? ' · jetzt' : ''}</strong>
+				<span class="muted small">{when(t.key)}</span>
+				<p>{t.what}</p>
+				<p class="muted small">{t.allowed}</p>
+			</li>
+		{/each}
+	</ol>
+</section>
+
+<section class="card">
+	<h3>Was nicht nach Teams umzieht</h3>
+	<p>
+		Nicht alles ist in Teams gut aufgehoben. Nichts davon geht verloren: In Schritt 4 entscheidest
+		du je Gruppe, was damit geschieht.
+	</p>
+	<dl class="terms">
+		{#each NOT_MOVING as n (n.title)}
+			<div>
+				<dt>{n.title}</dt>
+				<dd>{n.text}</dd>
+			</div>
+		{/each}
+	</dl>
+	{#if data.help.special}
+		<p class="special">
+			<strong>Dateien, die auf dem Laufwerk bleiben:</strong>
+			{data.help.special}
+		</p>
+	{/if}
+</section>
+
+<section class="card">
+	<h3>Begriffe</h3>
+	<dl class="terms">
+		{#each TERMS as t (t.term)}
+			<div>
+				<dt>{t.term}</dt>
+				<dd>{t.meaning}</dd>
+			</div>
+		{/each}
+	</dl>
+</section>
+
+<section class="card">
+	<h3>Wenn du nicht weiterkommst</h3>
+	<p>
+		In jedem Schritt gibt es „Änderung wünschen“ oder „IT um Hilfe bitten“. Die IT bekommt deine
+		Nachricht und antwortet dir an derselben Stelle. fileshift ändert und löscht nichts auf dem
+		Laufwerk.
+	</p>
+	{#if data.help.contact}<p class="special">
+			<strong>Ansprechperson:</strong>
+			{data.help.contact}
+		</p>{/if}
+</section>
+
+<style>
+	.special {
+		white-space: pre-line;
+		margin-top: 12px;
+	}
+	.card p {
+		margin: 0 0 6px;
+	}
+	.what {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		gap: 12px 20px;
+		align-items: center;
+		margin: 8px 0 12px;
+	}
+	.what p {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+	}
+	.arrow {
+		color: var(--text-muted);
+	}
+	.label {
+		font-size: 12px;
+		color: var(--text-muted);
+	}
+	.list {
+		list-style: none;
+		margin: 8px 0 12px;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.list li {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+	}
+	.nr {
+		display: inline-grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		flex: none;
+		border-radius: 50%;
+		border: 1px solid var(--border-strong);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.timeline {
+		list-style: none;
+		margin: 8px 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+		gap: 16px;
+	}
+	.timeline li {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.timeline .track {
+		display: block;
+		height: 6px;
+		border-radius: 3px;
+		background: var(--border-strong);
+		margin-bottom: 4px;
+	}
+	.timeline .current .track {
+		background: var(--accent);
+	}
+	.terms {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+		gap: 12px 24px;
+		margin: 8px 0 0;
+	}
+	.terms dt {
+		font-weight: 600;
+	}
+	.terms dd {
+		margin: 2px 0 0;
+		color: var(--text-muted);
+	}
+	@media (max-width: 640px) {
+		.what {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

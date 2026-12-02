@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Why from '#lib/components/Why.svelte';
 	import { resolve } from '$app/paths';
 	let { data, form } = $props();
 	const id = $derived(data.area.id);
@@ -15,11 +16,17 @@
 
 <svelte:head><title>{data.area.name} · Freigeben · fileshift</title></svelte:head>
 
-<h2>5. Freigeben</h2>
-<p class="lead">
-	Mit der Freigabe sagst du der IT: So soll es umziehen. Danach legt die IT die Teams an und plant
-	den Umzug. Freigeben geht erst, wenn die vier Schritte davor fertig sind.
-</p>
+<header class="page-head">
+	<div>
+		<h2>5. Freigeben</h2>
+		<p class="lead">
+			Mit der Freigabe sagst du der IT: So soll es umziehen. Danach legt die IT die Teams an und
+			plant den Umzug. Freigeben geht erst, wenn die vier Schritte davor fertig sind.
+		</p>
+	</div>
+</header>
+
+<Why step={5} />
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
@@ -94,26 +101,6 @@
 </section>
 
 <style>
-	h2 {
-		margin: 0 0 6px;
-	}
-	h3 {
-		margin: 0 0 8px;
-		font-size: 16px;
-	}
-	.lead {
-		max-width: 76ch;
-		margin: 0 0 16px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	.block {
-		display: block;
-	}
-	section {
-		margin-bottom: 16px;
-	}
 	.steps,
 	.owners {
 		list-style: none;
@@ -144,40 +131,7 @@
 		border-color: var(--ok);
 		color: var(--ok);
 	}
-	.owners li {
-		padding: 4px 0;
-	}
-	.good {
-		color: var(--ok);
-	}
-	.bad {
-		color: var(--danger);
-	}
-	.release {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		max-width: 640px;
-	}
-	.check {
-		display: flex;
-		gap: 10px;
-		align-items: flex-start;
-	}
 	.check input {
 		margin-top: 4px;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
-	}
-	.note.bad {
-		border: 1px solid var(--danger);
-		color: var(--danger);
 	}
 </style>

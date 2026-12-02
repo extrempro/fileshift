@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
+	import { teamActionChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
 	import { NAME_PLACEHOLDER } from '#lib/naming.ts';
 	let { data, form } = $props();
@@ -20,13 +22,15 @@
 
 <svelte:head><title>Teams · fileshift</title></svelte:head>
 
-<div class="head">
-	<p class="muted small">
-		Diese Teams, Kanäle und Archive entstehen aus dem Mapping. Angelegt wird je Team auf Knopfdruck,
-		zunächst nur mit Besitzern; alle anderen kommen am Stichtag dazu.
-	</p>
-	<h1>Teams</h1>
-</div>
+<header class="page-head">
+	<div>
+		<h1>Teams</h1>
+		<p class="lead">
+			Diese Teams, Kanäle und Archive entstehen aus dem Mapping. Angelegt wird je Team auf
+			Knopfdruck, zunächst nur mit Besitzern; alle anderen kommen am Stichtag dazu.
+		</p>
+	</div>
+</header>
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 
@@ -59,7 +63,7 @@
 	{/if}
 </section>
 
-<nav class="filter" aria-label="Welle">
+<nav class="tabs" aria-label="Welle">
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- link() baut mit resolve() -->
 	<a href={link(null, false)} aria-current={data.waveId === null ? 'page' : undefined}>Alle</a>
 	{#each data.waves as w (w.id)}
@@ -92,14 +96,14 @@
 
 {#each data.plan.teams as t (t.kind + ':' + t.name)}
 	<section class="card team">
-		<div class="top">
+		<div class="card-head">
 			<div>
 				<h2>{t.name}</h2>
 				<p class="muted small">
 					{t.kind === 'team' ? 'Team' : 'Archiv (Gruppe ohne Team)'} · aus: {t.areas.join(', ')}
 				</p>
 			</div>
-			<span class="tag {t.action}">{actionLabel[t.action]}</span>
+			<Chip kind={teamActionChip(t.action)} label={actionLabel[t.action]} />
 		</div>
 		<p class="small">
 			Besitzer: {t.owners.join(', ') || 'niemand'} · {t.later}
@@ -233,200 +237,12 @@
 {/each}
 
 <style>
-	.done {
-		margin: 10px 0;
-		padding: 10px 14px 10px 30px;
-		border-radius: 8px;
-		background: var(--ok-soft);
-		color: var(--ok);
-		font-size: 13.5px;
-	}
-	.scroll {
-		overflow-x: auto;
-		margin-top: 10px;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 14px;
-		min-width: 620px;
-	}
-	th {
-		text-align: left;
-		padding: 6px 10px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 8px 10px;
-		vertical-align: middle;
-	}
 	.url {
 		display: flex;
 		gap: 8px;
 	}
-	.url input {
-		flex: 1;
-		min-width: 240px;
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 13px;
-		background: var(--surface);
-		color: var(--text);
-	}
-	.mono {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 12.5px;
-		word-break: break-all;
-	}
-	.go {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px 16px;
-		align-items: center;
-		margin-top: 12px;
-	}
-	.check {
-		flex-direction: row;
-		align-items: center;
-		gap: 8px;
-		font-size: 14px;
-		color: var(--text);
-		min-height: 40px;
-	}
-	.head {
-		margin-bottom: 20px;
-	}
-	.head p {
-		margin: 0 0 4px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	section {
-		margin-bottom: 16px;
-	}
-	h2 {
-		margin: 0;
-	}
 	code {
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 		font-size: 12.5px;
-	}
-	.inline {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-		align-items: end;
-		margin-top: 8px;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	input[type='text'] {
-		min-height: 40px;
-		min-width: 260px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-	}
-	.filter {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-bottom: 12px;
-	}
-	.filter a {
-		padding: 8px 14px;
-		border-radius: 8px;
-		border: 1px solid var(--border);
-		text-decoration: none;
-		color: var(--text);
-		font-size: 14px;
-	}
-	.filter a[aria-current='page'] {
-		border-color: var(--border-strong);
-		font-weight: 600;
-		background: var(--surface);
-	}
-	.summary {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px 20px;
-		justify-content: space-between;
-		align-items: center;
-		margin-bottom: 14px;
-	}
-	.summary p {
-		margin: 0;
-	}
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px 16px;
-		justify-content: space-between;
-		align-items: start;
-	}
-	.top p {
-		margin: 2px 0 0;
-	}
-	.tag {
-		border: 1px solid var(--border-strong);
-		border-radius: 999px;
-		padding: 3px 10px;
-		font-size: 12.5px;
-		white-space: nowrap;
-	}
-	.tag.create,
-	.tag.ready,
-	.tag.exists {
-		border-color: var(--ok);
-		color: var(--ok);
-	}
-	.tag.blocked {
-		border-color: var(--danger);
-		color: var(--danger);
-	}
-	.problems,
-	.notes {
-		margin: 8px 0 0;
-		padding-left: 18px;
-		font-size: 13.5px;
-	}
-	.problems {
-		color: var(--danger);
-	}
-	.notes {
-		color: var(--text-muted);
-	}
-	.err {
-		color: var(--danger);
-		font-size: 13px;
-		margin: 6px 0 0;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
-	}
-	.note.bad {
-		border: 1px solid var(--danger);
-		color: var(--danger);
 	}
 </style>

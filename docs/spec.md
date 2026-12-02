@@ -237,7 +237,7 @@ Einzelheiten:
 
 ## 9. Oberfläche
 
-Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „Automatisch“. Grundlage ist der klickbare Entwurf (Design-Canvas „Mockup Migrations-Tool Fileshare → Teams“).
+Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „Automatisch“. Aufbau, Bausteine und Farben regelt [`gestaltung.md`](gestaltung.md): Jede Seite hat denselben Kopf, zeigt „Als Nächstes“ und nutzt dieselben Bausteine. Das Menü der IT folgt dem Ablauf (Analyse, Planung, Abstimmung, Umzug, System) und zeigt Zähler für Offenes.
 
 ### IT-Ansichten
 
@@ -253,7 +253,13 @@ Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „
 
 ### Bereichsansicht (Verantwortliche und Vertretung)
 
-Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben: Bereichsauswahl (bei mehreren Bereichen), Umzugstermin, Frist, Fortschritt.
+Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben: Bereichsauswahl (bei mehreren Bereichen), Umzugstermin, Frist, die fünf Schritte mit Stand und der nächste offene Schritt.
+
+Erklärungen für die Verantwortlichen:
+
+- **„So läuft der Umzug“** öffnet sich beim ersten Besuch und bleibt über den Kopf erreichbar: was passiert, die fünf Schritte, wann was passiert (Vorbereitung, Ruhephase, Umzug, danach), was nicht nach Teams umzieht, Begriffe, Hilfe. Dass die Seite gesehen wurde, merkt sich ein Cookie ohne Personenbezug.
+- **Jeder Schritt** hat einen aufklappbaren Kasten „Warum fragen wir das, und was passiert danach?“. Schritt 4 erklärt zusätzlich, was jede Entscheidung bedeutet.
+- **Texte der IT** (Einstellungen): wer bei Fragen hilft und wie man die Dateien erreicht, die auf dem Laufwerk bleiben. Beide sind freiwillig, höchstens 1000 Zeichen lang und werden als reiner Text gezeigt.
 
 1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
 2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So behebst du es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
@@ -302,8 +308,6 @@ Einzelheiten zu Schritt 5:
 - Sobald eine Freigabe vorliegt, sind die Entscheidungen der Schritte 1, 3 und 4 gesperrt, bis sie zurückgenommen wird. Zurücknehmen geht, solange die IT noch nichts angelegt hat.
 - Ändert die IT das Ziel oder den Bereich einer Zeile oder kommt eine Zeile dazu, sind alle Freigaben des Bereichs aufgehoben. Kommt eine verantwortliche Person dazu, fehlt deren Freigabe.
 - Die Übersicht der IT zeigt je Bereich den Stand der fünf Schritte.
-
-Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der Umsetzung angepasst).
 
 ---
 

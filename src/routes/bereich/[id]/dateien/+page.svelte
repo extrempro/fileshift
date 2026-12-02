@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
+	import Why from '#lib/components/Why.svelte';
 	import { resolve } from '$app/paths';
 	import { AREA_RULES, formatNumber } from '#lib/findings.ts';
 	let { data, form } = $props();
@@ -17,12 +19,18 @@
 
 <svelte:head><title>{data.area.name} · Dateien bereinigen · fileshift</title></svelte:head>
 
-<h2>2. Dateien bereinigen</h2>
-<p class="lead">
-	Manche Dateien und Ordner können so nicht nach Teams umziehen. Hier steht, welche das sind und was
-	du tun kannst. Du änderst sie wie gewohnt direkt auf dem Laufwerk; nach der nächsten Prüfung
-	verschwinden sie aus dieser Liste.
-</p>
+<header class="page-head">
+	<div>
+		<h2>2. Dateien bereinigen</h2>
+		<p class="lead">
+			Manche Dateien und Ordner können so nicht nach Teams umziehen. Hier steht, welche das sind und
+			was du tun kannst. Du änderst sie wie gewohnt direkt auf dem Laufwerk; nach der nächsten
+			Prüfung verschwinden sie aus dieser Liste.
+		</p>
+	</div>
+</header>
+
+<Why step={2} />
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 
@@ -56,11 +64,12 @@
 	{#each f.groups as g (g.rule)}
 		{@const t = AREA_RULES[g.rule]}
 		<section class="card group">
-			<div class="top">
+			<div class="card-head">
 				<h3>{t.title}</h3>
-				<span class="tag" class:must={g.blocker}>
-					{formatNumber(g.count)} · {g.blocker ? 'muss behoben werden' : 'Hinweis'}
-				</span>
+				<Chip
+					kind={g.blocker ? 'stop' : 'open'}
+					label={`${formatNumber(g.count)} · ${g.blocker ? 'muss behoben werden' : 'Hinweis'}`}
+				/>
 			</div>
 			<p>{t.why}</p>
 			<p><strong>So behebst du es:</strong> {t.how}</p>
@@ -134,8 +143,8 @@
 			<ul class="also">
 				{#if f.later > 0}
 					<li>
-						{formatNumber(f.later)} sehr große Dateien oder besondere Dateitypen. Was damit geschieht,
-						entscheidest du in Schritt 4.
+						{formatNumber(f.later)} sehr große Dateien oder besondere Dateitypen. Sie gehen nicht verloren:
+						Was damit geschieht, entscheidest du in Schritt 4.
 					</li>
 				{/if}
 				{#if f.unreadable > 0}
@@ -164,152 +173,9 @@
 {/if}
 
 <style>
-	h2 {
-		margin: 0 0 6px;
-	}
-	h3 {
-		margin: 0;
-		font-size: 16px;
-	}
-	.lead {
-		max-width: 72ch;
-		margin: 0 0 16px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	.summary {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px 20px;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: 16px;
-	}
-	.summary p {
-		margin: 0;
-	}
-	.bad {
-		color: var(--danger);
-	}
-	.good {
-		color: var(--ok);
-	}
-	.group {
-		margin-bottom: 14px;
-	}
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px 16px;
-		justify-content: space-between;
-		align-items: center;
-	}
-	.tag {
-		border: 1px solid var(--border-strong);
-		border-radius: 999px;
-		padding: 3px 10px;
-		font-size: 12.5px;
-		white-space: nowrap;
-	}
-	.tag.must {
-		border-color: var(--danger);
-		color: var(--danger);
-	}
-	.group > p {
-		margin: 8px 0;
-		max-width: 80ch;
-	}
-	.scroll {
-		overflow-x: auto;
-		margin-top: 10px;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 13.5px;
-		min-width: 560px;
-	}
-	th {
-		text-align: left;
-		padding: 6px 10px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 7px 10px;
-		vertical-align: top;
-	}
-	.mono {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 12.5px;
-		word-break: break-all;
-	}
 	.wish {
 		border-left: 3px solid var(--border-strong);
 		padding: 2px 0 2px 12px;
 		margin-top: 12px;
-	}
-	.label {
-		font-size: 12px;
-		color: var(--text-muted);
-		margin: 0 0 2px;
-	}
-	.text {
-		margin: 0 0 6px;
-		white-space: pre-wrap;
-		word-break: break-word;
-	}
-	summary {
-		cursor: pointer;
-		min-height: 40px;
-		display: inline-flex;
-		align-items: center;
-		color: var(--accent);
-		text-decoration: underline;
-		font-size: 14px;
-	}
-	.helpform {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		max-width: 640px;
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	textarea {
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 8px 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-		resize: vertical;
-	}
-	.err {
-		color: var(--danger);
-		font-size: 13px;
-		margin: 0;
-	}
-	.also {
-		margin: 8px 0 0;
-		padding-left: 18px;
-		line-height: 1.7;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 0 0 16px;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
 	}
 </style>

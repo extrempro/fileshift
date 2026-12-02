@@ -2,7 +2,7 @@
 
 Selbst gehostetes Werkzeug, das den Umzug von Abteilungs- und Transferlaufwerken einer Synology-NAS nach Microsoft Teams/SharePoint plant, steuert und kontrolliert. Die Daten überträgt Microsoft Migration Manager; fileshift übernimmt Analyse, Planung, Abstimmung mit den Fachbereichen, Teams-Anlage, Export und Nachkontrolle.
 
-Fachliche Grundlage: [`docs/spec.md`](docs/spec.md).
+Fachliche Grundlage: [`docs/spec.md`](docs/spec.md). Aufbau und Bausteine der Oberfläche: [`docs/gestaltung.md`](docs/gestaltung.md).
 
 ## Stand
 

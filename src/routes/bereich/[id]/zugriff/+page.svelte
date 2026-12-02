@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Chip from '#lib/components/Chip.svelte';
+	import { countChip } from '#lib/chips.ts';
+	import Why from '#lib/components/Why.svelte';
 	import { ACCESS_CHOICE_LABEL, ACCESS_ROLE_LABEL } from '#lib/access.ts';
 	let { data, form } = $props();
 	const p = $derived(data.progress);
@@ -8,12 +11,18 @@
 
 <svelte:head><title>{data.area.name} · Zugriff bestätigen · fileshift</title></svelte:head>
 
-<h2>3. Zugriff bestätigen</h2>
-<p class="lead">
-	Wer soll am neuen Ort Zugriff haben? Die Listen zeigen, wer bisher auf die Ordner zugreifen
-	konnte. Entscheide für jede Person: Besitzer, Mitglied, nur lesen oder kein Zugriff. In Teams gilt
-	das für alles im Team oder Kanal; Rechte auf einzelne Unterordner gibt es dort nicht.
-</p>
+<header class="page-head">
+	<div>
+		<h2>3. Zugriff bestätigen</h2>
+		<p class="lead">
+			Wer soll am neuen Ort Zugriff haben? Die Listen zeigen, wer bisher auf die Ordner zugreifen
+			konnte. Entscheide für jede Person: Besitzer, Mitglied, nur lesen oder kein Zugriff. In Teams
+			gilt das für alles im Team oder Kanal; Rechte auf einzelne Unterordner gibt es dort nicht.
+		</p>
+	</div>
+</header>
+
+<Why step={3} />
 
 {#if data.spaces.length === 0}
 	<section class="card">
@@ -38,11 +47,12 @@
 <fieldset class="lockable" disabled={data.locked}>
 	{#each data.spaces as s, i (s.key)}
 		<section class="card space" id={anchor(i)}>
-			<div class="top">
+			<div class="card-head">
 				<h3>{s.title}</h3>
-				<span class="tag" class:open={s.pending > 0}>
-					{s.pending > 0 ? `${s.pending} offen` : 'entschieden'}
-				</span>
+				<Chip
+					kind={countChip(s.pending)}
+					label={s.pending > 0 ? `${s.pending} offen` : 'entschieden'}
+				/>
 			</div>
 			<p class="muted small">Bisher: {s.folders.join(' · ')}</p>
 
@@ -99,7 +109,7 @@
 			</ul>
 
 			{#if s.people.length > 0}
-				<form method="POST" action="?/speichern#{anchor(i)}">
+				<form method="POST" action="?/speichern#{anchor(i)}" class="stack">
 					<input type="hidden" name="space" value={s.key} />
 					<div class="scroll">
 						<table>
@@ -169,9 +179,9 @@
 				</form>
 			{/if}
 
-			<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="add">
+			<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="inline">
 				<input type="hidden" name="space" value={s.key} />
-				<label>
+				<label class="grow">
 					Person hinzufügen (Name)
 					<input
 						type="text"
@@ -189,7 +199,7 @@
 				<p class="err" id="e-{i}" role="alert">{form.addError}</p>
 			{/if}
 			{#if form?.space === s.key && form?.candidates}
-				<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="pick">
+				<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="stack">
 					<input type="hidden" name="space" value={s.key} />
 					<input type="hidden" name="person" value={form.query} />
 					<fieldset>
@@ -212,26 +222,6 @@
 </fieldset>
 
 <style>
-	.lockable {
-		border: 0;
-		padding: 0;
-		margin: 0;
-		min-width: 0;
-	}
-	h2 {
-		margin: 0 0 6px;
-	}
-	h3 {
-		margin: 0;
-		font-size: 16px;
-	}
-	.lead {
-		max-width: 76ch;
-		margin: 0 0 16px;
-	}
-	.small {
-		font-size: 13px;
-	}
 	.progress {
 		display: flex;
 		flex-wrap: wrap;
@@ -242,155 +232,7 @@
 	.progress p {
 		margin: 0;
 	}
-	progress {
-		width: 200px;
-		height: 10px;
-	}
-	.space {
-		margin-bottom: 16px;
-		scroll-margin-top: 12px;
-	}
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px 16px;
-		justify-content: space-between;
-		align-items: center;
-	}
-	.top + p {
-		margin: 4px 0 0;
-	}
-	.tag {
-		border: 1px solid var(--ok);
-		color: var(--ok);
-		border-radius: 999px;
-		padding: 3px 10px;
-		font-size: 12.5px;
-		white-space: nowrap;
-	}
-	.tag.open {
-		border-color: var(--warn);
-		color: var(--warn);
-	}
-	.hints {
-		margin: 10px 0;
-		padding-left: 18px;
-		font-size: 13.5px;
-		max-width: 86ch;
-	}
-	.hints:empty {
-		display: none;
-	}
-	.hints li {
-		margin: 4px 0;
-	}
-	.bad,
-	.flag,
-	.err {
-		color: var(--danger);
-	}
-	.flag {
-		font-size: 12.5px;
-	}
-	.flag.soft {
-		color: var(--warn);
-	}
-	.mono {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 12.5px;
-		word-break: break-all;
-	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 14px;
-		min-width: 620px;
-	}
-	th {
-		text-align: left;
-		padding: 6px 10px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	td {
-		border-top: 1px solid var(--border);
-		padding: 8px 10px;
-		vertical-align: top;
-	}
 	tr.pending td:first-child {
 		border-left: 3px solid var(--warn);
-	}
-	select,
-	input[type='text'] {
-		min-height: 40px;
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 0 10px;
-		font: inherit;
-		font-size: 14px;
-		background: var(--surface);
-		color: var(--text);
-		max-width: 100%;
-	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-		margin-top: 12px;
-	}
-	.add {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-		align-items: end;
-		margin-top: 16px;
-		padding-top: 12px;
-		border-top: 1px solid var(--border);
-	}
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 12px;
-		color: var(--text-muted);
-	}
-	.err {
-		font-size: 13px;
-		margin: 6px 0 0;
-	}
-	.pick {
-		margin-top: 10px;
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		padding: 12px 14px;
-	}
-	fieldset {
-		border: 0;
-		padding: 0;
-		margin: 0 0 10px;
-	}
-	legend {
-		font-size: 14px;
-		font-weight: 600;
-	}
-	.radio {
-		flex-direction: row;
-		align-items: center;
-		gap: 8px;
-		font-size: 14px;
-		color: var(--text);
-		min-height: 36px;
-	}
-	.note {
-		border-radius: 8px;
-		padding: 10px 14px;
-		margin: 10px 0;
-	}
-	.note.ok {
-		background: var(--ok-soft);
-		color: var(--ok);
 	}
 </style>
