@@ -12,6 +12,8 @@ LABEL org.opencontainers.image.source=https://github.com/extrempro/fileshift \
 	org.opencontainers.image.description="fileshift" \
 	org.opencontainers.image.licenses=MIT
 ENV NODE_ENV=production
+# Berichte von Migration Manager werden hochgeladen; die Anwendung prüft selbst auf 10 MB je Datei
+ENV BODY_SIZE_LIMIT=24M
 WORKDIR /app
 # samba-client: smbcacls/smbclient zum Auslesen der Berechtigungen (Scanner)
 # openldap-clients: ldapsearch für Gruppen aus dem lokalen AD

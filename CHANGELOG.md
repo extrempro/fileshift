@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.27.0 · 02.12.2026 · Berichte importieren und abgleichen
+
+- Wellen: neue Seite „Berichte und Abgleich“. Dort lädst du die Zusammenfassung und die Fehlerlisten aus Migration Manager hoch.
+- Je Ordner siehst du, ob alles umgezogen ist: Dateien laut Scan, Soll und Ist laut Bericht.
+- Fehler einzelner Dateien sind eingeordnet: dauerhaft, vorübergehend oder unklar.
+- Vollständig umgezogene Ordner stehen im Mapping als „migriert“.
+
 ## 0.26.0 · 02.12.2026 · Speicherverlauf und größte Ordner
 
 - Übersicht: Die Karte „Speicher in SharePoint“ zeigt den Verlauf des belegten Speichers als Kurve.

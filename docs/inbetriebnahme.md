@@ -215,3 +215,17 @@ nie dort, wo auch das Ziel einer anderen Zeile liegt.
 
 Liegt freier Platz minus Bedarf einer Welle unter der Sicherheitsreserve, sperrt fileshift den
 Export dieser Welle und sagt, wie viel fehlt.
+
+## 8. Berichte und Abgleich (ab Version 0.27.0)
+
+Nach einem Lauf in Migration Manager unter **Wellen → Berichte und Abgleich**:
+
+1. In Migration Manager die Aufgaben der Welle markieren und den Zusammenfassungsbericht
+   herunterladen („Aggregate Summary Report.csv“), dann in fileshift hochladen.
+2. Für Aufgaben mit Fehlern den Aufgabenbericht herunterladen und daraus „ItemFailureReport.csv“
+   hochladen, je Aufgabe einzeln.
+3. fileshift zeigt je Ordner, ob alles umgezogen ist, und ordnet die Fehler ein. „Unklar“ heißt:
+   Die Meldung kennt fileshift nicht. Prüfe sie selbst; die Stichwörter für die Einordnung stehen
+   in `src/lib/migration-reports.ts` und lassen sich ergänzen.
+
+Die Berichte sind in Migration Manager 90 Tage abrufbar.

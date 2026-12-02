@@ -404,15 +404,43 @@ export const requests = pgTable(
 );
 
 /** Importierte Berichte und Fehler aus Migration Manager. */
-export const migrationReports = pgTable('migration_report', {
-	id: id(),
-	mappingId: uuid('mapping_id').references(() => mappings.id, { onDelete: 'set null' }),
-	importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
-	path: text('path'),
-	/** ok | transient | permanent */
-	result: text('result').notNull(),
-	message: text('message')
-});
+/** Fehler einzelner Dateien aus den Berichten von Migration Manager. */
+export const migrationReports = pgTable(
+	'migration_report',
+	{
+		id: id(),
+		mappingId: uuid('mapping_id').references(() => mappings.id, { onDelete: 'cascade' }),
+		importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
+		path: text('path'),
+		/** transient | permanent | unknown */
+		result: text('result').notNull(),
+		message: text('message'),
+		category: text('category'),
+		errorCode: text('error_code')
+	},
+	(t) => [index('migration_report_mapping_idx').on(t.mappingId)]
+);
+
+/** Stand je Aufgabe (zugeordnetem Ordner) aus der Zusammenfassung von Migration Manager. */
+export const migrationTasks = pgTable(
+	'migration_task',
+	{
+		id: id(),
+		mappingId: uuid('mapping_id')
+			.notNull()
+			.references(() => mappings.id, { onDelete: 'cascade' }),
+		/** success | failure | in progress | not started */
+		status: text('status').notNull(),
+		toMigrate: integer('to_migrate'),
+		migrated: integer('migrated'),
+		notMigrated: integer('not_migrated'),
+		migratedBytes: bigint('migrated_bytes', { mode: 'bigint' }),
+		failureReason: text('failure_reason'),
+		importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
+		importedBy: uuid('imported_by').references(() => accounts.id, { onDelete: 'set null' })
+	},
+	(t) => [uniqueIndex('migration_task_mapping_idx').on(t.mappingId)]
+);
 
 /** Bereinigungsliste fürs Ziel (Ruhephasen-Verstöße). */
 export const cleanupItems = pgTable('cleanup_item', {

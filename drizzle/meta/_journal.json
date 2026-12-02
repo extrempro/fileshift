@@ -78,6 +78,13 @@
       "when": 1796246715318,
       "tag": "0010_members_added",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796248794086,
+      "tag": "0011_migration_tasks",
+      "breakpoints": true
     }
   ]
 }

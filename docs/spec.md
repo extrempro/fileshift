@@ -441,10 +441,14 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
   4. fileshift prüft das Ergebnis per Scan und setzt die Rechte
 - fileshift selbst schreibt dadurch nie in die alten Freigaben.
 
-### Fehler aus Migrationsläufen
+### Fehler aus Migrationsläufen und Abgleich
 
-- Import der Aufgabenberichte von Migration Manager (CSV).
-- Einordnung: **vorübergehend** (Datei in Benutzung, Zeitüberschreitung, Drosselung) → wird beim nächsten Lauf wiederholt; **dauerhaft** (Name, Größe, Berechtigung) → Aufgabe an den Bereich bzw. die IT.
+- Je Welle gibt es die Seite „Berichte und Abgleich“. Die IT-Verwaltung lädt dort Berichte aus Migration Manager hoch (CSV, höchstens 10 MB je Datei); Spalten laut Microsoft-Dokumentation (geprüft am 02.12.2026).
+- **Zusammenfassung** („Aggregate Summary Report.csv“, eine Zeile je Aufgabe): Zuordnung zur Mapping-Zeile über den Quellpfad (ohne Rücksicht auf Groß- und Kleinschreibung und Schrägstrich am Ende). Gespeichert werden Status und Zahlen je Aufgabe. Meldet Migration Manager die Aufgabe als erfolgreich und nichts als nicht umgezogen, wechselt die Mapping-Zeile auf „migriert“; ein späterer Bericht mit Fehlern nimmt das zurück.
+- **Fehlerliste** („ItemFailureReport.csv“, je Aufgabe): Zuordnung zum tiefsten Ordner der Welle, in dem die Datei liegt; der jüngste Bericht ersetzt die Fehler dieses Ordners.
+- Einordnung der Fehler nach Stichwörtern in Kategorie und Meldung, weil Microsoft die möglichen Werte nicht nennt: **vorübergehend** (Datei in Benutzung, Zeitüberschreitung, Drosselung) → der nächste Lauf wiederholt es; **dauerhaft** (Name, Pfad, Größe, Berechtigung) → jemand muss etwas ändern; alles andere **unklar**.
+- **Abgleich** je Ordner: Dateien laut letztem Scan, Soll und Ist laut Bericht, Fehler nach Art, Urteil (umgezogen, mit Fehlern, läuft noch, kein Bericht). Die Zahl aus dem Scan dient nur dem Vergleich.
+- Noch offen: Aufgaben aus dauerhaften Fehlern für den Bereich, Abschluss der Welle aus dem Abgleich, Bereinigungsliste aus Verstößen in der Ruhephase.
 
 ---
 
@@ -498,26 +502,26 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ## 15. Datenmodell (Übersicht)
 
-| Tabelle            | Inhalt                                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `source`           | Quellen (UNC-Pfad, Container-Pfad, aktiv)                                                                            |
-| `scan`             | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                         |
-| `folder`           | Ordner je Scan (Pfad, Inode, Umfang, Aktivität, Berechtigungen)                                                      |
-| `file`             | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten |
-| `finding`          | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                |
-| `principal`        | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                             |
-| `area`             | Bereiche (Name, gemeinsam ja/nein, Welle, Phase, Freigabestatus)                                                     |
-| `area_role`        | Zuständigkeiten (Bereich, Person, Rolle verantwortlich/Vertretung)                                                   |
-| `mapping`          | Mapping-Zeilen (Quelle, Bereich, Team, Kanal, Kanaltyp, Zielordner, Ziel-URL, Welle, Status)                         |
-| `access_decision`  | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                               |
-| `special_decision` | Entscheidungen zu Sonderfällen je Dateigruppe                                                                        |
-| `share_right`      | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                            |
-| `request`          | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                |
-| `wave`             | Wellen (Name, Stichtag, Frist, Phase)                                                                                |
-| `migration_report` | importierte Berichte und Fehler aus Migration Manager                                                                |
-| `cleanup_item`     | Bereinigungsliste fürs Ziel                                                                                          |
-| `audit_log`        | Verlauf                                                                                                              |
-| `setting`          | Einstellungen und Prüfregeln                                                                                         |
+| Tabelle                              | Inhalt                                                                                                               |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `source`                             | Quellen (UNC-Pfad, Container-Pfad, aktiv)                                                                            |
+| `scan`                               | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                         |
+| `folder`                             | Ordner je Scan (Pfad, Inode, Umfang, Aktivität, Berechtigungen)                                                      |
+| `file`                               | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten |
+| `finding`                            | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                |
+| `principal`                          | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                             |
+| `area`                               | Bereiche (Name, gemeinsam ja/nein, Welle, Phase, Freigabestatus)                                                     |
+| `area_role`                          | Zuständigkeiten (Bereich, Person, Rolle verantwortlich/Vertretung)                                                   |
+| `mapping`                            | Mapping-Zeilen (Quelle, Bereich, Team, Kanal, Kanaltyp, Zielordner, Ziel-URL, Welle, Status)                         |
+| `access_decision`                    | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                               |
+| `special_decision`                   | Entscheidungen zu Sonderfällen je Dateigruppe                                                                        |
+| `share_right`                        | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                            |
+| `request`                            | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                |
+| `wave`                               | Wellen (Name, Stichtag, Frist, Phase)                                                                                |
+| `migration_report`, `migration_task` | Fehler einzelner Dateien und Stand je Aufgabe aus Migration Manager                                                  |
+| `cleanup_item`                       | Bereinigungsliste fürs Ziel                                                                                          |
+| `audit_log`                          | Verlauf                                                                                                              |
+| `setting`                            | Einstellungen und Prüfregeln                                                                                         |
 
 ---
 

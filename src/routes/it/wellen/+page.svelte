@@ -43,9 +43,12 @@
 			<Chip kind={wavePhaseChip(w.phase)} label={WAVE_PHASE_LABEL[w.phase]} />
 		</div>
 		<p class="small">{WAVE_PHASE_MEANING[w.phase]}</p>
-		<p>
+		<p class="buttons">
 			<a class="btn btn-secondary" href={resolve('/it/wellen/[id]/export', { id: w.id })}>
 				Export für Migration Manager
+			</a>
+			<a class="btn btn-secondary" href={resolve('/it/wellen/[id]/berichte', { id: w.id })}>
+				Berichte und Abgleich
 			</a>
 		</p>
 		<p class="small">
