@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.20.0 · 02.12.2026 · Export für Migration Manager
+
+- Wellen: Je Welle gibt es die Seite „Export für Migration Manager“ mit der Datei für den Massen-Upload.
+- Die Seite zeigt jede Zeile mit Quelle und Ziel und sagt, was noch fehlt. Herunterladen geht erst, wenn alle Zeilen bereit sind.
+- Der Name der Bibliothek ist einstellbar („Documents“ oder „Dokumente“, je nach Sprache der Sites).
+- Neu: Liste „Nacharbeit am Ziel“ – Unterordner und Dateien, die Migration Manager mitkopiert, obwohl sie nicht an dieses Ziel gehören.
+
 ## 0.19.0 · 02.12.2026 · Lange Pfade gezielt kürzen und neu prüfen
 
 - Schritt 2 zeigt bei zu langen Pfaden, welche Ordner man umbenennen sollte: um wie viele Zeichen mindestens und wie viele Einträge das behebt.

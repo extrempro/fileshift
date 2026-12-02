@@ -158,3 +158,12 @@ Ablauf:
 4. Steht das Team auf „angelegt“, wechseln seine Mapping-Zeilen auf „bereitgestellt“.
 
 Beginne mit einem einzelnen Testteam.
+
+## 5. Export für Migration Manager (ab Version 0.20.0)
+
+1. Unter **Quellen** muss der UNC-Pfad jeder Quelle so eingetragen sein, wie ihn der Rechner mit dem Migrations-Agenten sieht (z. B. `\\nas-a\abteilungen`).
+2. Unter **Wellen → Export für Migration Manager** den Namen der Bibliothek prüfen: so, wie die Dokumentbibliothek in SharePoint angezeigt wird („Documents“ oder „Dokumente“).
+3. Sind alle Zeilen bereit, die Datei herunterladen und in Migration Manager unter „Massen-Upload“ hochladen.
+4. In den Einstellungen von Migration Manager die Übernahme der Berechtigungen der Dateifreigabe ausschalten und festlegen, dass versteckte Dateien und Systemdateien nicht kopiert werden.
+5. **Zuerst nur eine Zeile testen** (Scan-Lauf in Migration Manager): Microsoft beschreibt nicht, ob Unterordner mit Komma im Namen in Anführungszeichen stehen dürfen und ob fehlende Zielordner angelegt werden.
+6. Die Liste **Nacharbeit am Ziel** herunterladen: Sie nennt, was mitkopiert wird und am Ziel wieder entfernt werden muss, bevor die Mitglieder Zugriff bekommen.

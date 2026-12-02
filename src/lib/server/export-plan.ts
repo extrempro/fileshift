@@ -1,0 +1,315 @@
+/**
+ * Export einer Welle für Migration Manager (docs/spec.md, Abschnitt 11).
+ *
+ * Je zugeordnetem Ordner entsteht eine Zeile: Quellordner → Dateiordner des Kanals.
+ * Migration Manager kopiert jeden Ordner vollständig. Was darin nicht an dieses Ziel
+ * gehört (Unterordner mit eigenem Ziel, Dateien, die laut Schritt 4 nicht umziehen),
+ * steht deshalb in einer zweiten Liste: der Nacharbeit am Ziel.
+ */
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { SPECIAL_DECISIONS, SPECIAL_RULES, type SpecialDecision } from '../findings.ts';
+import { describeTargetPlain } from '../mapping.ts';
+import {
+	DEFAULT_LIBRARY,
+	isUnder,
+	joinFolders,
+	nearest,
+	splitFolderUrl,
+	toMigrationCsv,
+	uncJoin,
+	validateLibraryName
+} from '../migration-csv.ts';
+import { areaFindingGroups } from './area-view.ts';
+import { getDb } from './db/index.ts';
+import { areas, findings, mappings, sources, specialDecisions, waves } from './db/schema.ts';
+import { latestScanId, toTarget } from './mappings.ts';
+import { csvCell } from './report.ts';
+import { getSetting, setSetting } from './settings.ts';
+
+/** Entscheidungen aus Schritt 4, bei denen die Dateien nicht ans Ziel gehören. */
+const STAYS: string[] = ['keep_nas', 'delete', 'other_target'];
+const PROVISIONED = ['provisioned', 'migrated', 'done'];
+
+export async function loadLibraryName(): Promise<string> {
+	const stored = await getSetting<unknown>('export.library', null);
+	return typeof stored === 'string' && !validateLibraryName(stored)
+		? stored.trim()
+		: DEFAULT_LIBRARY;
+}
+
+export async function saveLibraryName(name: string, accountId: string) {
+	const before = await loadLibraryName();
+	await setSetting('export.library', name.trim(), accountId);
+	return { before, after: name.trim() };
+}
+
+export interface ExportRow {
+	mappingId: string;
+	areaId: string;
+	areaName: string;
+	sourceName: string;
+	sourcePath: string;
+	/** Quellordner aus Sicht des Migrations-Agenten */
+	source: string;
+	/** Ziel in Worten */
+	target: string;
+	site: string;
+	folder: string;
+	/** Warum die Zeile noch nicht exportiert werden kann; leer = bereit */
+	problems: string[];
+}
+
+export interface SkippedRow {
+	areaName: string;
+	sourceName: string;
+	sourcePath: string;
+	reason: string;
+}
+
+export interface Leftover {
+	areaName: string;
+	sourceName: string;
+	/** Ordner oder Datei auf dem Laufwerk */
+	path: string;
+	kind: 'folder' | 'file';
+	reason: string;
+	/** Wo der Eintrag nach dem Kopieren am Ziel liegt */
+	site: string;
+	targetPath: string;
+}
+
+export interface WaveExport {
+	wave: { id: string; name: string; phase: string };
+	library: string;
+	rows: ExportRow[];
+	skipped: SkippedRow[];
+	leftovers: Leftover[];
+	ready: boolean;
+}
+
+const reasonOf = (decision: string) =>
+	SPECIAL_DECISIONS[decision as SpecialDecision]?.label ?? decision;
+
+/** Alles, was der Export einer Welle braucht; null, wenn es die Welle nicht gibt. */
+export async function waveExport(waveId: string): Promise<WaveExport | null> {
+	const db = getDb();
+	const [wave] = await db
+		.select({ id: waves.id, name: waves.name, phase: waves.phase })
+		.from(waves)
+		.where(eq(waves.id, waveId))
+		.limit(1);
+	if (!wave) return null;
+	const library = await loadLibraryName();
+	const waveAreas = await db
+		.select()
+		.from(areas)
+		.where(eq(areas.waveId, waveId))
+		.orderBy(areas.name);
+	const empty = { wave, library, rows: [], skipped: [], leftovers: [], ready: false };
+	if (waveAreas.length === 0) return empty;
+	const areaIds = waveAreas.map((a) => a.id);
+	const areaById = new Map(waveAreas.map((a) => [a.id, a]));
+
+	const own = await db
+		.select()
+		.from(mappings)
+		.where(inArray(mappings.areaId, areaIds))
+		.orderBy(mappings.sourcePath);
+	if (own.length === 0) return empty;
+	const sourceIds = [...new Set(own.map((m) => m.sourceId))];
+	const [sourceRows, allRows, decisions] = await Promise.all([
+		db.select().from(sources).where(inArray(sources.id, sourceIds)),
+		// Auch Zeilen anderer Bereiche und Wellen: Sie können in einem exportierten Ordner liegen
+		db
+			.select()
+			.from(mappings)
+			.where(inArray(mappings.sourceId, sourceIds))
+			.orderBy(mappings.sourcePath),
+		db.select().from(specialDecisions).where(inArray(specialDecisions.areaId, areaIds))
+	]);
+	const sourceById = new Map(sourceRows.map((s) => [s.id, s]));
+	const decisionOf = (areaId: string, key: string) =>
+		decisions.find((d) => d.areaId === areaId && d.groupKey === key)?.decision ?? '';
+
+	// Offene Blocker je Bereich: auch nach der Freigabe können neue dazukommen
+	const blockers = new Map<string, number>();
+	for (const id of areaIds) {
+		const f = await areaFindingGroups(id);
+		blockers.set(id, (f?.blockers ?? 0) + (f?.unreadable ?? 0));
+	}
+
+	const rows: ExportRow[] = [];
+	const skipped: SkippedRow[] = [];
+	const exported = new Map<string, ExportRow>();
+	for (const m of own) {
+		const area = areaById.get(m.areaId!)!;
+		const source = sourceById.get(m.sourceId)!;
+		const base = { areaName: area.name, sourceName: source.name, sourcePath: m.sourcePath };
+		if (m.targetKind === 'nas') {
+			skipped.push({ ...base, reason: 'Bleibt auf dem Laufwerk (Zuordnung)' });
+			continue;
+		}
+		const old = decisionOf(area.id, `old:${m.id}`);
+		if (STAYS.includes(old)) {
+			skipped.push({ ...base, reason: `Alter Bestand: ${reasonOf(old)}` });
+			continue;
+		}
+		const problems: string[] = [];
+		if (area.releaseStatus !== 'released') problems.push('Bereich ist nicht freigegeben');
+		const open = blockers.get(area.id) ?? 0;
+		if (open > 0) problems.push(`${open} offene Blocker im Bereich`);
+		const address = m.targetSiteUrl ? splitFolderUrl(m.targetSiteUrl) : null;
+		if (!PROVISIONED.includes(m.status)) {
+			problems.push(
+				m.targetKind === 'archive'
+					? 'Archiv ist noch nicht angelegt'
+					: 'Team oder Kanal ist noch nicht angelegt'
+			);
+		} else if (!m.targetSiteUrl) {
+			problems.push('Adresse des Dateiordners fehlt (Seite „Teams“)');
+		} else if (!address) {
+			problems.push('Adresse des Dateiordners ist keine SharePoint-Adresse');
+		}
+		const row: ExportRow = {
+			mappingId: m.id,
+			areaId: area.id,
+			...base,
+			source: uncJoin(source.uncPath, m.sourcePath),
+			target: describeTargetPlain(toTarget(m)).place,
+			site: address?.site ?? '',
+			folder: address ? joinFolders(address.folder, m.targetFolder ?? '') : '',
+			problems
+		};
+		rows.push(row);
+		exported.set(m.id, row);
+	}
+
+	// Nacharbeit 1: Ordner mit eigener Zeile, die in einem exportierten Ordner liegen
+	const leftovers: Leftover[] = [];
+	const add = (
+		parent: (typeof allRows)[number],
+		path: string,
+		kind: Leftover['kind'],
+		reason: string
+	) => {
+		const row = exported.get(parent.id);
+		if (!row) return;
+		leftovers.push({
+			areaName: row.areaName,
+			sourceName: row.sourceName,
+			path,
+			kind,
+			reason,
+			site: row.site,
+			targetPath: joinFolders(row.folder, path.slice(parent.sourcePath.length))
+		});
+	};
+	const bySource = (sourceId: string) => allRows.filter((r) => r.sourceId === sourceId);
+	for (const n of allRows) {
+		const parent = nearest(n.sourcePath, bySource(n.sourceId), true);
+		if (!parent) continue;
+		const stays = n.targetKind === 'nas' || !exported.has(n.id);
+		add(
+			parent,
+			n.sourcePath,
+			'folder',
+			n.targetKind === 'nas'
+				? 'Bleibt auf dem Laufwerk'
+				: stays && areaById.has(n.areaId ?? '')
+					? 'Zieht nicht mit um (Schritt 4)'
+					: `Eigenes Ziel: ${describeTargetPlain(toTarget(n)).place}`
+		);
+	}
+
+	// Nacharbeit 2: Dateien, die laut Schritt 4 nicht ans Ziel gehören
+	const scanId = await latestScanId();
+	const staying = decisions.filter((d) => SPECIAL_RULES[d.groupKey] && STAYS.includes(d.decision));
+	if (scanId && staying.length > 0) {
+		const found = await db
+			.select({ sourceId: findings.sourceId, path: findings.path, rule: findings.rule })
+			.from(findings)
+			.where(
+				and(
+					eq(findings.scanId, scanId),
+					eq(findings.status, 'open'),
+					inArray(findings.sourceId, sourceIds),
+					inArray(findings.rule, [...new Set(staying.map((d) => d.groupKey))]),
+					sql`exists (select 1 from mapping m where m.source_id = "finding"."source_id"
+						and m.area_id in ${areaIds}
+						and ("finding"."path" = m.source_path
+							or left("finding"."path", length(m.source_path) + 1) = m.source_path || '/'))`
+				)
+			)
+			.orderBy(findings.path);
+		for (const f of found) {
+			const parent = nearest(f.path, bySource(f.sourceId));
+			if (!parent?.areaId) continue;
+			const decision = decisionOf(parent.areaId, f.rule);
+			if (!STAYS.includes(decision)) continue;
+			add(parent, f.path, 'file', `${SPECIAL_RULES[f.rule].title}: ${reasonOf(decision)}`);
+		}
+	}
+	// Was in einem Ordner liegt, der schon auf der Liste steht, nicht noch einmal nennen
+	const folders = leftovers.filter((l) => l.kind === 'folder');
+	const unique = leftovers.filter(
+		(l) =>
+			!folders.some(
+				(f) =>
+					f !== l &&
+					f.site === l.site &&
+					f.targetPath !== l.targetPath &&
+					isUnder(l.targetPath, f.targetPath)
+			)
+	);
+
+	return {
+		wave,
+		library,
+		rows,
+		skipped,
+		leftovers: unique,
+		ready: rows.length > 0 && rows.every((r) => r.problems.length === 0)
+	};
+}
+
+/** Die Datei für den Massen-Upload. Nur aufrufen, wenn der Export bereit ist. */
+export function migrationCsv(plan: WaveExport): string {
+	return toMigrationCsv(
+		plan.rows.map((r) => ({
+			source: r.source,
+			site: r.site,
+			library: plan.library,
+			folder: r.folder
+		}))
+	);
+}
+
+/** Nacharbeit am Ziel als Liste für Excel (Semikolon, BOM). */
+export function leftoversCsv(plan: WaveExport): string {
+	const head = [
+		'Bereich',
+		'Laufwerk',
+		'Pfad auf dem Laufwerk',
+		'Art',
+		'Grund',
+		'Site',
+		'Pfad am Ziel'
+	];
+	const lines = [head.map(csvCell).join(';')];
+	for (const l of plan.leftovers) {
+		lines.push(
+			[
+				l.areaName,
+				l.sourceName,
+				l.path,
+				l.kind === 'folder' ? 'Ordner' : 'Datei',
+				l.reason,
+				l.site,
+				l.targetPath
+			]
+				.map(csvCell)
+				.join(';')
+		);
+	}
+	return '﻿' + lines.join('\r\n') + '\r\n';
+}

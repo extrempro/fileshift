@@ -43,6 +43,11 @@
 			<Chip kind={wavePhaseChip(w.phase)} label={WAVE_PHASE_LABEL[w.phase]} />
 		</div>
 		<p class="small">{WAVE_PHASE_MEANING[w.phase]}</p>
+		<p>
+			<a class="btn btn-secondary" href={resolve('/it/wellen/[id]/export', { id: w.id })}>
+				Export für Migration Manager
+			</a>
+		</p>
 		<p class="small">
 			{w.areas.length}
 			{w.areas.length === 1 ? 'Bereich' : 'Bereiche'}, davon {w.released} freigegeben ·

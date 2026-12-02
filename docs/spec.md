@@ -343,11 +343,16 @@ Einzelheiten zu Schritt 5:
 
 ### Export für Migration Manager
 
-- CSV pro Welle für den Bulk-Upload: Quellpfad, Ziel-Site, Bibliothek, Unterordner.
-- Der Quellpfad wird als UNC-Pfad aus Sicht des Windows-Agenten geschrieben; die Umrechnung von Container-Pfad zu UNC-Pfad ist einstellbar.
-- Ausschlüsse (automatisch ausgeschlossene Dateien, Entscheidungen „bleibt auf der NAS“, „löschen“) werden berücksichtigt.
-- Das genaue Spaltenformat wird bei der Umsetzung gegen die aktuelle Microsoft-Dokumentation geprüft.
-- Berechtigungen der Freigabe werden **nicht** übernommen.
+- CSV pro Welle für den Massen-Upload, auf der Seite „Wellen“ je Welle. Format laut Microsoft (geprüft am 02.12.2026): sechs Spalten, UTF-8, Kopfzeile `FileSharePath,,,SharePointSite,DocLibrary,DocSubFolder`; die zweite und dritte Spalte bleiben leer.
+- Eine Zeile je zugeordnetem Ordner der Bereiche in der Welle. Der Inhalt des Quellordners kommt in den Dateiordner des Kanals, darunter in den Zielordner der Zeile.
+- Der Quellpfad ist der UNC-Pfad der Quelle (Sicht des Windows-Agenten, an der Quelle einstellbar) plus Ordner.
+- Site und Ordner stammen aus der Adresse des Dateiordners, die bei der Teams-Anlage gespeichert wurde. Die fünfte Spalte ist der angezeigte Name der Bibliothek; er lässt sich aus der Adresse nicht ableiten und ist deshalb einstellbar (Vorgabe „Documents“).
+- **Gesperrt**, solange nicht jede Zeile bereit ist: Bereich freigegeben, kein offener Blocker im Bereich, Team bzw. Kanal angelegt, Adresse des Dateiordners bekannt. Exportiert wird nur die ganze Welle.
+- Nicht in der Datei: Ordner mit Ziel „Bleibt auf der NAS“ und Altbestand, der laut Schritt 4 bleibt, gelöscht wird oder woanders hinkommt.
+- **Nacharbeit am Ziel:** Migration Manager kopiert jeden Ordner vollständig und kann Unterordner oder einzelne Dateien nicht auslassen. fileshift listet deshalb, was mitkopiert wird, aber nicht an dieses Ziel gehört: Unterordner mit eigener Zeile (eigenes Ziel, auch aus anderen Wellen, oder Verbleib) und Dateien, die laut Schritt 4 bleiben, gelöscht werden oder woanders hinkommen – jeweils mit dem Ort am Ziel. Die Liste gibt es zum Herunterladen. Wie diese Einträge am Ziel entfernt werden, ist offen (Abschnitt 17).
+- Automatisch ausgeschlossene Dateien lässt Migration Manager nur über seine eigenen Einstellungen aus (versteckte Dateien, Dateiendungen).
+- Berechtigungen der Freigabe werden **nicht** übernommen; die Einstellung dafür in Migration Manager bleibt aus.
+- Die Datei ist für Migration Manager bestimmt, nicht für Excel: Werte werden nicht gegen Formeln entschärft, damit Pfade unverändert bleiben. Jeder Export steht im Verlauf.
 
 ### Phasen pro Bereich
 
@@ -540,5 +545,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
 
 ### Offen
+
+- **Nacharbeit am Ziel nach dem Kopieren:** Wer entfernt, was Migration Manager mitkopiert, obwohl es nicht ans Ziel gehört – die IT von Hand nach Liste oder fileshift über Graph nach Bestätigung (braucht Schreibrechte auf die Sites)?
 
 1. **Quelle für den Speicherverbrauch** des Tenants (bei Umsetzung).
