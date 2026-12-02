@@ -1,20 +1,18 @@
-# Freigaben der NAS per CIFS (SMB 3). Ergänzt docker-compose.yml:
+# Quellen: Freigaben der NAS per CIFS (SMB 3), nur lesend. Ergänzt docker-compose.yml:
 #   docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d
 #
-# - Quellen nur lesend (ro), mit dem Lese-Dienstkonto.
-# - Sonderdaten lesen und schreiben, mit dem eigenen Dienstkonto.
-# Zugangsdaten nur in .env. Weitere Quellen nach demselben Muster ergänzen
-# und in fileshift unter Einstellungen → Quellen eintragen.
+# Zugangsdaten nur in .env. Weitere Quellen nach dem Muster von quelle-1 ergänzen
+# und in fileshift unter „Quellen“ eintragen.
+# Die Sonderdaten-Freigabe (erst ab Etappe 6 nötig) steht in docker-compose.sonderdaten.yml.
 services:
   worker:
     environment:
       # Für das Auslesen der Berechtigungen (smbcacls) mit dem Lese-Dienstkonto
-      NAS_READ_USER: ${NAS_READ_USER}
-      NAS_READ_PASSWORD: ${NAS_READ_PASSWORD}
-      NAS_DOMAIN: ${NAS_DOMAIN}
+      NAS_READ_USER: ${NAS_READ_USER:?NAS_READ_USER fehlt in .env}
+      NAS_READ_PASSWORD: ${NAS_READ_PASSWORD:?NAS_READ_PASSWORD fehlt in .env}
+      NAS_DOMAIN: ${NAS_DOMAIN:-}
     volumes:
       - quelle-1:/mnt/quellen/quelle-1:ro
-      - sonderdaten:/mnt/sonderdaten
 
 volumes:
   quelle-1:
@@ -22,10 +20,5 @@ volumes:
     driver_opts:
       type: cifs
       device: ${QUELLE_1_UNC:?QUELLE_1_UNC fehlt in .env}
-      o: ro,vers=3.0,uid=1000,gid=1000,file_mode=0440,dir_mode=0550,username=${NAS_READ_USER},password=${NAS_READ_PASSWORD},domain=${NAS_DOMAIN}
-  sonderdaten:
-    driver: local
-    driver_opts:
-      type: cifs
-      device: ${SONDERDATEN_UNC:?SONDERDATEN_UNC fehlt in .env}
-      o: rw,vers=3.0,uid=1000,gid=1000,username=${NAS_SHARE_USER},password=${NAS_SHARE_PASSWORD},domain=${NAS_DOMAIN}
+      # Löst Docker den Servernamen nicht auf: vorne addr=<IP der NAS>, ergänzen
+      o: ro,vers=3.0,uid=1000,gid=1000,file_mode=0440,dir_mode=0550,username=${NAS_READ_USER},password=${NAS_READ_PASSWORD},domain=${NAS_DOMAIN:-}

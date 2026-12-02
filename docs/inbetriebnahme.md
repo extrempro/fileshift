@@ -51,18 +51,50 @@ docker compose up -d
 
 ## 3. Freigaben der NAS und erster Scan
 
-1. In `.env` die Freigaben und die Dienstkonten eintragen (Abschnitt „Nur mit docker-compose.nas.yml“).
-2. Mit beiden Dateien starten: `docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d`.
-   Die Quellen werden nur lesend eingebunden (`ro`), die Sonderdaten-Freigabe lesend und schreibend.
-   Weitere Quellen nach dem Muster von `quelle-1` in `docker-compose.nas.yml` ergänzen.
-3. In fileshift unter **Quellen** jede Freigabe eintragen: Name, UNC-Pfad (so, wie ihn später der
-   Migrations-Agent sieht) und Pfad im Container (z. B. `/mnt/quellen/quelle-1`).
-   Erlaubt sind nur Pfade unter `/mnt/quellen/`.
-4. Im **Prüfbericht** „Scan starten“. Danach läuft der Scan täglich um 2 Uhr (Zeitzone `TZ`).
+1. **Dienstkonto:** im AD ein Konto zum Lesen anlegen (z. B. `svc-fileshift-read`). Kennwort ohne Komma,
+   weil Docker die Mount-Optionen mit Kommas trennt.
+2. **Rechte auf der NAS:** dem Konto in DSM die Freigabe-Berechtigung „Nur Lesen“ geben. Ordner mit
+   unterbrochener Vererbung meldet der Prüfbericht später als „Nicht lesbar“; dort gezielt Leserechte ergänzen.
+3. **`.env`:** `QUELLE_1_UNC` (als `//server/freigabe`), `NAS_DOMAIN` (kurzer Domänenname),
+   `NAS_READ_USER` (ohne Domäne) und `NAS_READ_PASSWORD` eintragen.
+4. **Starten** mit beiden Dateien und prüfen, ob die Freigabe eingehängt ist:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d
+   docker compose -f docker-compose.yml -f docker-compose.nas.yml exec worker ls /mnt/quellen/quelle-1
+   ```
+   Die Quellen werden nur lesend eingebunden (`ro`). Weitere Quellen nach dem Muster von `quelle-1`
+   in `docker-compose.nas.yml` ergänzen.
+5. In fileshift unter **Quellen** jede Freigabe eintragen: Name, UNC-Pfad (so, wie ihn Windows und später
+   der Migrations-Agent sehen, z. B. `\\nas.example.com\abteilungen`) und Pfad im Container
+   (z. B. `/mnt/quellen/quelle-1`). Erlaubt sind nur Pfade unter `/mnt/quellen/`.
+6. Im **Prüfbericht** „Scan starten“. Danach läuft der Scan täglich (Uhrzeit unter **Einstellungen**, Zeitzone `TZ`).
 
 Der Scan liest auch die Berechtigungen der Ordner (`smbcacls`, mit `NAS_READ_USER`) und ordnet Gruppen und
 Personen über Microsoft Graph zu. Fehlt eines von beiden, läuft der Scan trotzdem; die Ansicht
 **Berechtigungen** zeigt dann einen Hinweis mit dem Grund.
 
-Dienstkonten und Rechte: Spezifikation, Abschnitt 4. Meldet der Prüfbericht „Nicht lesbar“, fehlen dem
-Lese-Dienstkonto an dieser Stelle Rechte.
+### Wenn das Einhängen scheitert
+
+| Meldung                         | Ursache und Abhilfe                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| Servername wird nicht aufgelöst | in `docker-compose.nas.yml` in der Zeile `o:` vorne `addr=<IP der NAS>,` ergänzen |
+| `permission denied`             | Konto, Kennwort oder Domäne stimmen nicht, oder die Freigabe-Berechtigung fehlt   |
+| `no such device`                | dem Docker-Host fehlt CIFS: `sudo modprobe cifs`, ggf. `cifs-utils` installieren  |
+
+Docker merkt sich die Mount-Einstellungen im Volume. Nach einer Änderung an `.env` oder den Optionen das
+Volume neu anlegen lassen (die Datenbank liegt in einem anderen Volume und bleibt erhalten):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.nas.yml down
+docker volume ls            # Name des Volumes, endet auf _quelle-1
+docker volume rm <name>_quelle-1
+docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d
+```
+
+### Sonderdaten-Freigabe (später)
+
+Die Freigabe für Dateien, die nicht nach Teams umziehen, wird erst in einer späteren Etappe gebraucht.
+Sie steht in `docker-compose.sonderdaten.yml` und braucht `SONDERDATEN_UNC`, `NAS_SHARE_USER` und
+`NAS_SHARE_PASSWORD` in `.env`.
+
+Dienstkonten und Rechte: Spezifikation, Abschnitt 4.
