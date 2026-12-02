@@ -276,6 +276,16 @@ Einzelheiten zu Schritt 2:
 - Sehr große Dateien und besondere Dateitypen werden nur gezählt und in Schritt 4 entschieden. Nicht lesbare Einträge klärt die IT; automatisch Ausgeschlossenes und Ausnahmen werden nur gezählt.
 - „IT um Hilfe bitten“ legt je Art eine Rückfrage an; die Antwort steht bei der Art.
 
+Einzelheiten zu Schritt 3:
+
+- Ein „Raum“ ist ein Team (alle Zeilen mit Standardkanal), ein privater oder geteilter Kanal oder eine Archiv-Site. Entschieden wird je Raum und Person.
+- Die Personen kommen aus den Rechten der Ordner, die in den Raum umziehen: direkt eingetragene Konten und Mitglieder der Gruppen. Hat ein Ordner keine eigenen Rechte, gelten die des nächsten Ordners darüber. Administratoren-Gruppen zählen nicht.
+- Vorschlag je Person: Verantwortliche des Bereichs werden Besitzer, Lesen wird „nur lesen“, sonst Mitglied; deaktivierte Konten „kein Zugriff“. Nichts gilt, bevor der Bereich es speichert oder die Vorschläge übernimmt.
+- Hinweise: Konto deaktiviert, andere Abteilung als die Mehrheit, bisher Zugriff für alle, berechtigte Konten ohne Konto in Microsoft 365, fehlender Besitzer, Unterordner mit eigenen Rechten.
+- Der Bereich kann Personen hinzufügen (Suche nach Namen über aktive Konten, höchstens 8 Treffer) und wieder entfernen.
+- Der Schritt ist fertig, wenn niemand mehr offen ist und jedes Team und jeder Kanal mindestens einen Besitzer hat. Ein Archiv hat keine Besitzer aus dem Bereich.
+- Ordnen zwei Bereiche Ordner demselben Team zu, entscheidet jeder Bereich für sich; bei der Teams-Anlage werden die Entscheidungen zusammengeführt (Etappe 5).
+
 Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der Umsetzung angepasst).
 
 ---

@@ -79,11 +79,11 @@ const MAX_OWNERS = 6;
 const SMALL_GROUP = 5;
 
 /** „Jeder“ und „Authentifizierte Benutzer“ */
-const EVERYONE = new Set(['S-1-1-0', 'S-1-5-11']);
+export const EVERYONE = new Set(['S-1-1-0', 'S-1-5-11']);
 /** Domänen-Benutzer: alle Konten der Domäne */
-const isDomainUsers = (sid: string) => /^S-1-5-21-.+-513$/.test(sid);
+export const isDomainUsers = (sid: string) => /^S-1-5-21-.+-513$/.test(sid);
 /** Administratoren und System: sagen nichts über die fachliche Nutzung */
-const isAdminSid = (sid: string) =>
+export const isAdminSid = (sid: string) =>
 	sid === 'S-1-5-18' || sid === 'S-1-5-32-544' || /^S-1-5-21-.+-(500|512|519)$/.test(sid);
 
 interface Access {

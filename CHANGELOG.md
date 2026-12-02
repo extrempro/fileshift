@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.12.0 · 02.12.2026 · Bereichsansicht: Zugriff bestätigen
+
+- Neu: Schritt 3 zeigt je Team, Kanal und Archiv, wer bisher auf die Ordner zugreifen konnte und woher das Recht kam.
+- Der Bereich entscheidet je Person: Besitzer, Mitglied, nur lesen oder kein Zugriff. Ein Klick übernimmt für alle Offenen den Vorschlag.
+- Hinweise auf deaktivierte Konten, andere Abteilungen, Zugriff für alle, fehlende Besitzer und Unterordner mit eigenen Rechten.
+- Personen ohne bisherigen Zugriff lassen sich über die Namenssuche hinzufügen.
+
 ## 0.11.0 · 02.12.2026 · Bereichsansicht: Dateien bereinigen
 
 - Neu: Schritt 2 zeigt dem Bereich, welche Dateien und Ordner so nicht umziehen können: zu lange Pfade, unzulässige Zeichen und Namen, Excel-Verknüpfungen. Zu jeder Art steht in einfachen Worten, was los ist und wie man es behebt, oft mit Namensvorschlag.

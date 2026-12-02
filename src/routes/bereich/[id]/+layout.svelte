@@ -18,7 +18,11 @@
 			route: '/bereich/[id]/dateien',
 			href: resolve('/bereich/[id]/dateien', { id: data.area.id })
 		},
-		{ label: 'Zugriff bestätigen', route: null, href: null },
+		{
+			label: 'Zugriff bestätigen',
+			route: '/bereich/[id]/zugriff',
+			href: resolve('/bereich/[id]/zugriff', { id: data.area.id })
+		},
 		{ label: 'Alte Daten und Sonderfälle', route: null, href: null },
 		{ label: 'Freigeben', route: null, href: null }
 	]);
