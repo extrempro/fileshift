@@ -89,7 +89,7 @@ export function buildPlan(input: {
 	pattern: string;
 	/** Gruppen aus Microsoft 365 mit passendem Namen; null = nicht geprüft */
 	existing: ExistingGroup[] | null;
-	/** Von fileshift schon angelegte Teams: Name in Kleinbuchstaben → Stand */
+	/** Von fileshift schon Angelegtes: „team:<name>“ bzw. „archive:<name>“ in Kleinbuchstaben → Stand */
 	provisioned?: Map<string, string>;
 }): PlanTeam[] {
 	const areaById = new Map(input.areas.map((a) => [a.id, a]));
@@ -187,7 +187,7 @@ export function buildPlan(input: {
 					? null
 					: input.existing.filter((e) => lower(e.displayName) === lower(g.name));
 			let action: PlanAction = problems.length > 0 ? 'blocked' : 'create';
-			const own = g.kind === 'team' ? input.provisioned?.get(lower(g.name)) : undefined;
+			const own = input.provisioned?.get(`${g.kind}:${lower(g.name)}`);
 			if (own) {
 				// Von fileshift angelegt: kein Abgleich mit gleichnamigen Gruppen nötig
 				action = own === 'ready' ? 'ready' : 'provisioning';
@@ -307,10 +307,14 @@ export async function computePlan(opts: { waveId: string | null; check: boolean;
 			.where(sql`${mappings.targetKind} <> 'nas'`),
 		loadPattern(),
 		db
-			.select({ nameKey: provisionedTeams.nameKey, status: provisionedTeams.status })
+			.select({
+				nameKey: provisionedTeams.nameKey,
+				kind: provisionedTeams.kind,
+				status: provisionedTeams.status
+			})
 			.from(provisionedTeams)
 	]);
-	const provisioned = new Map(ownRows.map((r) => [r.nameKey, r.status]));
+	const provisioned = new Map(ownRows.map((r) => [`${r.kind}:${r.nameKey}`, r.status]));
 	const planAreas: PlanArea[] = areaRows
 		.filter((a) => opts.waveId === null || a.waveId === opts.waveId)
 		.map((a) => ({
@@ -384,7 +388,7 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 		checked: plan.checked,
 		checkError: plan.checkError,
 		teams: plan.teams.map((t) => {
-			const own = t.kind === 'team' ? ownTeams.find((o) => o.nameKey === lower(t.name)) : undefined;
+			const own = ownTeams.find((o) => o.kind === t.kind && o.nameKey === lower(t.name));
 			return {
 				...t,
 				owners: t.owners

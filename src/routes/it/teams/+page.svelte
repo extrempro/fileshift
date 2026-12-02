@@ -149,19 +149,26 @@
 			{#if t.provisioned.channels.length > 0}
 				<div class="scroll">
 					<table>
-						<thead><tr><th>Kanal</th><th>Adresse des Dateiordners</th></tr></thead>
+						<thead>
+							<tr>
+								<th>{t.kind === 'team' ? 'Kanal' : 'Bibliothek'}</th>
+								<th>Adresse des Dateiordners</th>
+							</tr>
+						</thead>
 						<tbody>
 							{#each t.provisioned.channels as c (c.id)}
 								<tr>
 									<td>
 										{c.name}
-										<span class="muted small">
-											({c.isPrimary
-												? 'erster Kanal'
-												: channelType[c.type as keyof typeof channelType]}{c.pending
-												? ', wird noch eingerichtet'
-												: ''})
-										</span>
+										{#if t.kind === 'team'}
+											<span class="muted small">
+												({c.isPrimary
+													? 'erster Kanal'
+													: channelType[c.type as keyof typeof channelType]}{c.pending
+													? ', wird noch eingerichtet'
+													: ''})
+											</span>
+										{/if}
 									</td>
 									<td>
 										{#if data.isAdmin}
@@ -193,20 +200,23 @@
 			{/if}
 		{/if}
 
-		{#if data.isAdmin && t.kind === 'team'}
+		{#if data.isAdmin}
+			{@const what = t.kind === 'team' ? 'Team' : 'Archiv'}
 			{#if t.action === 'create'}
 				<form method="POST" action="?/anlegen" class="go">
 					<input type="hidden" name="name" value={t.name} />
+					<input type="hidden" name="art" value={t.kind} />
 					<input type="hidden" name="neu" value="1" />
 					<label class="check">
 						<input type="checkbox" name="sicher" value="1" />
-						Ja, das Team „{t.name}“ jetzt in Microsoft 365 anlegen
+						Ja, das {what} „{t.name}“ jetzt in Microsoft 365 anlegen
 					</label>
-					<button class="btn" type="submit">Team anlegen</button>
+					<button class="btn" type="submit">{what} anlegen</button>
 				</form>
 			{:else if t.action === 'provisioning' || t.action === 'ready'}
 				<form method="POST" action="?/anlegen" class="go">
 					<input type="hidden" name="name" value={t.name} />
+					<input type="hidden" name="art" value={t.kind} />
 					<button class="btn btn-secondary" type="submit">
 						{t.action === 'ready' ? 'Erneut abgleichen' : 'Fortsetzen'}<span
 							class="visually-hidden"
@@ -215,16 +225,16 @@
 						</span>
 					</button>
 					<span class="muted small">
-						Legt nichts doppelt an: ergänzt fehlende Besitzer, Kanäle und Adressen.
+						{t.kind === 'team'
+							? 'Legt nichts doppelt an: ergänzt fehlende Besitzer, Kanäle und Adressen.'
+							: 'Legt nichts doppelt an: liest die Adresse der Bibliothek, sobald die Site eingerichtet ist.'}
 					</span>
 				</form>
 			{:else if t.action === 'check'}
 				<p class="muted small">
-					Prüfe zuerst gegen Microsoft 365; danach lässt sich das Team anlegen.
+					Prüfe zuerst gegen Microsoft 365; danach lässt sich das {what} anlegen.
 				</p>
 			{/if}
-		{:else if data.isAdmin && t.kind === 'archive'}
-			<p class="muted small">Archive legt fileshift noch nicht an. Das folgt.</p>
 		{/if}
 	</section>
 {:else}

@@ -4,7 +4,7 @@ import { audit } from '#lib/server/audit.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { waves } from '#lib/server/db/schema.ts';
 import { loadPlan, savePattern } from '#lib/server/provision-plan.ts';
-import { advanceTeam, setFolderUrl } from '#lib/server/provision.ts';
+import { advanceArchive, advanceTeam, setFolderUrl } from '#lib/server/provision.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { validatePattern } from '#lib/naming.ts';
 
@@ -36,11 +36,14 @@ export const actions = {
 		if (form.get('neu') === '1' && form.get('sicher') !== '1') {
 			return fail(400, { team: name, teamError: 'Bitte bestätige das Anlegen mit dem Häkchen.' });
 		}
-		const result = await advanceTeam(name, locals.principal!.accountId);
+		const archive = form.get('art') === 'archive';
+		const result = archive
+			? await advanceArchive(name, locals.principal!.accountId)
+			: await advanceTeam(name, locals.principal!.accountId);
 		await audit({
 			accountId: locals.principal!.accountId,
 			action: result.ok ? 'teams.angelegt_schritt' : 'teams.anlegen_fehlgeschlagen',
-			objectType: 'team',
+			objectType: archive ? 'archive' : 'team',
 			objectId: name,
 			after: { status: result.status, steps: result.steps, error: result.error }
 		});

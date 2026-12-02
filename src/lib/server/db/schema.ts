@@ -452,6 +452,8 @@ export const provisionedTeams = pgTable(
 		name: text('name').notNull(),
 		/** Name in Kleinbuchstaben, zum Wiederfinden */
 		nameKey: text('name_key').notNull(),
+		/** team | archive (Gruppe mit Site, ohne Team) */
+		kind: text('kind').notNull().default('team'),
 		/** ID der Gruppe bzw. des Teams in Microsoft 365 */
 		groupId: text('group_id').notNull(),
 		/** creating (wird in Microsoft 365 eingerichtet) | created | ready */
@@ -480,9 +482,9 @@ export const provisionedChannels = pgTable(
 			.references(() => provisionedTeams.id, { onDelete: 'cascade' }),
 		name: text('name').notNull(),
 		nameKey: text('name_key').notNull(),
-		/** standard | private | shared */
+		/** standard | private | shared | library (Bibliothek eines Archivs) */
 		type: text('type').notNull(),
-		/** Der Kanal, den jedes Team von Anfang an hat („Allgemein“) */
+		/** Der Kanal, den jedes Team von Anfang an hat („Allgemein“), bzw. die Bibliothek des Archivs */
 		isPrimary: boolean('is_primary').notNull().default(false),
 		/** ID in Microsoft 365; null, solange ein geteilter Kanal noch eingerichtet wird */
 		channelId: text('channel_id'),

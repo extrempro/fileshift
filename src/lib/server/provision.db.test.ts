@@ -1,9 +1,11 @@
 /** Teams-Anlage gegen eine echte Datenbank und ein nachgestelltes Microsoft Graph. */
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeTestDb, resetTestDb, testDbUrl } from './db/test-db.ts';
 import { GraphError, type GraphClient, type GraphResponse } from './graph.ts';
 
 const TEAM_ID = '11111111-2222-4333-8444-555555555555';
+const ARCHIVE_ID = '66666666-2222-4333-8444-555555555555';
 
 /** Nachbildung von Graph: merkt sich alle Aufrufe und lässt sich je Test umstellen. */
 function fakeGraph() {
@@ -14,7 +16,9 @@ function fakeGraph() {
 		teamReady: false,
 		filesAllowed: false,
 		failGroups: false,
-		denyCreate: false
+		denyCreate: false,
+		archiveSite: 'missing' as 'missing' | 'denied' | 'ready',
+		nicknameTaken: false
 	};
 	const ok = (body: unknown, extra: Partial<GraphResponse> = {}): GraphResponse => ({
 		status: 201,
@@ -30,6 +34,15 @@ function fakeGraph() {
 			if (p.startsWith('/groups?')) {
 				if (state.failGroups) throw new GraphError(500, '', 'Graph antwortet mit 500');
 				return { value: state.existingGroups };
+			}
+			if (p.startsWith(`/groups/${ARCHIVE_ID}/drive/root`)) {
+				if (state.archiveSite === 'denied')
+					throw new GraphError(403, 'Forbidden', 'Graph antwortet mit 403');
+				if (state.archiveSite === 'missing')
+					throw new GraphError(404, '', 'Graph antwortet mit 404');
+				return {
+					webUrl: 'https://firma-a.sharepoint.com/sites/Finanzen-Archiv/Shared%20Documents'
+				};
 			}
 			if (p.startsWith(`/groups/${TEAM_ID}`)) {
 				return { id: TEAM_ID, resourceProvisioningOptions: state.teamReady ? ['Team'] : [] };
@@ -61,6 +74,15 @@ function fakeGraph() {
 					location: `/teams('${TEAM_ID}')/operations('op1')`,
 					contentLocation: `/teams('${TEAM_ID}')`
 				});
+			}
+			if (path === '/groups') {
+				if (state.nicknameTaken)
+					throw new GraphError(
+						400,
+						'Request_BadRequest',
+						'Another object with the same value for property mailNickname already exists.'
+					);
+				return ok({ id: ARCHIVE_ID });
 			}
 			if (path.endsWith('/members')) return ok({});
 			if (path.endsWith('/channels')) {
@@ -292,5 +314,87 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 			'https://firma-a.sharepoint.com/sites/ABT-Finanzen/Shared%20Documents/Berichte',
 			'https://firma-a.sharepoint.com/sites/ABT-Finanzen-Lhne/Shared%20Documents/L%C3%B6hne'
 		]);
+	});
+	it('legt ein Archiv als Gruppe ohne Team an', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { mappings, provisionedTeams, sources } = await import('./db/schema.ts');
+		const { createMapping } = await import('./mappings.ts');
+		const { loadPlan } = await import('./provision-plan.ts');
+		const { advanceArchive, mailNickname, setFolderUrl } = await import('./provision.ts');
+		const db = getDb();
+		const ARCHIVE = 'Finanzen Archiv';
+		expect(mailNickname('Finanzen Archiv & Äpfel_2020')).toBe('FinanzenArchivApfel-2020');
+		expect(mailNickname('###')).toBe('archiv');
+
+		const [src] = await db.select().from(sources).limit(1);
+		const row = await createMapping(src.id, 'Finanzen/Alt', null, {
+			areaId: ids.area,
+			targetKind: 'archive',
+			teamName: ARCHIVE,
+			channelName: '',
+			channelType: 'standard',
+			targetFolder: ''
+		});
+		// Neue Zeile hebt die Freigabe auf: erst nach der Freigabe wird angelegt
+		const blocked = await advanceArchive(ARCHIVE, ids.ina, graph.client);
+		expect(blocked.ok).toBe(false);
+		expect(blocked.error).toContain('Noch nicht freigegeben');
+		await release(true);
+		expect((await advanceArchive('Gibt es nicht', ids.ina, graph.client)).error).toBe(
+			'Dieses Archiv steht nicht im Plan.'
+		);
+
+		graph.state.nicknameTaken = true;
+		const taken = await advanceArchive(ARCHIVE, ids.ina, graph.client);
+		expect(taken.error).toContain('schon vergeben');
+		expect(
+			await db.select().from(provisionedTeams).where(eq(provisionedTeams.kind, 'archive'))
+		).toEqual([]);
+		graph.state.nicknameTaken = false;
+
+		const r = await advanceArchive(ARCHIVE, ids.ina, graph.client);
+		expect(r).toMatchObject({ ok: true, status: 'ready' });
+		expect(r.steps.join(' ')).toContain('wird noch eingerichtet');
+		const post = graph.state.posts.find((p) => p.path === '/groups')!;
+		expect(post.body).toMatchObject({
+			displayName: ARCHIVE,
+			groupTypes: ['Unified'],
+			mailEnabled: true,
+			mailNickname: 'FinanzenArchiv',
+			securityEnabled: false,
+			visibility: 'Private'
+		});
+		expect((post.body['owners@odata.bind'] as string[]).length).toBe(1);
+		const [m1] = await db.select().from(mappings).where(eq(mappings.id, row.id));
+		expect([m1.status, m1.targetSiteUrl]).toEqual(['provisioned', null]);
+
+		// Zweiter Lauf legt nichts mehr an; ohne Berechtigung bleibt die Adresse leer
+		graph.state.archiveSite = 'denied';
+		const again = await advanceArchive(ARCHIVE, ids.ina, graph.client);
+		expect(again.steps.join(' ')).toContain('Files.Read.All');
+		// ein abgelehnter und ein erfolgreicher Versuch, kein dritter
+		expect(graph.state.posts.filter((p) => p.path === '/groups')).toHaveLength(2);
+
+		const plan = await loadPlan({ waveId: null, check: false });
+		const archive = plan.teams.find((t) => t.kind === 'archive')!;
+		expect(archive.action).toBe('ready');
+		expect(archive.provisioned!.channels.map((c) => [c.name, c.type, c.folderUrl])).toEqual([
+			['Dokumente', 'library', null]
+		]);
+		// Das gleichnamige Team bleibt davon unberührt
+		expect(plan.teams.find((t) => t.kind === 'team')!.action).toBe('ready');
+
+		// Von Hand eintragen oder später selbst lesen
+		const manual = 'https://firma-a.sharepoint.com/sites/Finanzen-Archiv/Freigegebene%20Dokumente';
+		await setFolderUrl(archive.provisioned!.channels[0].id, manual);
+		const [m2] = await db.select().from(mappings).where(eq(mappings.id, row.id));
+		expect(m2.targetSiteUrl).toBe(manual);
+		await setFolderUrl(archive.provisioned!.channels[0].id, '');
+		graph.state.archiveSite = 'ready';
+		await advanceArchive(ARCHIVE, ids.ina, graph.client);
+		const [m3] = await db.select().from(mappings).where(eq(mappings.id, row.id));
+		expect(m3.targetSiteUrl).toBe(
+			'https://firma-a.sharepoint.com/sites/Finanzen-Archiv/Shared%20Documents'
+		);
 	});
 });

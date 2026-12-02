@@ -57,6 +57,13 @@
       "when": 1796233513855,
       "tag": "0007_provisioned_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796246014173,
+      "tag": "0008_provisioned_kind",
+      "breakpoints": true
     }
   ]
 }

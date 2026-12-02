@@ -335,7 +335,8 @@ Einzelheiten zu Schritt 5:
 - **Anlegen:** je Team auf Knopfdruck und nur, wenn der Plan nach frischem Abgleich „würde angelegt“ zeigt. Ein gleichnamiges Team, das fileshift nicht selbst angelegt hat, bleibt gesperrt. Das erste Anlegen braucht eine ausdrückliche Bestätigung.
 - Der Ablauf ist ein Zustand je Team, der sich fortsetzen lässt und nichts doppelt anlegt: Team anlegen (privat, mit einer Besitzerin oder einem Besitzer) → warten, bis Microsoft 365 es eingerichtet hat → weitere Besitzer → Kanäle (private mit ihren Besitzern, geteilte zunächst mit einer Person) → Adressen der Dateiordner → Mapping-Zeilen auf „bereitgestellt“.
 - Die Adresse des Dateiordners je Kanal wird als Ziel der Mapping-Zeile gespeichert. fileshift liest sie über Graph, wenn die App `Files.Read.All` hat; sonst trägt die IT sie von Hand ein.
-- Archive (Gruppen ohne Team) und das Freischalten der Mitglieder am Stichtag sind noch nicht umgesetzt.
+- **Archive** legt fileshift ebenfalls je Archiv auf Knopfdruck an: eine private Microsoft-365-Gruppe (`Group.Create`) mit den Verantwortlichen als Besitzern, ohne Team. Ohne Besitzer mit aktivem Konto wird nichts angelegt. Die Kurzadresse der Gruppe entsteht aus dem Namen; ist sie vergeben, braucht das Archiv einen anderen Namen. Als Ziel der Mapping-Zeilen gilt die Adresse der Bibliothek (gelesen mit `Files.Read.All` oder von Hand eingetragen).
+- Das Freischalten der Mitglieder am Stichtag ist noch nicht umgesetzt.
 
 ---
 
@@ -453,7 +454,7 @@ App-Registrierung `fileshift`, Anmeldung per Zertifikat. Vor der Umsetzung gegen
 | Gruppen lesen                                       | `GroupMember.Read.All`                                                               |
 | Bestand prüfen (Plan)                               | `GroupMember.Read.All` (schon vorhanden)                                             |
 | Teams anlegen                                       | `Team.Create`                                                                        |
-| Archive (Gruppen ohne Team) anlegen                 | noch offen (`Group.Create` prüfen)                                                   |
+| Archive (Gruppen ohne Team) anlegen                 | `Group.Create`                                                                       |
 | Kanäle anlegen und finden                           | `Channel.Create`, `Channel.ReadBasic.All`                                            |
 | Mitglieder privater/geteilter Kanäle (am Stichtag)  | `ChannelMember.ReadWrite.All`                                                        |
 | Team-Mitglieder setzen                              | `TeamMember.ReadWrite.All`                                                           |

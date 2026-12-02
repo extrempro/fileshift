@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.21.0 · 02.12.2026 · Archive anlegen
+
+- Teams: Archive lassen sich jetzt wie Teams je Archiv anlegen. Ein Archiv ist eine Gruppe mit Site, ohne Team.
+- Die Adresse der Bibliothek liest fileshift selbst oder du trägst sie von Hand ein; damit sind auch Zeilen mit Archiv-Ziel exportierbar.
+- Neue Berechtigung für die App nötig: `Group.Create` (siehe Inbetriebnahme, Abschnitt 4).
+
 ## 0.20.0 · 02.12.2026 · Export für Migration Manager
 
 - Wellen: Je Welle gibt es die Seite „Export für Migration Manager“ mit der Datei für den Massen-Upload.

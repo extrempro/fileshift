@@ -1,0 +1,1 @@
+ALTER TABLE "provisioned_team" ADD COLUMN "kind" text DEFAULT 'team' NOT NULL;

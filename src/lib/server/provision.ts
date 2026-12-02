@@ -5,11 +5,12 @@
  * legt nichts doppelt an.
  *
  * Nötige Anwendungsberechtigungen: Team.Create, TeamMember.ReadWrite.All,
- * Channel.Create, Channel.ReadBasic.All. Optional Files.Read.All, um die Adressen
- * der Dateiordner zu lesen; ohne sie werden die Adressen von Hand eingetragen.
+ * Channel.Create, Channel.ReadBasic.All; für Archive Group.Create. Optional
+ * Files.Read.All, um die Adressen der Dateiordner zu lesen; ohne sie werden die
+ * Adressen von Hand eingetragen.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { DEFAULT_CHANNEL } from '../mapping.ts';
+import { DEFAULT_CHANNEL, siteSlug } from '../mapping.ts';
 import { getDb } from './db/index.ts';
 import { accounts, mappings, provisionedChannels, provisionedTeams } from './db/schema.ts';
 import { GraphError, graphClient, type GraphClient, type GraphGet } from './graph.ts';
@@ -45,6 +46,29 @@ const member = (entraId: string) => ({
 export function teamIdFrom(header: string | null): string | null {
 	const m = /\/teams\('([0-9a-fA-F-]{36})'\)/.exec(header ?? '');
 	return m ? m[1].toLowerCase() : null;
+}
+
+/** Schreibt die Adresse der Bibliothek in die Mapping-Zeilen des Archivs. */
+async function syncArchiveMappings(rowId: string, nameKey: string) {
+	const db = getDb();
+	const [library] = await db
+		.select()
+		.from(provisionedChannels)
+		.where(eq(provisionedChannels.teamId, rowId))
+		.limit(1);
+	const rows = await db
+		.select()
+		.from(mappings)
+		.where(
+			and(eq(mappings.targetKind, 'archive'), sql`lower(trim(${mappings.teamName})) = ${nameKey}`)
+		);
+	for (const m of rows) {
+		const url = library?.folderUrl ?? null;
+		const status = m.status === 'released' ? 'provisioned' : m.status;
+		if (url !== m.targetSiteUrl || status !== m.status) {
+			await db.update(mappings).set({ targetSiteUrl: url, status }).where(eq(mappings.id, m.id));
+		}
+	}
 }
 
 /** Schreibt die Adressen der Dateiordner in die Mapping-Zeilen des Teams. */
@@ -105,7 +129,7 @@ export async function advanceTeam(
 	let [row] = await db
 		.select()
 		.from(provisionedTeams)
-		.where(eq(provisionedTeams.nameKey, nameKey))
+		.where(and(eq(provisionedTeams.nameKey, nameKey), eq(provisionedTeams.kind, 'team')))
 		.limit(1);
 
 	// Entra-IDs der Besitzer
@@ -363,6 +387,156 @@ export async function advanceTeam(
 	}
 }
 
+/** Name der Bibliothek eines Archivs in der Anzeige */
+export const ARCHIVE_LIBRARY = 'Dokumente';
+
+/** Kurzname für die E-Mail-Adresse der Gruppe: nur ASCII, ohne Leer- und Sonderzeichen. */
+export function mailNickname(name: string): string {
+	return siteSlug(name).replace(/_/g, '-').slice(0, 60) || 'archiv';
+}
+
+/**
+ * Legt ein Archiv an bzw. setzt die Anlage fort: eine Microsoft-365-Gruppe mit Site,
+ * ohne Team, zunächst nur mit Besitzern. Nötig: Group.Create.
+ */
+export async function advanceArchive(
+	name: string,
+	actor: string,
+	client: GraphClient = graphClient
+): Promise<AdvanceResult> {
+	const db = getDb();
+	const steps: string[] = [];
+	const nameKey = lower(name);
+	const fail = (error: string, status: string | null = null): AdvanceResult => ({
+		ok: false,
+		steps,
+		status,
+		error
+	});
+	const plan = await computePlan({
+		waveId: null,
+		check: true,
+		get: (url) => client.get(url) as ReturnType<GraphGet>
+	});
+	const archive = plan.teams.find((t) => t.kind === 'archive' && lower(t.name) === nameKey);
+	if (!archive) return fail('Dieses Archiv steht nicht im Plan.');
+	let [row] = await db
+		.select()
+		.from(provisionedTeams)
+		.where(and(eq(provisionedTeams.nameKey, nameKey), eq(provisionedTeams.kind, 'archive')))
+		.limit(1);
+
+	if (!row) {
+		if (!plan.checked) {
+			return fail(
+				`Der Bestand in Microsoft 365 ließ sich nicht prüfen (${plan.checkError ?? 'unbekannter Fehler'}). Ohne Prüfung wird nichts angelegt.`
+			);
+		}
+		if (archive.action !== 'create') {
+			return fail(
+				archive.problems[0] ??
+					'Dieses Archiv kann gerade nicht angelegt werden. Sieh in der Vorschau nach, was im Weg steht.'
+			);
+		}
+		const accountRows = archive.owners.length
+			? await db
+					.select({ id: accounts.id, entraId: accounts.entraId, enabled: accounts.enabled })
+					.from(accounts)
+					.where(inArray(accounts.id, archive.owners))
+			: [];
+		const owners = accountRows.filter((a) => a.enabled);
+		// Ohne Besitzer entstünde eine Gruppe, die niemand mehr ändern kann
+		if (owners.length === 0) return fail('Es gibt keinen Besitzer mit aktivem Konto.');
+		let groupId: string | null;
+		try {
+			const res = await client.post('/groups', {
+				displayName: archive.name,
+				description: 'Archiv, angelegt von fileshift für den Umzug vom Laufwerk.',
+				groupTypes: ['Unified'],
+				mailEnabled: true,
+				mailNickname: mailNickname(archive.name),
+				securityEnabled: false,
+				visibility: 'Private',
+				'owners@odata.bind': owners.slice(0, 20).map((o) => `${GRAPH_URL}/users/${o.entraId}`)
+			});
+			groupId = (res.body as { id?: string } | null)?.id ?? null;
+		} catch (err) {
+			if (err instanceof GraphError && err.status === 400 && /mailNickname/i.test(err.message)) {
+				return fail(
+					`Die Kurzadresse „${mailNickname(archive.name)}“ ist in Microsoft 365 schon vergeben. Gib dem Archiv im Mapping einen anderen Namen.`
+				);
+			}
+			return fail(explain(err, 'Group.Create'));
+		}
+		if (!groupId) {
+			return fail(
+				'Microsoft 365 hat das Anlegen angenommen, aber keine Kennung geliefert. Prüfe im Admin Center, ob die Gruppe entstanden ist, bevor du es erneut versuchst.'
+			);
+		}
+		[row] = await db
+			.insert(provisionedTeams)
+			.values({
+				name: archive.name,
+				nameKey,
+				kind: 'archive',
+				groupId,
+				status: 'ready',
+				ownersAdded: owners.slice(0, 20).map((o) => o.id),
+				createdBy: actor
+			})
+			.returning();
+		await db.insert(provisionedChannels).values({
+			teamId: row.id,
+			name: ARCHIVE_LIBRARY,
+			nameKey: lower(ARCHIVE_LIBRARY),
+			type: 'library',
+			isPrimary: true,
+			channelId: 'library'
+		});
+		steps.push('Das Archiv ist angelegt. Microsoft 365 richtet die Site dazu ein.');
+	}
+
+	// Adresse der Bibliothek
+	const [library] = await db
+		.select()
+		.from(provisionedChannels)
+		.where(eq(provisionedChannels.teamId, row.id))
+		.limit(1);
+	if (library && !library.folderUrl) {
+		try {
+			const root = (await client.get(`/groups/${row.groupId}/drive/root?$select=webUrl`)) as {
+				webUrl?: string;
+			} | null;
+			if (root?.webUrl && isSharePointUrl(root.webUrl)) {
+				await db
+					.update(provisionedChannels)
+					.set({ folderUrl: root.webUrl })
+					.where(eq(provisionedChannels.id, library.id));
+				steps.push('Die Adresse der Bibliothek ist gelesen.');
+			}
+		} catch (err) {
+			if (err instanceof GraphError && err.status === 403) {
+				steps.push(
+					'Die Adresse der Bibliothek ließ sich nicht lesen (dafür bräuchte die App Files.Read.All). Trag sie unten von Hand ein.'
+				);
+			} else if (err instanceof GraphError && err.status === 404) {
+				steps.push(
+					'Die Site des Archivs wird noch eingerichtet. Versuch es in ein paar Minuten mit „Erneut abgleichen“.'
+				);
+			} else {
+				steps.push(`Die Adresse der Bibliothek ließ sich nicht lesen: ${explain(err, '')}`);
+			}
+		}
+	}
+	await db
+		.update(provisionedTeams)
+		.set({ error: null, updatedAt: new Date() })
+		.where(eq(provisionedTeams.id, row.id));
+	await syncArchiveMappings(row.id, nameKey);
+	if (steps.length === 0) steps.push('Es war nichts mehr zu tun.');
+	return { ok: true, steps, status: 'ready', error: null };
+}
+
 /** Adresse eines Dateiordners in SharePoint: https://<name>.sharepoint.com/… */
 export function isSharePointUrl(value: string): boolean {
 	if (value.length > 800) return false;
@@ -394,6 +568,7 @@ export async function setFolderUrl(channelRowId: string, url: string) {
 		.from(provisionedTeams)
 		.where(eq(provisionedTeams.id, channel.teamId))
 		.limit(1);
-	await syncMappings(team.id, team.nameKey, team.status === 'ready');
+	if (team.kind === 'archive') await syncArchiveMappings(team.id, team.nameKey);
+	else await syncMappings(team.id, team.nameKey, team.status === 'ready');
 	return { team: team.name, channel: channel.name };
 }

@@ -143,6 +143,13 @@ Admin-Zustimmung:
 
 `Group.ReadWrite.All` ist dafür nicht nötig.
 
+**Archive (ab Version 0.21.0):** Ein Archiv ist eine Microsoft-365-Gruppe mit Site, ohne Team. Dafür
+braucht die App zusätzlich `Group.Create`. Diese Berechtigung erlaubt nur das Anlegen von Gruppen,
+nicht das Ändern fremder Gruppen. Angelegt wird das Archiv privat und mit den Verantwortlichen des
+Bereichs als Besitzern; die Kurzadresse der Gruppe bildet fileshift aus dem Namen. Die Adresse der
+Bibliothek liest fileshift mit `Files.Read.All`, sonst trägst du sie von Hand ein (Site öffnen,
+„Dokumente“, Adresse bis einschließlich der Bibliothek).
+
 **Zu `Files.Read.All`:** Diese Berechtigung erlaubt der App, alle Dateien in allen Sites zu lesen.
 fileshift nutzt sie nur, um je Kanal die Adresse des Dateiordners abzufragen. Ohne sie funktioniert
 das Anlegen genauso; du trägst die Adressen dann auf der Seite „Teams“ von Hand ein (in Teams im
