@@ -11,6 +11,8 @@ import {
 	formatBytes,
 	ruleInfo
 } from '../findings.ts';
+import { MAX_TARGET_PATH } from '../mapping.ts';
+import { groupLongPaths, type LongPath } from '../path-groups.ts';
 import { getDb } from './db/index.ts';
 import { findings, mappings, requests, scans, sources } from './db/schema.ts';
 import { latestScanId, listMappings } from './mappings.ts';
@@ -164,6 +166,63 @@ export const inArea = (areaId: string) => sql`exists (
 		where d.source_id = "finding"."source_id" and length(d.source_path) > length(m.source_path)
 		and ("finding"."path" = d.source_path
 			or left("finding"."path", length(d.source_path) + 1) = d.source_path || '/')))`;
+
+/** So viele zu lange Pfade wertet die Bündelung höchstens aus. */
+const LONG_PATHS_READ = 5000;
+
+/**
+ * Schritt 2: zu lange Pfade des Bereichs, gebündelt nach dem Ordner, dessen Kürzen
+ * am meisten bringt.
+ */
+export async function areaLongPaths(areaId: string) {
+	const scanId = await latestScanId();
+	if (!scanId) return null;
+	const rows = await getDb()
+		.select({ path: findings.path, details: findings.details, sourceName: sources.name })
+		.from(findings)
+		.innerJoin(sources, eq(sources.id, findings.sourceId))
+		.where(
+			and(
+				eq(findings.scanId, scanId),
+				inArea(areaId),
+				eq(findings.rule, 'path_length'),
+				eq(findings.status, 'open')
+			)
+		)
+		.orderBy(sources.name, findings.path)
+		.limit(LONG_PATHS_READ);
+	if (rows.length === 0) return null;
+
+	const bySource = new Map<string, LongPath[]>();
+	let worst = 0;
+	for (const r of rows) {
+		const d = (r.details ?? {}) as { relLength?: number; total?: number };
+		const excess = Math.max(1, (d.total ?? MAX_TARGET_PATH + 1) - MAX_TARGET_PATH);
+		if (excess > worst) worst = excess;
+		const list = bySource.get(r.sourceName) ?? [];
+		list.push({ path: r.path, relLength: d.relLength ?? r.path.length, excess });
+		bySource.set(r.sourceName, list);
+	}
+	// Je Quelle bündeln; die Reihenfolge innerhalb einer Quelle bleibt, weil die Ordner aufeinander aufbauen
+	const perSource = [...bySource].map(([sourceName, items]) => ({
+		sourceName,
+		result: groupLongPaths(items)
+	}));
+	const groups = perSource.flatMap((s) =>
+		s.result.groups.map((g) => ({ ...g, sourceName: s.sourceName }))
+	);
+	const rest = perSource.reduce((n, s) => n + s.result.rest, 0);
+	return {
+		groups,
+		/** Ausgewertete Einträge; bei sehr vielen nur die ersten */
+		total: rows.length,
+		truncated: rows.length === LONG_PATHS_READ,
+		/** Einträge, die danach noch zu lang sind */
+		rest,
+		/** Der längste Pfad liegt so viele Zeichen über der Grenze */
+		worst
+	};
+}
 
 /** Schritt 2: offene Funde des Bereichs, gebündelt nach Art. */
 export async function areaFindingGroups(areaId: string) {

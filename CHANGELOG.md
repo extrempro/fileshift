@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.19.0 · 02.12.2026 · Lange Pfade gezielt kürzen und neu prüfen
+
+- Schritt 2 zeigt bei zu langen Pfaden, welche Ordner man umbenennen sollte: um wie viele Zeichen mindestens und wie viele Einträge das behebt.
+- Wo es passt, schlägt fileshift einen kürzeren Namen vor.
+- Neu: „Jetzt neu prüfen“. Verantwortliche lassen nach dem Aufräumen Namen und Pfadlängen ihrer Ordner prüfen, höchstens einmal pro Stunde. Das Ergebnis erscheint von selbst.
+- Der vollständige Scan in der Nacht bleibt wie bisher.
+
 ## 0.18.0 · 02.12.2026 · Neue Oberfläche und Erklärungen für die Bereiche
 
 - Alle Seiten sind gleich aufgebaut: Titel mit einem Satz, „Als Nächstes“, Inhalt in Karten.

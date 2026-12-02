@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Chip from '#lib/components/Chip.svelte';
 	import Why from '#lib/components/Why.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { AREA_RULES, formatNumber } from '#lib/findings.ts';
 	let { data, form } = $props();
@@ -15,6 +17,19 @@
 		return i < 0 ? '' : path.slice(0, i);
 	};
 	const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+	const lp = $derived(data.longPaths);
+	const rc = $derived(data.recheck);
+	const busy = $derived(rc.state !== 'idle');
+	const time = (d: Date) =>
+		new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+	const dateTime = (d: Date) => `${date(d)}, ${time(d)} Uhr`;
+
+	// Solange die Nachprüfung läuft, den Stand von selbst nachladen
+	$effect(() => {
+		if (!busy) return;
+		const timer = setInterval(() => void invalidateAll(), 5000);
+		return () => clearInterval(timer);
+	});
 </script>
 
 <svelte:head><title>{data.area.name} · Dateien bereinigen · fileshift</title></svelte:head>
@@ -61,6 +76,40 @@
 		{/if}
 	</div>
 
+	{#if f.groups.length > 0 || rc.lastAt || busy}
+		<section class="card recheck" aria-live="polite">
+			<div>
+				<h3>Aufgeräumt? Lass neu prüfen</h3>
+				<p class="muted small">
+					Geprüft werden Namen und Pfadlängen in euren Ordnern, höchstens einmal pro Stunde. Alles
+					andere prüft fileshift jede Nacht.
+					{#if rc.lastAt}Zuletzt neu geprüft: {dateTime(rc.lastAt)}.{/if}
+				</p>
+				{#if rc.failed}
+					<p class="err">
+						Die letzte Prüfung hat nicht geklappt. Die IT sieht das und kümmert sich.
+					</p>
+				{/if}
+			</div>
+			{#if busy}
+				<Chip
+					kind="work"
+					label={rc.state === 'queued' ? 'Prüfung startet gleich' : 'Prüfung läuft'}
+				/>
+			{:else if rc.scanPending}
+				<Chip kind="wait" label="Alle Laufwerke werden gerade geprüft" />
+			{:else if rc.nextAt}
+				<Chip kind="wait" label={`wieder möglich ab ${time(rc.nextAt)} Uhr`} />
+			{:else}
+				<form method="POST" action="?/pruefen">
+					<button class="btn btn-secondary" type="submit">
+						<Icon name="refresh" size={16} /> Jetzt neu prüfen
+					</button>
+				</form>
+			{/if}
+		</section>
+	{/if}
+
 	{#each f.groups as g (g.rule)}
 		{@const t = AREA_RULES[g.rule]}
 		<section class="card group">
@@ -72,7 +121,64 @@
 				/>
 			</div>
 			<p>{t.why}</p>
-			<p><strong>So behebst du es:</strong> {t.how}</p>
+			{#if g.rule === 'path_length' && lp}
+				<p>
+					<strong>So behebst du es:</strong> Du musst nicht jede Datei anfassen. Meist reicht es,
+					wenige Ordner mit langen Namen umzubenennen: Jeder kürzere Ordnername verkürzt alle Pfade
+					darunter. Der längste Pfad ist {formatNumber(lp.worst)} Zeichen zu lang.
+				</p>
+				{#if lp.groups.length > 0}
+					<h4>Hier bringt Kürzen am meisten</h4>
+					<p class="muted small order">
+						Die Ordner bauen aufeinander auf: Benenne alle aus dieser Liste um.
+					</p>
+					<ol class="cuts">
+						{#each lp.groups as c (c.sourceName + '/' + c.folder)}
+							<li>
+								<div class="where">
+									<Icon name="folder" size={16} />
+									<span class="mono">
+										{c.parent ? c.parent + '/' : ''}<mark>{c.name}</mark>
+									</span>
+								</div>
+								<div class="what">
+									<span>
+										Namen um <strong>mindestens {formatNumber(c.cut)} Zeichen</strong> kürzen
+										{#if c.suggestion}
+											<span class="muted">· zum Beispiel „{c.suggestion}“</span>
+										{/if}
+									</span>
+									{#if c.fixes > 0}
+										<Chip
+											kind="done"
+											label={`behebt ${formatNumber(c.fixes)} ${c.fixes === 1 ? 'Eintrag' : 'Einträge'}`}
+										/>
+									{:else}
+										<Chip kind="work" label="reicht zusammen mit den anderen" />
+									{/if}
+								</div>
+							</li>
+						{/each}
+					</ol>
+				{/if}
+				<p class="muted small">
+					{#if lp.rest > 0}
+						<strong>Was übrig bleibt:</strong>
+						{formatNumber(lp.rest)}
+						{lp.rest === 1 ? 'Eintrag braucht' : 'Einträge brauchen'} mehr als einen kürzeren Ordner.
+						Kürze dort den Dateinamen oder mehrere Ordner im Pfad; welche das sind, steht unten und in
+						der Liste.
+					{/if}
+					{#if lp.truncated}
+						Ausgewertet sind die ersten {formatNumber(lp.total)} Einträge. Nach dem Kürzen und einer neuen
+						Prüfung folgen die nächsten.
+					{/if}
+					Wer einen Ordner umbenennt, ändert auch Verknüpfungen dorthin. Sag deinem Team Bescheid. Kommst
+					du nicht weiter, kann die IT manchmal den neuen Ort kürzer benennen: „IT um Hilfe bitten“.
+				</p>
+			{:else}
+				<p><strong>So behebst du es:</strong> {t.how}</p>
+			{/if}
 
 			<div class="scroll">
 				<table>
@@ -114,7 +220,7 @@
 
 			<details open={form?.helpFor === g.rule}>
 				<summary>IT um Hilfe bitten<span class="visually-hidden">: {t.title}</span></summary>
-				<form method="POST" action="?/hilfe" class="helpform">
+				<form method="POST" action="?/hilfe" class="stack">
 					<input type="hidden" name="rule" value={g.rule} />
 					<label>
 						Wobei brauchst du Hilfe?
@@ -177,5 +283,75 @@
 		border-left: 3px solid var(--border-strong);
 		padding: 2px 0 2px 12px;
 		margin-top: 12px;
+	}
+	.label {
+		margin: 0 0 4px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+	.summary,
+	.recheck {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px 20px;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.summary p,
+	.recheck p,
+	.recheck h3 {
+		margin: 0;
+	}
+	.recheck p {
+		margin-top: 4px;
+		max-width: 70ch;
+	}
+	.recheck > div {
+		flex: 1 1 320px;
+	}
+	.order {
+		margin: 0 0 8px;
+	}
+	h4 {
+		margin: 16px 0 4px;
+		font-size: 14px;
+	}
+	.cuts {
+		list-style: none;
+		margin: 0 0 12px;
+		padding: 0;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+	}
+	.cuts li {
+		padding: 12px 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.cuts li + li {
+		border-top: 1px solid var(--border);
+	}
+	.where {
+		display: flex;
+		gap: 8px;
+		align-items: flex-start;
+		color: var(--text-muted);
+		word-break: break-word;
+	}
+	.where mark {
+		background: var(--warn-soft, var(--info-soft));
+		color: var(--text);
+		font-weight: 600;
+		padding: 1px 3px;
+		border-radius: 3px;
+	}
+	.what {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		align-items: center;
+		justify-content: space-between;
 	}
 </style>

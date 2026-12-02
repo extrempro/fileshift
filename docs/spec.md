@@ -140,6 +140,13 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 - Speichert pro Datei nur, was für Prüfregeln, Abgleich und Änderungserkennung nötig ist: Pfad, Inode, Größe, Änderungsdatum, Funde.
 - Ordner, die das Dienstkonto nicht lesen kann, werden als Blocker „nicht lesbar“ gemeldet.
 
+### Nachprüfung durch den Bereich
+
+- Verantwortliche und Vertretung können in Schritt 2 ihre Ordner neu prüfen lassen, um zu sehen, ob das Aufräumen gereicht hat.
+- Geprüft werden nur Namen und Pfadlängen in den zugeordneten Ordnern des Bereichs (Pfadlänge am Ziel und lokal, unzulässige Zeichen, Leerzeichen am Rand, reservierte Namen, Schreibweise). Dafür werden nur Verzeichnisse gelesen.
+- Die Nachprüfung ersetzt die offenen Funde dieser Arten im Bereich im letzten Scan. Ausnahmen bleiben bestehen. Größen, Dateitypen, Rechte und die Kennzahlen der Ordner aktualisiert weiterhin nur der vollständige Scan.
+- Höchstens einmal je Stunde und Bereich; nicht, solange ein vollständiger Scan läuft oder wartet. Jede Nachprüfung steht im Verlauf.
+
 ### Änderungserkennung
 
 - Jeder Scan wird mit dem vorherigen verglichen: neu, geändert, gelöscht, umbenannt/verschoben.
@@ -281,6 +288,9 @@ Einzelheiten zu Schritt 2:
 - Gezeigt werden die Arten, die der Bereich selbst bereinigt: Pfadlänge, Zeichen und Namen, Excel-Verknüpfungen. Je Art die ersten 25 Einträge; alle stehen in der Liste zum Herunterladen (CSV, je Art oder gesamt).
 - Sehr große Dateien und besondere Dateitypen werden nur gezählt und in Schritt 4 entschieden. Nicht lesbare Einträge klärt die IT; automatisch Ausgeschlossenes und Ausnahmen werden nur gezählt.
 - „IT um Hilfe bitten“ legt je Art eine Rückfrage an; die Antwort steht bei der Art.
+- Zu lange Pfade werden gebündelt: fileshift nennt die Ordner, deren Umbenennen am meisten bringt (höchstens 5 je Laufwerk), jeweils mit der Zahl der Zeichen, um die der Name mindestens kürzer werden muss, und mit der Zahl der Einträge, die damit behoben sind. Gezählt wird nur der Teil des Pfads unterhalb des zugeordneten Ordners; ein Name wird nie unter 8 Zeichen gekürzt. Einen kürzeren Namen schlägt fileshift nur vor, wenn er an einer Wortgrenze endet. Ausgewertet werden höchstens 5.000 Einträge je Bereich.
+- Zu lange Pfade müssen behoben werden. „Bleibt auf dem Laufwerk“ gibt es nicht allein wegen der Länge.
+- „Jetzt neu prüfen“ stößt die Nachprüfung an (Abschnitt 6); die Seite zeigt das Ergebnis von selbst.
 
 Einzelheiten zu Schritt 3:
 
@@ -526,6 +536,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | Schreibschutz am Stichtag     | DSM-API optional, mit Rückfallweg von Hand (Abschnitt 11)                                                                         |
 | Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
 | Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
+| Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
 | Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
 
 ### Offen

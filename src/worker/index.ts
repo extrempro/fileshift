@@ -8,6 +8,7 @@ import { closeDb, getDb } from '../lib/server/db/index.ts';
 import { runMigrations } from '../lib/server/db/migrate.ts';
 import { purgeExpiredSessions } from '../lib/server/auth/session.ts';
 import { readPermissions } from '../lib/server/scan/permissions.ts';
+import { recheckArea } from '../lib/server/scan/recheck.ts';
 import { runScan } from '../lib/server/scan/scan.ts';
 import { enqueueDueScan } from '../lib/server/scan/queue.ts';
 import { claimNext, fail, finish, requeueStale, touch, type JobHandler } from './jobs.ts';
@@ -18,6 +19,12 @@ const handlers: Record<string, JobHandler> = {
 	/** Vollständiger Scan aller aktiven Quellen */
 	scan: async (_payload, ctx) => {
 		await runScan({ touch: ctx.touch, afterWalk: readPermissions });
+	},
+	/** Nachprüfung der Namen und Pfadlängen in den Ordnern eines Bereichs */
+	recheck: async (payload, ctx) => {
+		const areaId = (payload as { areaId?: unknown } | null)?.areaId;
+		if (typeof areaId !== 'string') throw new Error('Nachprüfung ohne Bereich');
+		await recheckArea(areaId, { touch: ctx.touch });
 	}
 };
 

@@ -25,7 +25,7 @@ export const STEP_HELP: Record<AreaStep, StepHelp> = {
 		label: 'Dateien bereinigen',
 		short: 'Du siehst, welche Dateien so nicht umziehen können, und wie sich das beheben lässt.',
 		why: 'Teams nimmt manche Namen und sehr lange Pfade nicht an. Solche Dateien würden beim Umzug fehlen.',
-		then: 'Du änderst die Namen wie gewohnt auf dem Laufwerk. fileshift ändert dort nichts. Nach der nächsten Prüfung verschwinden behobene Einträge aus der Liste.'
+		then: 'Du änderst die Namen wie gewohnt auf dem Laufwerk. fileshift ändert dort nichts. Nach der nächsten Prüfung verschwinden behobene Einträge aus der Liste; mit „Jetzt neu prüfen“ geht das sofort.'
 	},
 	3: {
 		label: 'Zugriff bestätigen',
