@@ -9,6 +9,7 @@
 		{ href: resolve('/it'), label: 'Übersicht' },
 		{ href: resolve('/it/pruefbericht'), label: 'Prüfbericht' },
 		{ href: resolve('/it/berechtigungen'), label: 'Berechtigungen' },
+		{ href: resolve('/it/vorschlaege'), label: 'Vorschläge' },
 		{ href: resolve('/it/mapping'), label: 'Mapping' },
 		{ href: resolve('/it/zustaendigkeiten'), label: 'Zuständigkeiten' },
 		{ href: resolve('/it/quellen'), label: 'Quellen' },

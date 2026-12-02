@@ -56,6 +56,7 @@ interface Totals {
 	lastModified: number;
 	old2y: number;
 	old5y: number;
+	old3y: number;
 	/** Länge des längsten Pfads unterhalb (relativ zur Quelle) */
 	maxPathLen: number;
 }
@@ -144,6 +145,7 @@ async function walk(
 		lastModified: 0,
 		old2y: 0,
 		old5y: 0,
+		old3y: 0,
 		maxPathLen: relPath.length
 	};
 	// Das tiefste Mapping gilt: ein eigenes für diesen Ordner, sonst das geerbte
@@ -191,6 +193,7 @@ async function walk(
 			totals.bytes += stat.size;
 			if (mtime > totals.lastModified) totals.lastModified = mtime;
 			if (ctx.now - mtime > 2 * YEAR_MS) totals.old2y++;
+			if (ctx.now - mtime > 3 * YEAR_MS) totals.old3y++;
 			if (ctx.now - mtime > 5 * YEAR_MS) totals.old5y++;
 			await ctx.fileBatch.add({
 				scanId: ctx.scanId,
@@ -227,6 +230,7 @@ async function walk(
 		totals.bytes += sub.bytes;
 		totals.old2y += sub.old2y;
 		totals.old5y += sub.old5y;
+		totals.old3y += sub.old3y;
 		if (sub.lastModified > totals.lastModified) totals.lastModified = sub.lastModified;
 	}
 
@@ -247,6 +251,7 @@ async function walk(
 		bytesTotal: totals.bytes,
 		lastModifiedAt: totals.lastModified ? new Date(totals.lastModified) : null,
 		inactiveShare2y: totals.files ? Math.round((totals.old2y / totals.files) * 100) : null,
+		inactiveShare3y: totals.files ? Math.round((totals.old3y / totals.files) * 100) : null,
 		inactiveShare5y: totals.files ? Math.round((totals.old5y / totals.files) * 100) : null,
 		maxPathLen: totals.maxPathLen,
 		readable

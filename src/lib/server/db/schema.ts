@@ -167,6 +167,8 @@ export const folders = pgTable(
 			.default(sql`0`),
 		lastModifiedAt: timestamp('last_modified_at', { withTimezone: true }),
 		inactiveShare2y: integer('inactive_share_2y'),
+		/** Anteil der Dateien, die seit 3 Jahren unverändert sind (für den Archiv-Vorschlag) */
+		inactiveShare3y: integer('inactive_share_3y'),
 		inactiveShare5y: integer('inactive_share_5y'),
 		/** Länge des längsten Pfads unterhalb des Ordners (relativ zur Quelle), für die Pfadlänge im Mapping */
 		maxPathLen: integer('max_path_len'),

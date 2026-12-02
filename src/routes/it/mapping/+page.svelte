@@ -87,7 +87,8 @@
 <section class="card">
 	<h2>Noch nicht zugeordnet</h2>
 	<p class="muted small">
-		Ordner der obersten Ebene aus dem letzten Scan, für die es keine Zeile gibt.
+		Ordner der obersten Ebene aus dem letzten Scan, für die es keine Zeile gibt. Unter
+		<a href={resolve('/it/vorschlaege')}>Vorschläge</a> steht für jeden ein Entwurf aus den Rechten.
 	</p>
 	<div class="scroll">
 		<table>

@@ -39,7 +39,7 @@ export async function mappedPrefixes(): Promise<Map<string, Map<string, number>>
 	return out;
 }
 
-async function latestScanId(): Promise<string | null> {
+export async function latestScanId(): Promise<string | null> {
 	const [row] = await getDb()
 		.select({ id: scans.id })
 		.from(scans)

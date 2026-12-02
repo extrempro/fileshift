@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.8.0 · 02.12.2026 · Vorschläge
+
+- Neu: „Vorschläge“ zeigt für jeden noch nicht zugeordneten Ordner der obersten Ebene einen Entwurf aus dem letzten Scan und den Rechten: Team, Archiv-Site (über 90 % der Dateien seit 3 Jahren unverändert) oder nur einen Hinweis, wenn alle Zugriff haben.
+- Unterordner mit engeren Rechten werden als private Kanäle vorgeschlagen. Du wählst aus, welche du übernimmst.
+- Als Verantwortliche werden Personen mit Vollzugriff oder direktem Schreibrecht vorgeschlagen.
+- „Übernehmen“ legt Bereich und Mapping-Zeilen an. Danach kannst du alles ändern.
+- Nach dem Update einmal neu scannen: Erst dann kennt fileshift den Anteil alter Dateien für den Archiv-Vorschlag.
+
 ## 0.7.0 · 02.12.2026 · Mapping und Zuständigkeiten
 
 - Neu: Unter „Mapping“ ordnest du Ordner der NAS einem Team, einem Kanal (Standard, privat, geteilt), einer Archiv-Site oder „Bleibt auf der NAS“ zu. Ordner der obersten Ebene ohne Zuordnung stehen in einer eigenen Liste; Unterordner können ein eigenes Ziel bekommen.

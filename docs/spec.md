@@ -223,6 +223,15 @@ fileshift erzeugt aus dem Scan einen Entwurf für Mapping und Zuständigkeiten. 
 | Bibliothek würde über 300.000 Dateien enthalten               | aufteilen (Hinweis)                                                                         |
 | Zuständige                                                    | Personen mit Vollzugriff oder Schreibrecht auf oberster Ebene, Abteilungsleitung laut Entra |
 
+Einzelheiten:
+
+- Vorschläge gibt es für jeden Ordner der obersten Ebene ohne Mapping-Zeile. Sie werden bei jedem Aufruf aus dem letzten Scan berechnet und nicht gespeichert. Übernehmen legt den Bereich und die Mapping-Zeilen an; danach ist alles wie von Hand angelegt änderbar.
+- „Engere Berechtigung“ heißt: Der Unterordner hat eigene Rechte, und die Personen mit Zugriff sind eine echte Teilmenge der Personen auf dem Ordner der obersten Ebene. Unterordner mit Rechten für weitere Personen bekommen keinen Vorschlag, nur einen Hinweis.
+- Für den Vergleich zählen Personen, nicht Gruppen. Administratoren-Gruppen und System-Konten zählen nicht mit, Verweigern-Einträge werden nur als Hinweis gemeldet.
+- „Abteilung“ ist das Feld `department` aus Entra. Eine Abteilung zählt, wenn mindestens 2 Personen und 15 % der Berechtigten dazugehören. Bei 2–3 Abteilungen wird ein eigenes Team als gemeinsamer Bereich vorgeschlagen; bei mehr oder bei Zugriff für alle (Jeder, Authentifizierte Benutzer, Domänen-Benutzer) gibt es nur den Hinweis zum Aufräumen.
+- Zuständige, in dieser Reihenfolge: Vollzugriff direkt, Vollzugriff über eine Gruppe, Schreibrecht direkt, Schreibrecht über eine Gruppe mit höchstens 5 Mitgliedern; höchstens 6 Personen. Die Abteilungsleitung laut Entra ist noch nicht umgesetzt (dafür müsste fileshift das Feld `manager` laden).
+- Ein Team hat höchstens 30 private Kanäle; darüber gibt es einen Hinweis.
+
 ---
 
 ## 9. Oberfläche

@@ -1,0 +1,1 @@
+ALTER TABLE "folder" ADD COLUMN "inactive_share_3y" integer;
