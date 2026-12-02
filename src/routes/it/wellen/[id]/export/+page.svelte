@@ -6,6 +6,24 @@
 	const p = $derived(data.plan);
 	const open = $derived(p.rows.filter((r) => r.problems.length > 0).length);
 	const id = $derived(p.wave.id);
+	const cleanupLabel = {
+		found: 'gefunden',
+		deleted: 'entfernt',
+		missing: 'nicht am Ziel',
+		conflict: 'von Hand prüfen',
+		foreign: 'fremde Site',
+		error: 'Fehler',
+		later: 'später'
+	} as const;
+	const cleanupChip = {
+		found: 'wait',
+		deleted: 'done',
+		missing: 'open',
+		conflict: 'stop',
+		foreign: 'stop',
+		error: 'stop',
+		later: 'open'
+	} as const;
 </script>
 
 <svelte:head><title>Export {p.wave.name} · fileshift</title></svelte:head>
@@ -186,6 +204,75 @@
 			</a>
 		</p>
 	{/if}
+	{#if data.leftoverCount > 0 && data.isAdmin}
+		<div class="cleanup">
+			<h3>Am Ziel entfernen</h3>
+			<p class="muted small">
+				fileshift sieht in SharePoint nach, was davon am Ziel liegt, und entfernt es auf deinen
+				Wunsch. Entferntes landet im Papierkorb der Site. Nichts wird entfernt, wo auch das Ziel
+				einer anderen Zeile liegt{data.leftoverConflicts > 0
+					? ` (${data.leftoverConflicts} ${data.leftoverConflicts === 1 ? 'Eintrag' : 'Einträge'}: von Hand prüfen)`
+					: ''}, und nichts in Sites, die fileshift nicht angelegt hat. Die App braucht dafür
+				Schreibzugriff auf die Sites.
+			</p>
+			<div class="buttons">
+				<form method="POST" action="?/nachsehen">
+					<button class="btn btn-secondary" type="submit">Am Ziel nachsehen</button>
+				</form>
+				{#if data.canClean}
+					<form method="POST" action="?/entfernen" class="buttons">
+						<label class="check">
+							<input type="checkbox" name="sicher" value="1" />
+							Ja, die gefundenen Einträge am Ziel entfernen
+						</label>
+						<button class="btn btn-danger" type="submit">Entfernen</button>
+					</form>
+				{:else}
+					<span class="muted small">
+						Entfernen geht nach der Erstkopie: ab der Ruhephase der Welle.
+					</span>
+				{/if}
+			</div>
+			{#if form?.cleanupConfirm}<p class="err" role="alert">{form.cleanupConfirm}</p>{/if}
+			{#if form?.cleanup}
+				{@const c = form.cleanup}
+				{#if c.error}<p class="note bad" role="alert">{c.error}</p>{/if}
+				<p role="status">
+					{#if c.mode === 'delete'}
+						<strong>{c.counts.deleted} entfernt.</strong>
+					{:else}
+						<strong>{c.counts.found} am Ziel gefunden.</strong>
+					{/if}
+					{c.counts.missing} liegen nicht am Ziel
+					{#if c.counts.conflict > 0}· {c.counts.conflict} überschneiden sich mit einem anderen Ziel{/if}
+					{#if c.counts.foreign > 0}· {c.counts.foreign} in fremden Sites{/if}
+					{#if c.counts.error > 0}· {c.counts.error} mit Fehler{/if}
+					{#if c.counts.later > 0}
+						· {c.counts.later} folgen im nächsten Durchgang: einfach noch einmal auslösen
+					{/if}
+				</p>
+				{#if c.items.length > 0}
+					<div class="scroll">
+						<table>
+							<thead><tr><th>Am Ziel</th><th>Stand</th><th>Hinweis</th></tr></thead>
+							<tbody>
+								{#each c.items as i (i.site + '/' + i.targetPath + '/' + i.reason)}
+									<tr>
+										<td class="mono small">{i.site} · {i.targetPath}</td>
+										<td>
+											<Chip kind={cleanupChip[i.state]} label={cleanupLabel[i.state]} />
+										</td>
+										<td class="small">{i.detail || i.reason}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+					{#if c.more > 0}<p class="muted small">und {c.more} weitere.</p>{/if}
+				{/if}
+			{/if}
+		</div>
+	{/if}
 	<p class="muted small">
 		Systemdateien, temporäre Dateien und Verknüpfungen, die fileshift automatisch ausschließt, lässt
 		Migration Manager nur über seine eigenen Einstellungen aus (versteckte Dateien, Dateiendungen).
@@ -195,6 +282,18 @@
 </section>
 
 <style>
+	.cleanup {
+		border-top: 1px solid var(--border);
+		margin: 14px 0;
+		padding-top: 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.cleanup h3,
+	.cleanup p {
+		margin: 0;
+	}
 	.problems {
 		margin: 6px 0 0;
 		padding-left: 18px;

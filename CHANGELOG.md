@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.24.0 · 02.12.2026 · Nacharbeit am Ziel entfernen
+
+- Export-Seite der Welle: „Am Ziel nachsehen“ zeigt, was von der Nacharbeit in SharePoint liegt.
+- „Entfernen“ löscht diese Einträge nach Bestätigung, ab der Ruhephase der Welle. Entferntes liegt im Papierkorb der Site.
+- Nichts wird entfernt, wo auch das Ziel einer anderen Zeile liegt, und nichts in Sites, die fileshift nicht angelegt hat.
+- Die App braucht dafür Schreibzugriff auf die Sites (siehe Inbetriebnahme, Abschnitt 6).
+
 ## 0.23.0 · 02.12.2026 · Mitglieder am Stichtag freischalten
 
 - Teams: Steht die Welle auf „Stichtag“, lassen sich je Team oder Archiv die Mitglieder freischalten.

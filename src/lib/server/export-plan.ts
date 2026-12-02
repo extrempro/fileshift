@@ -76,6 +76,11 @@ export interface Leftover {
 	/** Wo der Eintrag nach dem Kopieren am Ziel liegt */
 	site: string;
 	targetPath: string;
+	/**
+	 * An derselben Stelle (oder darin, oder darüber) liegt auch das Ziel einer anderen Zeile:
+	 * Dann darf dort nichts automatisch entfernt werden.
+	 */
+	conflict: boolean;
 }
 
 export interface WaveExport {
@@ -194,6 +199,13 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 	) => {
 		const row = exported.get(parent.id);
 		if (!row) return;
+		const targetPath = joinFolders(row.folder, path.slice(parent.sourcePath.length));
+		const conflict = rows.some(
+			(r) =>
+				r !== row &&
+				r.site === row.site &&
+				(isUnder(r.folder, targetPath) || isUnder(targetPath, r.folder))
+		);
 		leftovers.push({
 			areaName: row.areaName,
 			sourceName: row.sourceName,
@@ -201,7 +213,8 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 			kind,
 			reason,
 			site: row.site,
-			targetPath: joinFolders(row.folder, path.slice(parent.sourcePath.length))
+			targetPath,
+			conflict
 		});
 	};
 	const bySource = (sourceId: string) => allRows.filter((r) => r.sourceId === sourceId);

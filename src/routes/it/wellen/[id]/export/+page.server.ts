@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { validateLibraryName } from '#lib/migration-csv.ts';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
+import { CLEANUP_PHASES, cleanupWave } from '#lib/server/cleanup.ts';
 import { saveLibraryName, waveExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -16,11 +17,51 @@ export async function load({ params, locals }) {
 		plan: { ...plan, leftovers: plan.leftovers.slice(0, SHOWN) },
 		leftoverCount: plan.leftovers.length,
 		leftoverFolders: plan.leftovers.filter((l) => l.kind === 'folder').length,
+		leftoverConflicts: plan.leftovers.filter((l) => l.conflict).length,
+		canClean: CLEANUP_PHASES.includes(plan.wave.phase),
 		isAdmin: isItAdmin(locals.principal)
 	};
 }
 
+/** Nacharbeit am Ziel nachsehen oder entfernen; gezeigt wird nur, was Aufmerksamkeit braucht. */
+async function cleanup(params: { id: string }, locals: App.Locals, mode: 'check' | 'delete') {
+	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
+	const result = await cleanupWave(params.id, mode);
+	if (!result) error(404, 'Diese Welle gibt es nicht.');
+	await audit({
+		accountId: locals.principal!.accountId,
+		action: mode === 'delete' ? 'welle.nacharbeit_entfernt' : 'welle.nacharbeit_geprueft',
+		objectType: 'wave',
+		objectId: params.id,
+		after: {
+			counts: result.counts,
+			error: result.error,
+			deleted: result.items
+				.filter((i) => i.state === 'deleted')
+				.map((i) => `${i.site} · ${i.targetPath}`)
+		}
+	});
+	const shown = result.items.filter((i) => i.state !== 'missing' && i.state !== 'later');
+	const cleanupResult = {
+		mode,
+		counts: result.counts,
+		error: result.error,
+		items: shown.slice(0, SHOWN * 4),
+		more: Math.max(0, shown.length - SHOWN * 4)
+	};
+	return result.ok ? { cleanup: cleanupResult } : fail(400, { cleanup: cleanupResult });
+}
+
 export const actions = {
+	nachsehen: ({ params, locals }) => cleanup(params, locals, 'check'),
+	entfernen: async ({ params, locals, request }) => {
+		if ((await request.formData()).get('sicher') !== '1') {
+			return fail(400, { cleanupConfirm: 'Bitte bestätige das Entfernen mit dem Häkchen.' });
+		}
+		return cleanup(params, locals, 'delete');
+	},
+
 	bibliothek: async ({ request, locals }) => {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
 		const name = String((await request.formData()).get('library') ?? '');

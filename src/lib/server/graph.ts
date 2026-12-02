@@ -86,10 +86,11 @@ export interface GraphResponse {
 export interface GraphClient {
 	get(path: string): Promise<unknown>;
 	post(path: string, body: unknown): Promise<GraphResponse>;
+	delete(path: string): Promise<GraphResponse>;
 }
 
 async function request(
-	method: 'GET' | 'POST',
+	method: 'GET' | 'POST' | 'DELETE',
 	path: string,
 	body?: unknown
 ): Promise<GraphResponse> {
@@ -138,5 +139,6 @@ async function request(
 
 export const graphClient: GraphClient = {
 	get: async (path) => (await request('GET', path)).body,
-	post: (path, body) => request('POST', path, body)
+	post: (path, body) => request('POST', path, body),
+	delete: (path) => request('DELETE', path)
 };

@@ -351,7 +351,8 @@ Einzelheiten zu Schritt 5:
 - Site und Ordner stammen aus der Adresse des Dateiordners, die bei der Teams-Anlage gespeichert wurde. Die fünfte Spalte ist der angezeigte Name der Bibliothek; er lässt sich aus der Adresse nicht ableiten und ist deshalb einstellbar (Vorgabe „Documents“).
 - **Gesperrt**, solange nicht jede Zeile bereit ist: Bereich freigegeben, kein offener Blocker im Bereich, Team bzw. Kanal angelegt, Adresse des Dateiordners bekannt. Exportiert wird nur die ganze Welle.
 - Nicht in der Datei: Ordner mit Ziel „Bleibt auf der NAS“ und Altbestand, der laut Schritt 4 bleibt, gelöscht wird oder woanders hinkommt.
-- **Nacharbeit am Ziel:** Migration Manager kopiert jeden Ordner vollständig und kann Unterordner oder einzelne Dateien nicht auslassen. fileshift listet deshalb, was mitkopiert wird, aber nicht an dieses Ziel gehört: Unterordner mit eigener Zeile (eigenes Ziel, auch aus anderen Wellen, oder Verbleib) und Dateien, die laut Schritt 4 bleiben, gelöscht werden oder woanders hinkommen – jeweils mit dem Ort am Ziel. Die Liste gibt es zum Herunterladen. Wie diese Einträge am Ziel entfernt werden, ist offen (Abschnitt 17).
+- **Nacharbeit am Ziel:** Migration Manager kopiert jeden Ordner vollständig und kann Unterordner oder einzelne Dateien nicht auslassen. fileshift listet deshalb, was mitkopiert wird, aber nicht an dieses Ziel gehört: Unterordner mit eigener Zeile (eigenes Ziel, auch aus anderen Wellen, oder Verbleib) und Dateien, die laut Schritt 4 bleiben, gelöscht werden oder woanders hinkommen – jeweils mit dem Ort am Ziel. Die Liste gibt es zum Herunterladen.
+- **Entfernen am Ziel:** fileshift sieht über Graph nach, welche Einträge der Nacharbeit am Ziel liegen („Am Ziel nachsehen“, ändert nichts), und entfernt sie nach Bestätigung durch die IT-Verwaltung. Entfernt wird erst ab der Ruhephase der Welle, nur in Sites, deren Adresse an einem von fileshift angelegten Kanal oder Archiv hängt, und nie an einer Stelle, an der (oder in der oder über der) auch das Ziel einer anderen Zeile der Welle liegt; solche Einträge prüft die IT von Hand. Ein Ordner wird nur entfernt, wenn dort ein Ordner liegt, eine Datei nur, wenn dort eine Datei liegt. Entferntes landet im Papierkorb der Site. Je Durchgang höchstens 200 Einträge; der nächste macht weiter. Jeder Durchgang steht mit den entfernten Pfaden im Verlauf.
 - Automatisch ausgeschlossene Dateien lässt Migration Manager nur über seine eigenen Einstellungen aus (versteckte Dateien, Dateiendungen).
 - Berechtigungen der Freigabe werden **nicht** übernommen; die Einstellung dafür in Migration Manager bleibt aus.
 - Die Datei ist für Migration Manager bestimmt, nicht für Excel: Werte werden nicht gegen Formeln entschärft, damit Pfade unverändert bleiben. Jeder Export steht im Verlauf.
@@ -449,21 +450,21 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
 
 App-Registrierung `fileshift`, Anmeldung per Zertifikat. Vor der Umsetzung gegen die aktuelle Doku zu prüfen und auf das Minimum zu reduzieren.
 
-| Zweck                                               | Berechtigung (Anwendung)                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Benutzer inkl. `onPremisesSecurityIdentifier` lesen | `User.Read.All`                                                                      |
-| Gruppen lesen                                       | `GroupMember.Read.All`                                                               |
-| Bestand prüfen (Plan)                               | `GroupMember.Read.All` (schon vorhanden)                                             |
-| Teams anlegen                                       | `Team.Create`                                                                        |
-| Archive (Gruppen ohne Team) anlegen                 | `Group.Create`                                                                       |
-| Kanäle anlegen und finden                           | `Channel.Create`, `Channel.ReadBasic.All`                                            |
-| Mitglieder privater/geteilter Kanäle (am Stichtag)  | `ChannelMember.ReadWrite.All`                                                        |
-| Team-Mitglieder setzen                              | `TeamMember.ReadWrite.All`                                                           |
-| Mitglieder von Archiven (am Stichtag)               | `GroupMember.ReadWrite.All`                                                          |
-| Adressen der Dateiordner lesen (optional)           | `Files.Read.All`; ohne sie Eingabe von Hand                                          |
-| Bereinigungsliste löschen (Etappe 6)                | `Sites.ReadWrite.All` (prüfen: `Sites.Selected` pro angelegter Site)                 |
-| Speicherverbrauch abfragen                          | `Reports.Read.All` bzw. SharePoint-Admin-Zugriff (bei Umsetzung festlegen)           |
-| E-Mails versenden (Einladungen, Erinnerungen)       | `Mail.Send`, eingeschränkt auf ein Funktionspostfach per Exchange-Zugriffsrichtlinie |
+| Zweck                                               | Berechtigung (Anwendung)                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Benutzer inkl. `onPremisesSecurityIdentifier` lesen | `User.Read.All`                                                                       |
+| Gruppen lesen                                       | `GroupMember.Read.All`                                                                |
+| Bestand prüfen (Plan)                               | `GroupMember.Read.All` (schon vorhanden)                                              |
+| Teams anlegen                                       | `Team.Create`                                                                         |
+| Archive (Gruppen ohne Team) anlegen                 | `Group.Create`                                                                        |
+| Kanäle anlegen und finden                           | `Channel.Create`, `Channel.ReadBasic.All`                                             |
+| Mitglieder privater/geteilter Kanäle (am Stichtag)  | `ChannelMember.ReadWrite.All`                                                         |
+| Team-Mitglieder setzen                              | `TeamMember.ReadWrite.All`                                                            |
+| Mitglieder von Archiven (am Stichtag)               | `GroupMember.ReadWrite.All`                                                           |
+| Adressen der Dateiordner lesen (optional)           | `Files.Read.All`; ohne sie Eingabe von Hand                                           |
+| Nacharbeit und Bereinigungsliste am Ziel entfernen  | `Sites.Selected` mit Schreibrecht je Site (in Erprobung), sonst `Files.ReadWrite.All` |
+| Speicherverbrauch abfragen                          | `Reports.Read.All` bzw. SharePoint-Admin-Zugriff (bei Umsetzung festlegen)            |
+| E-Mails versenden (Einladungen, Erinnerungen)       | `Mail.Send`, eingeschränkt auf ein Funktionspostfach per Exchange-Zugriffsrichtlinie  |
 
 Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`.
 
@@ -546,10 +547,11 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
 | Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
 | „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen             |
+| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Welle; nie bei Überschneidung mit einem anderen Ziel                           |
 | Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
 
 ### Offen
 
-- **Nacharbeit am Ziel nach dem Kopieren:** Wer entfernt, was Migration Manager mitkopiert, obwohl es nicht ans Ziel gehört – die IT von Hand nach Liste oder fileshift über Graph nach Bestätigung (braucht Schreibrechte auf die Sites)?
+- **Berechtigung für das Entfernen am Ziel:** `Sites.Selected` mit Schreibrecht je Site wird zuerst an einer Test-Site erprobt; Microsoft nennt für das Löschen nur `Files.ReadWrite.All` und `Sites.ReadWrite.All`. Klappt es nicht, braucht es `Files.ReadWrite.All`.
 
 1. **Quelle für den Speicherverbrauch** des Tenants (bei Umsetzung).

@@ -65,6 +65,10 @@ function fakeGraph() {
 			}
 			throw new GraphError(404, '', `unerwartet: ${p}`);
 		},
+		async delete(path) {
+			state.calls.push(`DELETE ${path}`);
+			return ok(null, { status: 204 });
+		},
 		async post(path, body) {
 			state.calls.push(`POST ${path}`);
 			state.posts.push({ path, body: body as Record<string, unknown> });

@@ -1,0 +1,189 @@
+/**
+ * Nacharbeit am Ziel (docs/spec.md, Abschnitt 11): Was Migration Manager mitkopiert hat,
+ * obwohl es nicht an dieses Ziel gehört, wird dort wieder entfernt – nach Bestätigung
+ * durch die IT, nur in Sites, die fileshift selbst angelegt hat, und nie dort, wo auch
+ * das Ziel einer anderen Zeile liegt. Entferntes landet im Papierkorb der Site.
+ *
+ * Berechtigung: Schreibzugriff auf die Site, entweder `Sites.Selected` mit Schreibrecht
+ * auf die betroffenen Sites oder `Files.ReadWrite.All`.
+ */
+import { isNotNull } from 'drizzle-orm';
+import { splitFolderUrl } from '../migration-csv.ts';
+import { getDb } from './db/index.ts';
+import { provisionedChannels } from './db/schema.ts';
+import { waveExport, type Leftover } from './export-plan.ts';
+import { GraphError, graphClient, type GraphClient } from './graph.ts';
+
+/** In diesen Phasen der Welle ist schon kopiert worden. */
+export const CLEANUP_PHASES = ['quiet', 'cutover', 'done'];
+/** So viele Einträge bearbeitet ein Durchgang; der nächste macht weiter. */
+export const CLEANUP_BATCH = 200;
+
+export type CleanupState =
+	| 'found' // liegt am Ziel und kann entfernt werden
+	| 'deleted'
+	| 'missing' // liegt (noch) nicht am Ziel
+	| 'conflict' // überschneidet sich mit dem Ziel einer anderen Zeile
+	| 'foreign' // Site wurde nicht von fileshift angelegt
+	| 'error'
+	| 'later'; // in diesem Durchgang nicht mehr drangekommen
+
+export interface CleanupItem {
+	path: string;
+	kind: Leftover['kind'];
+	reason: string;
+	site: string;
+	targetPath: string;
+	state: CleanupState;
+	detail: string;
+}
+
+export interface CleanupResult {
+	ok: boolean;
+	error: string | null;
+	items: CleanupItem[];
+	counts: Record<CleanupState, number>;
+}
+
+const encodePath = (path: string) =>
+	path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+
+function explain(err: unknown): string {
+	if (err instanceof GraphError && err.status === 403) {
+		return 'Microsoft 365 hat den Zugriff abgelehnt. Die App braucht Schreibzugriff auf diese Site (Sites.Selected mit Schreibrecht für die Site oder Files.ReadWrite.All).';
+	}
+	return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * Sieht nach, was von der Nacharbeit am Ziel liegt, und entfernt es auf Wunsch.
+ * mode „check“ ändert nichts.
+ */
+export async function cleanupWave(
+	waveId: string,
+	mode: 'check' | 'delete',
+	client: GraphClient = graphClient
+): Promise<CleanupResult | null> {
+	const plan = await waveExport(waveId);
+	if (!plan) return null;
+	const counts: Record<CleanupState, number> = {
+		found: 0,
+		deleted: 0,
+		missing: 0,
+		conflict: 0,
+		foreign: 0,
+		error: 0,
+		later: 0
+	};
+	const result: CleanupResult = { ok: true, error: null, items: [], counts };
+	if (mode === 'delete' && !CLEANUP_PHASES.includes(plan.wave.phase)) {
+		return {
+			...result,
+			ok: false,
+			error:
+				'Entfernt wird erst nach der Erstkopie: Die Welle muss in der Ruhephase oder im Stichtag sein.'
+		};
+	}
+
+	// Nur Sites, deren Adresse an einem von fileshift angelegten Kanal oder Archiv hängt
+	const known = await getDb()
+		.select({ folderUrl: provisionedChannels.folderUrl })
+		.from(provisionedChannels)
+		.where(isNotNull(provisionedChannels.folderUrl));
+	const ownSites = new Set(
+		known.map((k) => splitFolderUrl(k.folderUrl ?? '')?.site.toLowerCase()).filter(Boolean)
+	);
+
+	const siteIds = new Map<string, string | null>();
+	const siteId = async (site: string): Promise<string | null> => {
+		if (siteIds.has(site)) return siteIds.get(site)!;
+		const url = new URL(site);
+		const res = (await client.get(`/sites/${url.hostname}:${url.pathname}?$select=id`)) as {
+			id?: string;
+		} | null;
+		const id = res?.id ?? null;
+		siteIds.set(site, id);
+		return id;
+	};
+
+	let calls = 0;
+	for (const l of plan.leftovers) {
+		const item: CleanupItem = {
+			path: l.path,
+			kind: l.kind,
+			reason: l.reason,
+			site: l.site,
+			targetPath: l.targetPath,
+			state: 'missing',
+			detail: ''
+		};
+		result.items.push(item);
+		const set = (state: CleanupState, detail = '') => {
+			item.state = state;
+			item.detail = detail;
+			counts[state]++;
+		};
+		if (!l.site || !l.targetPath) {
+			set('error', 'Das Ziel ist noch nicht bekannt.');
+			continue;
+		}
+		if (l.conflict) {
+			set(
+				'conflict',
+				'An dieser Stelle liegt auch das Ziel einer anderen Zeile. Bitte von Hand prüfen.'
+			);
+			continue;
+		}
+		if (!ownSites.has(l.site.toLowerCase())) {
+			set('foreign', 'Diese Site hat fileshift nicht angelegt.');
+			continue;
+		}
+		if (calls >= CLEANUP_BATCH) {
+			set('later');
+			continue;
+		}
+		calls++;
+		try {
+			const id = await siteId(l.site);
+			if (!id) {
+				set('error', 'Die Site ließ sich nicht finden.');
+				continue;
+			}
+			let found: { id?: string; name?: string; folder?: { childCount?: number } } | null;
+			try {
+				found = (await client.get(
+					`/sites/${id}/drive/root:/${encodePath(l.targetPath)}?$select=id,name,folder`
+				)) as typeof found;
+			} catch (err) {
+				if (err instanceof GraphError && err.status === 404) {
+					set('missing');
+					continue;
+				}
+				throw err;
+			}
+			// Ein Ordner wird nur als Ordner entfernt, eine Datei nur als Datei
+			if (!found?.id || (l.kind === 'folder') !== !!found.folder) {
+				set('error', 'Am Ziel liegt dort etwas anderes als erwartet. Bitte von Hand prüfen.');
+				continue;
+			}
+			const size =
+				l.kind === 'folder' ? `${found.folder?.childCount ?? 0} Einträge direkt darin` : '';
+			if (mode === 'check') {
+				set('found', size);
+				continue;
+			}
+			await client.delete(`/sites/${id}/drive/items/${encodeURIComponent(found.id)}`);
+			set('deleted', size);
+		} catch (err) {
+			const message = explain(err);
+			set('error', message);
+			// Fehlt die Berechtigung, scheitert auch alles Weitere in dieser Site
+			if (err instanceof GraphError && err.status === 403) {
+				result.ok = false;
+				result.error = message;
+				break;
+			}
+		}
+	}
+	return result;
+}

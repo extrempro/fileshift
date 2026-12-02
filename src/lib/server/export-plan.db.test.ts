@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MIGRATION_HEADER } from '../migration-csv.ts';
 import { closeTestDb, resetTestDb, testDbUrl } from './db/test-db.ts';
+import { GraphError, type GraphClient, type GraphResponse } from './graph.ts';
 
 const SITE = 'https://example.sharepoint.com/sites/Finanzen';
 
@@ -213,5 +214,134 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		expect(await waveExport('00000000-0000-4000-8000-00000000ffff')).toBeNull();
 		const [empty] = await getDb().insert(s.waves).values({ name: 'Leer' }).returning();
 		expect(await waveExport(empty.id)).toMatchObject({ rows: [], ready: false });
+	});
+	it('sieht am Ziel nach und entfernt nur, was sicher ist', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { cleanupWave } = await import('./cleanup.ts');
+		const { createMapping } = await import('./mappings.ts');
+		const db = getDb();
+
+		// Von fileshift angelegt: Team mit zwei Kanälen und deren Adressen
+		const [team] = await db
+			.insert(s.provisionedTeams)
+			.values({ name: 'Finanzen', nameKey: 'finanzen', groupId: 'g1', status: 'ready' })
+			.returning();
+		const channel = (name: string, folderUrl: string) => ({
+			teamId: team.id,
+			name,
+			nameKey: name.toLowerCase(),
+			type: 'standard',
+			channelId: name,
+			folderUrl
+		});
+		await db
+			.insert(s.provisionedChannels)
+			.values([
+				channel('General', `${SITE}/Shared%20Documents/General`),
+				channel('Controlling', `${SITE}-Controlling/Shared%20Documents/Controlling`)
+			]);
+		// Eine weitere Zeile zielt genau dorthin, wo ein mitkopierter Ordner läge
+		const [src] = await db.select().from(s.sources).limit(1);
+		const clash = await createMapping(src.id, 'Finanzen/Sub', null, {
+			areaId: ids.fin,
+			targetKind: 'team',
+			teamName: 'Finanzen',
+			channelName: '',
+			channelType: 'standard',
+			targetFolder: 'Sicherung'
+		});
+		await db
+			.update(s.mappings)
+			.set({ status: 'provisioned', targetSiteUrl: `${SITE}/Shared%20Documents/General` })
+			.where(eq(s.mappings.id, clash.id));
+
+		const items: Record<string, { id: string; folder?: object }> = {
+			'site-fin|General/Altbestand': { id: 'i1', folder: { childCount: 3 } },
+			'site-fin|General/Controlling': { id: 'i2', folder: { childCount: 1 } },
+			// eine Datei, wo ein Ordner erwartet wird
+			'site-fin|General/Einkauf': { id: 'i3' },
+			'site-fin|General/Kasse.accdb': { id: 'i4' },
+			'site-ctl|Controlling/Ablage/Plan.accdb': { id: 'i5' }
+		};
+		const calls: string[] = [];
+		let denied = false;
+		const ok = (): GraphResponse => ({
+			status: 204,
+			location: null,
+			contentLocation: null,
+			body: null
+		});
+		const client: GraphClient = {
+			async get(path) {
+				const p = decodeURIComponent(path);
+				calls.push(`GET ${p}`);
+				if (denied) throw new GraphError(403, 'accessDenied', 'Graph antwortet mit 403');
+				if (p.startsWith('/sites/example.sharepoint.com:/sites/Finanzen-Controlling?'))
+					return { id: 'site-ctl' };
+				if (p.startsWith('/sites/example.sharepoint.com:/sites/Finanzen?'))
+					return { id: 'site-fin' };
+				const m = /^\/sites\/(site-\w+)\/drive\/root:\/(.+)\?/.exec(p);
+				const hit = m ? items[`${m[1]}|${m[2]}`] : undefined;
+				if (!hit) throw new GraphError(404, 'itemNotFound', 'Graph antwortet mit 404');
+				return hit;
+			},
+			async post() {
+				throw new Error('unerwartet');
+			},
+			async delete(path) {
+				calls.push(`DELETE ${path}`);
+				return ok();
+			}
+		};
+		const states = (r: Awaited<ReturnType<typeof cleanupWave>>) =>
+			Object.fromEntries(r!.items.map((i) => [i.targetPath, i.state]));
+
+		const check = await cleanupWave(ids.wave, 'check', client);
+		expect(states(check)).toEqual({
+			'General/Altbestand': 'found',
+			'General/Controlling': 'found',
+			'General/Einkauf': 'error',
+			'General/Sicherung': 'conflict',
+			'General/Sub': 'missing',
+			'General/Kasse.accdb': 'found',
+			'Controlling/Ablage/Plan.accdb': 'found'
+		});
+		expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false);
+		// Für den Konflikt wird Graph gar nicht gefragt
+		expect(calls.some((c) => c.includes('General/Sicherung'))).toBe(false);
+
+		// Vor der Erstkopie wird nichts entfernt
+		const early = await cleanupWave(ids.wave, 'delete', client);
+		expect(early).toMatchObject({ ok: false, items: [] });
+		expect(early!.error).toContain('erst nach der Erstkopie');
+
+		await db.update(s.waves).set({ phase: 'quiet' }).where(eq(s.waves.id, ids.wave));
+		// Eine Site, die fileshift nicht (mehr) kennt, bleibt unberührt
+		await db.delete(s.provisionedChannels).where(eq(s.provisionedChannels.nameKey, 'controlling'));
+		calls.length = 0;
+		const done = await cleanupWave(ids.wave, 'delete', client);
+		expect(done!.ok).toBe(true);
+		expect(states(done)).toMatchObject({
+			'General/Altbestand': 'deleted',
+			'General/Controlling': 'deleted',
+			'General/Einkauf': 'error',
+			'General/Sicherung': 'conflict',
+			'General/Kasse.accdb': 'deleted',
+			'Controlling/Ablage/Plan.accdb': 'foreign'
+		});
+		expect(calls.filter((c) => c.startsWith('DELETE'))).toEqual([
+			'DELETE /sites/site-fin/drive/items/i1',
+			'DELETE /sites/site-fin/drive/items/i2',
+			'DELETE /sites/site-fin/drive/items/i4'
+		]);
+		expect(done!.counts).toMatchObject({ deleted: 3, conflict: 1, foreign: 1, error: 1 });
+
+		// Fehlende Berechtigung: verständliche Meldung, Abbruch
+		denied = true;
+		const refused = await cleanupWave(ids.wave, 'delete', client);
+		expect(refused!.ok).toBe(false);
+		expect(refused!.error).toContain('Schreibzugriff');
+		expect(await cleanupWave('00000000-0000-4000-8000-00000000ffff', 'check', client)).toBeNull();
 	});
 });

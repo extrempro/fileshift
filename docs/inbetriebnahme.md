@@ -180,3 +180,25 @@ Beginne mit einem einzelnen Testteam.
 4. In den Einstellungen von Migration Manager die Übernahme der Berechtigungen der Dateifreigabe ausschalten und festlegen, dass versteckte Dateien und Systemdateien nicht kopiert werden.
 5. **Zuerst nur eine Zeile testen** (Scan-Lauf in Migration Manager): Microsoft beschreibt nicht, ob Unterordner mit Komma im Namen in Anführungszeichen stehen dürfen und ob fehlende Zielordner angelegt werden.
 6. Die Liste **Nacharbeit am Ziel** herunterladen: Sie nennt, was mitkopiert wird und am Ziel wieder entfernt werden muss, bevor die Mitglieder Zugriff bekommen.
+
+## 6. Nacharbeit am Ziel entfernen (ab Version 0.24.0)
+
+Auf der Export-Seite der Welle kann fileshift die Einträge der Liste „Nacharbeit am Ziel“ in
+SharePoint suchen („Am Ziel nachsehen“) und nach deiner Bestätigung entfernen. Entferntes liegt
+danach im Papierkorb der Site.
+
+Dafür braucht die App Schreibzugriff auf die betroffenen Sites. Zwei Wege:
+
+1. **`Sites.Selected` (zuerst erproben):** Die App bekommt die Anwendungsberechtigung
+   `Sites.Selected` und danach je Site das Recht „Schreiben“. Das Recht je Site vergibt ein
+   SharePoint-Administrator, zum Beispiel mit PnP PowerShell
+   (`Grant-PnPAzureADAppSitePermission` mit der App-ID, der Adresse der Site und `-Permissions Write`).
+   Microsoft nennt `Sites.Selected` in der Beschreibung des Löschens nicht; ob es reicht, zeigt nur
+   der Versuch. Teste es an einer Test-Site: „Am Ziel nachsehen“ muss Einträge finden, „Entfernen“
+   darf nicht mit „Zugriff abgelehnt“ enden.
+2. **`Files.ReadWrite.All`:** Funktioniert laut Microsoft sicher, erlaubt der App aber, Dateien in
+   allen Sites zu ändern und zu löschen. Vergib die Berechtigung dann nur für die Zeit der
+   Nacharbeit und entzieh sie danach wieder.
+
+fileshift entfernt nur in Sites, die es selbst angelegt hat, erst ab der Ruhephase der Welle, und
+nie dort, wo auch das Ziel einer anderen Zeile liegt.
