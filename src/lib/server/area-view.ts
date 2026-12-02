@@ -3,7 +3,14 @@
  * Alle Funktionen arbeiten nur innerhalb des angegebenen Bereichs.
  */
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { AREA_RULES, AREA_RULE_ORDER, areaHint, ruleInfo } from '../findings.ts';
+import {
+	AREA_RULES,
+	AREA_RULE_ORDER,
+	SPECIAL_RULES,
+	areaHint,
+	formatBytes,
+	ruleInfo
+} from '../findings.ts';
 import { getDb } from './db/index.ts';
 import { findings, mappings, requests, scans, sources } from './db/schema.ts';
 import { latestScanId, listMappings } from './mappings.ts';
@@ -147,7 +154,7 @@ export const AREA_FINDINGS_SHOWN = 25;
  * Funde des Bereichs: Der Pfad liegt in einem Ordner des Bereichs, der umzieht.
  * Gibt es für einen Unterordner eine eigene Zeile, entscheidet die tiefste.
  */
-const inArea = (areaId: string) => sql`exists (
+export const inArea = (areaId: string) => sql`exists (
 	select 1 from mapping m
 	where m.source_id = "finding"."source_id" and m.area_id = ${areaId} and m.target_kind <> 'nas'
 	and ("finding"."path" = m.source_path
@@ -225,6 +232,11 @@ export async function areaFindingGroups(areaId: string) {
 	};
 }
 
+const sizeHint = (details: unknown) => {
+	const bytes = (details as { bytes?: number } | null)?.bytes;
+	return typeof bytes === 'number' ? formatBytes(bytes) : '';
+};
+
 /** Liste zum Herunterladen: alle offenen Funde des Bereichs, auf Wunsch nur eine Art. */
 export async function areaFindingsCsv(areaId: string, rule: string | null) {
 	const scanId = await latestScanId();
@@ -265,13 +277,13 @@ export async function areaFindingsCsv(areaId: string, rule: string | null) {
 		const i = r.path.lastIndexOf('/');
 		lines.push(
 			[
-				AREA_RULES[r.rule]?.title ?? r.rule,
+				AREA_RULES[r.rule]?.title ?? SPECIAL_RULES[r.rule]?.title ?? r.rule,
 				r.severity === 'blocker' ? 'ja' : 'nein',
 				r.sourceName,
 				i < 0 ? '' : r.path.slice(0, i),
 				r.path.slice(i + 1),
-				areaHint(r.rule, r.path, r.details),
-				AREA_RULES[r.rule]?.how ?? ''
+				areaHint(r.rule, r.path, r.details) || sizeHint(r.details),
+				AREA_RULES[r.rule]?.how ?? SPECIAL_RULES[r.rule]?.why ?? ''
 			]
 				.map(csvCell)
 				.join(';')

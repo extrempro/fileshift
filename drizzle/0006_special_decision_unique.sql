@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "special_decision_idx" ON "special_decision" USING btree ("area_id","group_key");

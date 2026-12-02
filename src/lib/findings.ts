@@ -254,3 +254,96 @@ export function areaHint(rule: string, path: string, details: unknown): string {
 	if (rule === 'leading_trailing_space') return `Vorschlag: „${name.trim()}“`;
 	return '';
 }
+
+/**
+ * Schritt „Alte Daten und Sonderfälle“: Dateien, über die der Bereich entscheidet
+ * (docs/spec.md, Abschnitt 12).
+ */
+export type SpecialDecision = 'move' | 'move_rework' | 'other_target' | 'keep_nas' | 'delete';
+
+export const SPECIAL_DECISIONS: Record<SpecialDecision, { label: string; meaning: string }> = {
+	move: { label: 'Zieht mit um', meaning: 'Die Dateien kommen mit an den neuen Ort.' },
+	move_rework: {
+		label: 'Zieht mit um, danach ist etwas zu tun',
+		meaning: 'Die Dateien kommen mit. Nach dem Umzug erinnert dich fileshift an die Nacharbeit.'
+	},
+	other_target: {
+		label: 'Kommt woanders hin',
+		meaning: 'Die IT sucht mit dir einen passenden Ort. Schreib kurz dazu, was du brauchst.'
+	},
+	keep_nas: {
+		label: 'Bleibt auf dem Laufwerk',
+		meaning:
+			'Die Dateien kommen in einen eigenen Ordner eures Bereichs auf dem bisherigen Speicher.'
+	},
+	delete: {
+		label: 'Wird nicht mehr gebraucht',
+		meaning:
+			'Ihr löscht die Dateien selbst auf dem Laufwerk, bevor der Umzug startet. fileshift löscht nichts.'
+	}
+};
+
+export interface SpecialRuleText {
+	title: string;
+	why: string;
+	/** Was fileshift vorschlägt */
+	suggested: SpecialDecision;
+	options: SpecialDecision[];
+}
+
+const ALL: SpecialDecision[] = ['move', 'move_rework', 'other_target', 'keep_nas', 'delete'];
+
+export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
+	too_large: {
+		title: 'Dateien über 250 GB',
+		why: 'So große Dateien nimmt Teams nicht an. Sie können nicht mit umziehen.',
+		suggested: 'keep_nas',
+		options: ['keep_nas', 'other_target', 'delete']
+	},
+	very_large: {
+		title: 'Sehr große Dateien',
+		why: 'Diese Dateien können umziehen, brauchen aber viel Platz und lassen sich schlecht auf den PC holen. Oft sind es Videos, Sicherungen oder Abbilder.',
+		suggested: 'move',
+		options: ALL
+	},
+	type_access: {
+		title: 'Access-Datenbanken',
+		why: 'Aus Teams heraus können nicht mehrere Personen gleichzeitig mit einer Access-Datenbank arbeiten.',
+		suggested: 'keep_nas',
+		options: ALL
+	},
+	type_pst: {
+		title: 'Outlook-Datendateien (PST)',
+		why: 'Das sind alte E-Mail-Archive. In Teams lassen sie sich nicht öffnen; sie gehören ins Postfach.',
+		suggested: 'other_target',
+		options: ALL
+	},
+	type_onenote: {
+		title: 'OneNote-Notizbücher',
+		why: 'Notizbücher funktionieren nach einem einfachen Kopieren oft nicht mehr richtig.',
+		suggested: 'move_rework',
+		options: ALL
+	},
+	type_cad: {
+		title: 'CAD-Dateien',
+		why: 'Zeichnungen verweisen oft auf andere Dateien. Solche Verweise stimmen nach dem Umzug nicht mehr.',
+		suggested: 'move_rework',
+		options: ALL
+	},
+	type_executable: {
+		title: 'Programme und Skripte',
+		why: 'Programme lassen sich aus Teams heraus nicht wie gewohnt starten.',
+		suggested: 'keep_nas',
+		options: ALL
+	}
+};
+
+export const SPECIAL_RULE_ORDER = Object.keys(SPECIAL_RULES);
+
+/** Altbestand: ein ganzer Ordner, der seit Jahren kaum verändert wurde. */
+export const OLD_GROUP: SpecialRuleText = {
+	title: 'Alter Bestand',
+	why: 'In diesem Ordner wurde seit über drei Jahren fast nichts mehr geändert. Vielleicht muss nicht alles mit nach Teams.',
+	suggested: 'move',
+	options: ['move', 'other_target', 'keep_nas', 'delete']
+};

@@ -346,18 +346,22 @@ export const accessDecisions = pgTable(
 );
 
 /** Entscheidungen zu Sonderfällen je Dateigruppe (Abschnitt 12). */
-export const specialDecisions = pgTable('special_decision', {
-	id: id(),
-	areaId: uuid('area_id')
-		.notNull()
-		.references(() => areas.id, { onDelete: 'cascade' }),
-	groupKey: text('group_key').notNull(),
-	/** pending | move | move_rework | other_target | keep_nas | delete */
-	decision: text('decision').notNull().default('pending'),
-	note: text('note'),
-	decidedBy: uuid('decided_by').references(() => accounts.id, { onDelete: 'set null' }),
-	decidedAt: timestamp('decided_at', { withTimezone: true })
-});
+export const specialDecisions = pgTable(
+	'special_decision',
+	{
+		id: id(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		groupKey: text('group_key').notNull(),
+		/** pending | move | move_rework | other_target | keep_nas | delete */
+		decision: text('decision').notNull().default('pending'),
+		note: text('note'),
+		decidedBy: uuid('decided_by').references(() => accounts.id, { onDelete: 'set null' }),
+		decidedAt: timestamp('decided_at', { withTimezone: true })
+	},
+	(t) => [uniqueIndex('special_decision_idx').on(t.areaId, t.groupKey)]
+);
 
 /** Rechte auf der Sonderdaten-Freigabe je Bereich und Person. */
 export const shareRights = pgTable(

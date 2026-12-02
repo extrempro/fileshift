@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.13.0 · 02.12.2026 · Bereichsansicht: Alte Daten und Sonderfälle
+
+- Neu: Schritt 4 zeigt Dateien, die nicht gut nach Teams passen (sehr große Dateien, Access, PST, OneNote, CAD, Programme), und Ordner, die seit über drei Jahren fast unverändert sind.
+- Je Gruppe entscheidet der Bereich: zieht mit um, zieht mit um mit Nacharbeit, kommt woanders hin, bleibt auf dem Laufwerk, wird nicht mehr gebraucht. fileshift schlägt etwas vor.
+- Bleibt etwas auf dem Laufwerk, legt der Bereich fest, wer dort lesen oder ändern darf.
+- Hier werden nur die Entscheidungen festgehalten; verschoben oder gelöscht wird nichts.
+
 ## 0.12.0 · 02.12.2026 · Bereichsansicht: Zugriff bestätigen
 
 - Neu: Schritt 3 zeigt je Team, Kanal und Archiv, wer bisher auf die Ordner zugreifen konnte und woher das Recht kam.

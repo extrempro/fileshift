@@ -23,7 +23,11 @@
 			route: '/bereich/[id]/zugriff',
 			href: resolve('/bereich/[id]/zugriff', { id: data.area.id })
 		},
-		{ label: 'Alte Daten und Sonderfälle', route: null, href: null },
+		{
+			label: 'Alte Daten und Sonderfälle',
+			route: '/bereich/[id]/sonderfaelle',
+			href: resolve('/bereich/[id]/sonderfaelle', { id: data.area.id })
+		},
 		{ label: 'Freigeben', route: null, href: null }
 	]);
 </script>

@@ -286,6 +286,15 @@ Einzelheiten zu Schritt 3:
 - Der Schritt ist fertig, wenn niemand mehr offen ist und jedes Team und jeder Kanal mindestens einen Besitzer hat. Ein Archiv hat keine Besitzer aus dem Bereich.
 - Ordnen zwei Bereiche Ordner demselben Team zu, entscheidet jeder Bereich für sich; bei der Teams-Anlage werden die Entscheidungen zusammengeführt (Etappe 5).
 
+Einzelheiten zu Schritt 4:
+
+- Gruppen: je Art der Funde im Bereich (über 250 GB, sehr groß, Access, PST, OneNote, CAD, Programme) und je zugeordnetem Ordner, in dem über 90 % der Dateien seit 3 Jahren unverändert sind („Alter Bestand“).
+- Je Gruppe schlägt fileshift eine Entscheidung vor; die Vorschläge sind fest hinterlegt. Dateien über 250 GB können nicht umziehen, Altbestand kennt keine Nacharbeit. „Kommt woanders hin“ braucht einen Hinweis für die IT.
+- „Wird nicht mehr gebraucht“ heißt: Der Bereich löscht selbst auf dem Laufwerk. fileshift löscht nichts.
+- Bleibt mindestens eine Gruppe auf der NAS, legt der Bereich die Rechte auf dem Bereichsordner der Sonderdaten-Freigabe fest. Zur Wahl stehen die Personen, die in Schritt 3 Zugriff bekommen; Verantwortliche und Vertretung haben immer „Ändern“. Reine Cloud-Konten können keine Rechte erhalten.
+- Der Schritt ist fertig, wenn jede Gruppe entschieden ist und, falls etwas auf der NAS bleibt, für jede mögliche Person ein Recht gewählt ist.
+- Hier werden nur Entscheidungen gespeichert. Angewendet werden sie beim Export (Etappe 5) und beim Verschieben auf die Sonderdaten-Freigabe (Etappe 6).
+
 Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der Umsetzung angepasst).
 
 ---
@@ -375,7 +384,7 @@ Für Funde der Arten „sehr groß“, „über 250 GB“, Dateitypen mit Warnun
 - bleibt auf der NAS
 - löschen
 
-Die IT kann Standard-Entscheidungen vorgeben. Jede Entscheidung wird mit Person und Zeitpunkt gespeichert.
+fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-Entscheidungen vorgibt, ist noch nicht umgesetzt. Jede Entscheidung wird mit Person und Zeitpunkt gespeichert.
 
 ### Sonderdaten-Freigabe
 
