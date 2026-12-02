@@ -232,10 +232,10 @@ export const principals = pgTable(
 	{
 		sid: text('sid').primaryKey(),
 		name: text('name'),
-		/** user | group | unknown */
+		/** user | group | wellknown | local | unknown */
 		kind: text('kind').notNull().default('unknown'),
 		accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
-		/** SIDs der direkten Mitglieder (nur bei Gruppen) */
+		/** Konto-IDs aller Mitglieder, auch verschachtelt (nur bei Gruppen) */
 		members: text('members').array(),
 		resolvedAt: timestamp('resolved_at', { withTimezone: true })
 	},

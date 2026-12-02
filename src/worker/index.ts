@@ -7,6 +7,7 @@ import { sql } from 'drizzle-orm';
 import { closeDb, getDb } from '../lib/server/db/index.ts';
 import { runMigrations } from '../lib/server/db/migrate.ts';
 import { purgeExpiredSessions } from '../lib/server/auth/session.ts';
+import { readPermissions } from '../lib/server/scan/permissions.ts';
 import { runScan } from '../lib/server/scan/scan.ts';
 import { enqueueDueScan } from '../lib/server/scan/queue.ts';
 import { claimNext, fail, finish, requeueStale, touch, type JobHandler } from './jobs.ts';
@@ -16,7 +17,7 @@ const handlers: Record<string, JobHandler> = {
 	noop: async () => {},
 	/** Vollständiger Scan aller aktiven Quellen */
 	scan: async (_payload, ctx) => {
-		await runScan({ touch: ctx.touch });
+		await runScan({ touch: ctx.touch, afterWalk: readPermissions });
 	}
 };
 

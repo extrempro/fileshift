@@ -69,6 +69,11 @@ export interface ScanOptions {
 	/** Wird regelmäßig aufgerufen, damit der Auftrag nicht als hängend gilt. */
 	touch?: () => Promise<void>;
 	now?: Date;
+	/**
+	 * Wird nach dem Durchlauf aufgerufen (Berechtigungen lesen, Kennungen auflösen).
+	 * Das Ergebnis landet in den Kennzahlen; ein Fehler bricht den Scan nicht ab.
+	 */
+	afterWalk?: (scanId: string, touch: () => Promise<void>) => Promise<Record<string, unknown>>;
 }
 
 interface Ctx {
@@ -286,9 +291,19 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 			changes: prev ? await compare(scan.id, prev.id) : null
 		};
 		if (prev) await carryOverExceptions(scan.id, prev.id);
+		let extra: Record<string, unknown> = {};
+		if (opts.afterWalk) {
+			try {
+				extra = await opts.afterWalk(scan.id, touch);
+			} catch (err) {
+				extra = {
+					permissionsError: (err instanceof Error ? err.message : String(err)).slice(0, 500)
+				};
+			}
+		}
 		await db
 			.update(scans)
-			.set({ status: 'done', finishedAt: new Date(), stats })
+			.set({ status: 'done', finishedAt: new Date(), stats: { ...stats, ...extra } })
 			.where(eq(scans.id, scan.id));
 
 		// Vollständig gehalten wird nur der aktuelle Stand; ältere Scans behalten ihre Kennzahlen.

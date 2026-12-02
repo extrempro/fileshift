@@ -24,6 +24,12 @@ Alle Werte in dieser Anleitung sind Beispiele (`example.com`, Platzhalter-GUIDs)
    fileshift entscheidet selbst, wer etwas zu tun hat.
 6. **Token-Konfiguration:** nichts nötig; die Rollen stehen automatisch im ID-Token.
 
+7. **API-Berechtigungen** (Microsoft Graph, Typ „Anwendung“), danach „Administratorzustimmung erteilen“:
+   | Berechtigung           | Wofür                                                  |
+   | ---------------------- | ------------------------------------------------------ |
+   | `User.Read.All`        | Personen zu den Kennungen aus den Ordnerrechten finden |
+   | `GroupMember.Read.All` | Gruppen und ihre Mitglieder finden                     |
+
 Weitere Graph-Berechtigungen (Abschnitt 13 der Spezifikation) kommen mit den späteren Etappen dazu.
 
 ## 2. Docker-Host
@@ -51,6 +57,10 @@ docker compose up -d
    Migrations-Agent sieht) und Pfad im Container (z. B. `/mnt/quellen/quelle-1`).
    Erlaubt sind nur Pfade unter `/mnt/quellen/`.
 4. Im **Prüfbericht** „Scan starten“. Danach läuft der Scan täglich um 2 Uhr (Zeitzone `TZ`).
+
+Der Scan liest auch die Berechtigungen der Ordner (`smbcacls`, mit `NAS_READ_USER`) und ordnet Gruppen und
+Personen über Microsoft Graph zu. Fehlt eines von beiden, läuft der Scan trotzdem; die Ansicht
+**Berechtigungen** zeigt dann einen Hinweis mit dem Grund.
 
 Dienstkonten und Rechte: Spezifikation, Abschnitt 4. Meldet der Prüfbericht „Nicht lesbar“, fehlen dem
 Lese-Dienstkonto an dieser Stelle Rechte.

@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.3.0 · 02.12.2026 · Berechtigungen
+
+- Neu: Der Scan liest die Rechte der Ordner aus – für die oberste Ebene und für alle Unterordner mit eigenen Rechten (bis zur dritten Ebene).
+- Neu: Gruppen und Personen aus den Rechten werden über Microsoft Entra zugeordnet, Gruppen samt ihren Mitgliedern.
+- Neue Ansicht „Berechtigungen“: je Ordner, wer welches Recht hat, ob es geerbt ist und wie viele Personen dahinterstehen.
+- Kennungen, die sich nicht zuordnen lassen (gelöschte Konten, nicht synchronisierte Gruppen, lokale Konten der NAS), stehen in einer eigenen Liste.
+
 ## 0.2.0 · 02.12.2026 · Scanner und Prüfbericht
 
 - Neu: Quellen. Die IT-Verwaltung trägt ein, welche Freigaben gescannt werden.

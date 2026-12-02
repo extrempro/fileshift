@@ -114,10 +114,13 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 
 ## 5. Identitäten und Zuordnung
 
-- Der Scanner liest Berechtigungen als SIDs (`smbcacls`) und löst sie per LDAP gegen das AD in Konten und Gruppen auf. Gruppen werden rekursiv in ihre Mitglieder aufgelöst.
-- fileshift lädt per Graph für alle Benutzer `onPremisesSecurityIdentifier`, `onPremisesSamAccountName`, `userPrincipalName`, `displayName`, `department`, `accountEnabled`.
-- Zuordnung NAS-Konto → Entra-Person über die SID. Fallback über `onPremisesSamAccountName`.
-- Nicht zuordenbar: gelöschte Konten (SID nicht auflösbar), deaktivierte Konten, Dienstkonten, lokale NAS-Konten. Sie erscheinen in einer eigenen Liste und werden standardmäßig **nicht** übernommen.
+- Der Scanner liest die Berechtigungen als SIDs mit `smbcacls` direkt von der Freigabe (Lese-Dienstkonto).
+- Aufgelöst werden die SIDs über **Microsoft Graph**, nicht über LDAP: Für aus dem AD synchronisierte Benutzer und Gruppen kennt Entra die SID (`onPremisesSecurityIdentifier`). fileshift braucht dafür keinen Zugang zum Domain Controller und kein weiteres Dienstkonto.
+- Je SID: zuerst Benutzer suchen, dann Gruppe. Bei Gruppen werden alle Mitglieder geladen, auch über verschachtelte Gruppen (`transitiveMembers`).
+- Gespeichert werden je Person `displayName`, `userPrincipalName`, `onPremisesSecurityIdentifier`, `onPremisesSamAccountName`, `department`, `accountEnabled`.
+- Bekannte System-Kennungen (z. B. „Jeder“, „Administratoren“) werden ohne Abfrage benannt.
+- Nicht zuordenbar: gelöschte Konten, Gruppen, die nicht nach Entra synchronisiert werden, und lokale Konten der NAS. Sie erscheinen in einer eigenen Liste und werden bei Vorschlägen **nicht** berücksichtigt.
+- Aufgelöste Kennungen werden nach etwa einem Tag erneut abgefragt, damit Änderungen an Gruppen ankommen.
 - Reine Cloud-Konten ohne AD-Gegenstück können Mitglied in Teams werden, aber **keine** Rechte auf der Sonderdaten-Freigabe erhalten. Die Oberfläche zeigt das bei der Auswahl an.
 
 ---
@@ -129,6 +132,7 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 - Läuft zeitgesteuert (Standard: täglich 02:00) und auf Knopfdruck.
 - Geht rekursiv über alle konfigurierten Quellen.
 - Speichert pro Ordner: Pfad, Inode, Anzahl Dateien und Unterordner (direkt und gesamt), Größe, jüngste Änderung im Teilbaum, Anteil inaktiver Dateien (über 2 bzw. 5 Jahre unverändert), Berechtigungen (nur wo die Vererbung unterbrochen ist oder auf oberster Ebene).
+- Berechtigungen werden bis zu einer einstellbaren Ordnertiefe gelesen (Standard: 3 Ebenen). Gespeichert werden sie für die oberste Ebene und für Ordner mit eigenen, nicht geerbten Rechten. Schlägt das Lesen fehl, läuft der Scan trotzdem durch; der Hinweis steht in der Ansicht „Berechtigungen“.
 - Speichert pro Datei nur, was für Prüfregeln, Abgleich und Änderungserkennung nötig ist: Pfad, Inode, Größe, Änderungsdatum, Funde.
 - Ordner, die das Dienstkonto nicht lesen kann, werden als Blocker „nicht lesbar“ gemeldet.
 
@@ -224,18 +228,19 @@ Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „
 1. **Übersicht** – Kennzahlen, Wellen mit Stand, Tabelle aller Bereiche (Fortschritt in 5 Schritten, offene Blocker mit Trend, Rückfragen, letzte Anmeldung, „Erinnern“), Eingang für Rückfragen und Änderungswünsche mit Sprung an die passende Stelle.
 2. **Prüfbericht** – Kennzahlen, Filter nach Kategorie, Abteilung, Stufe und Pfad; Tabelle der Funde; Detail mit Problem, Pfadlängen-Rechnung und Vorschlag; Aktionen: Vorschlag ins Mapping, Bereich zuweisen, Ausnahme.
 3. **Mapping** – Zeilen mit Quelle, Ziel (Team, Kanal, Kanaltyp, Zielordner), max. Pfadlänge, Welle, Status; Bearbeiten mit Live-Pfadlänge und Vorschau der CSV-Zeile; Teams anlegen; CSV-Export pro Welle (gesperrt, solange Blocker offen sind).
-4. **Zuständigkeiten** – Ansicht nach Bereich (Verantwortliche, Vertretung, Status, Vorschläge aus dem Scan, Ordner im Bereich, Einladung, Person ersetzen) und nach Person (alle Bereiche und Rollen, Warnung bei Häufung).
-5. **Sonderfälle** – Konfiguration der Sonderdaten-Freigabe, Dateigruppen mit Entscheidungen, Rechte pro Bereich, Ablauf am Stichtag, Fehler aus den Migrationsläufen.
-6. **Wellen** – Termine, Fristen, Phasen, Ruhephasen-Verstöße, Bereinigungsliste.
-7. **Abgleich** – Vergleich letzter Scan ↔ Migrationsberichte pro Mapping-Zeile.
-8. **Einstellungen** – Quellen, Prüfregeln, Zeitplan, Vorlagen für E-Mails, Ziel-Präfixe, Sonderdaten-Freigabe.
+4. **Berechtigungen** – je Ordner die Einträge mit Name, Art, Recht, Herkunft (geerbt oder direkt) und Zahl der Personen; Liste der nicht zugeordneten Kennungen.
+5. **Zuständigkeiten** – Ansicht nach Bereich (Verantwortliche, Vertretung, Status, Vorschläge aus dem Scan, Ordner im Bereich, Einladung, Person ersetzen) und nach Person (alle Bereiche und Rollen, Warnung bei Häufung).
+6. **Sonderfälle** – Konfiguration der Sonderdaten-Freigabe, Dateigruppen mit Entscheidungen, Rechte pro Bereich, Ablauf am Stichtag, Fehler aus den Migrationsläufen.
+7. **Wellen** – Termine, Fristen, Phasen, Ruhephasen-Verstöße, Bereinigungsliste.
+8. **Abgleich** – Vergleich letzter Scan ↔ Migrationsberichte pro Mapping-Zeile.
+9. **Einstellungen** – Quellen, Prüfregeln, Zeitplan, Vorlagen für E-Mails, Ziel-Präfixe, Sonderdaten-Freigabe.
 
 ### Bereichsansicht (Verantwortliche und Vertretung)
 
 Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben: Bereichsauswahl (bei mehreren Bereichen), Umzugstermin, Frist, Fortschritt.
 
 1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
-2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So beheben Sie es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
+2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So behebst du es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
 3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, Hinweisen aus Entra (andere Abteilung, Konto deaktiviert), Rolle (Besitzer, Mitglied, nur lesen) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
 4. **Alte Daten und Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, anderes Ziel, bleibt auf der NAS, löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
 5. **Freigeben** – nur möglich, wenn keine Blocker offen sind und alle Entscheidungen getroffen sind.

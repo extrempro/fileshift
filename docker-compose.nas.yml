@@ -7,6 +7,11 @@
 # und in fileshift unter Einstellungen → Quellen eintragen.
 services:
   worker:
+    environment:
+      # Für das Auslesen der Berechtigungen (smbcacls) mit dem Lese-Dienstkonto
+      NAS_READ_USER: ${NAS_READ_USER}
+      NAS_READ_PASSWORD: ${NAS_READ_PASSWORD}
+      NAS_DOMAIN: ${NAS_DOMAIN}
     volumes:
       - quelle-1:/mnt/quellen/quelle-1:ro
       - sonderdaten:/mnt/sonderdaten
