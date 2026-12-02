@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.7.0 · 02.12.2026 · Mapping und Zuständigkeiten
+
+- Neu: Unter „Mapping“ ordnest du Ordner der NAS einem Team, einem Kanal (Standard, privat, geteilt), einer Archiv-Site oder „Bleibt auf der NAS“ zu. Ordner der obersten Ebene ohne Zuordnung stehen in einer eigenen Liste; Unterordner können ein eigenes Ziel bekommen.
+- Beim Bearbeiten siehst du sofort, wie lang der längste Pfad am Ziel wird und ob er unter 400 Zeichen bleibt.
+- Neu: Unter „Zuständigkeiten“ legst du Bereiche an und weist Verantwortliche und Vertretungen zu, mit Sicht nach Bereich und nach Person. Gemeinsame Bereiche haben mehrere Verantwortliche.
+- Der Scan rechnet die Pfadlänge für zugeordnete Ordner jetzt mit dem echten Ziel statt mit einer Annahme.
+- Nach dem Update einmal neu scannen: Erst dann kennt fileshift den längsten Pfad je Ordner.
+
 ## 0.6.0 · 02.12.2026 · Fortschritt des Scans
 
 - Neu: Übersicht und Prüfbericht zeigen, in welchem Schritt ein laufender Scan ist und wie weit: Dateien erfassen, Arbeitsmappen prüfen, mit dem vorherigen Scan vergleichen, Berechtigungen lesen, Gruppen und Personen zuordnen.

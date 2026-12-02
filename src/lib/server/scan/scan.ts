@@ -18,8 +18,10 @@ import {
 	isExcludedDir,
 	mergeRules,
 	type Hit,
+	type MappedPrefix,
 	type RuleConfig
 } from './rules.ts';
+import { mappedPrefixes } from '../mappings.ts';
 
 const BATCH = 1000;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
@@ -54,6 +56,8 @@ interface Totals {
 	lastModified: number;
 	old2y: number;
 	old5y: number;
+	/** Länge des längsten Pfads unterhalb (relativ zur Quelle) */
+	maxPathLen: number;
 }
 
 export interface ScanStats {
@@ -104,6 +108,8 @@ interface Ctx {
 	counts: Record<string, number>;
 	/** Bisher erfasste Dateien und Ordner über alle Quellen */
 	seen: { files: number; folders: number };
+	/** Mappings dieser Quelle: Quellordner → Länge des Ziel-Präfix */
+	mappings: Map<string, number>;
 	touch: () => Promise<void>;
 	progress: ProgressFn;
 }
@@ -124,8 +130,26 @@ async function addHits(ctx: Ctx, path: string, hits: Hit[]) {
 
 const join = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
-async function walk(ctx: Ctx, absPath: string, relPath: string, depth: number): Promise<Totals> {
-	const totals: Totals = { files: 0, folders: 0, bytes: 0n, lastModified: 0, old2y: 0, old5y: 0 };
+async function walk(
+	ctx: Ctx,
+	absPath: string,
+	relPath: string,
+	depth: number,
+	inherited: MappedPrefix | null = null
+): Promise<Totals> {
+	const totals: Totals = {
+		files: 0,
+		folders: 0,
+		bytes: 0n,
+		lastModified: 0,
+		old2y: 0,
+		old5y: 0,
+		maxPathLen: relPath.length
+	};
+	// Das tiefste Mapping gilt: ein eigenes für diesen Ordner, sonst das geerbte
+	const own = ctx.mappings.get(relPath);
+	const mapped: MappedPrefix | null =
+		own !== undefined ? { path: relPath, prefixLength: own } : inherited;
 	let filesDirect = 0;
 	let entriesCount = 0;
 	let readable = true;
@@ -176,7 +200,12 @@ async function walk(ctx: Ctx, absPath: string, relPath: string, depth: number): 
 				bytes: stat.size,
 				modifiedAt: new Date(mtime)
 			});
-			await addHits(ctx, rel, checkFile(entry.name, rel, Number(stat.size), depth + 1, ctx.cfg));
+			if (rel.length > totals.maxPathLen) totals.maxPathLen = rel.length;
+			await addHits(
+				ctx,
+				rel,
+				checkFile(entry.name, rel, Number(stat.size), depth + 1, ctx.cfg, mapped)
+			);
 		}
 	} catch {
 		readable = false;
@@ -191,7 +220,8 @@ async function walk(ctx: Ctx, absPath: string, relPath: string, depth: number): 
 	for (const entry of subdirs) {
 		const rel = join(relPath, entry.name);
 		await addHits(ctx, rel, checkName(entry.name, { isDir: true, depth: depth + 1 }));
-		const sub = await walk(ctx, `${absPath}/${entry.name}`, rel, depth + 1);
+		const sub = await walk(ctx, `${absPath}/${entry.name}`, rel, depth + 1, mapped);
+		if (sub.maxPathLen > totals.maxPathLen) totals.maxPathLen = sub.maxPathLen;
 		totals.files += sub.files;
 		totals.folders += sub.folders + 1;
 		totals.bytes += sub.bytes;
@@ -202,7 +232,7 @@ async function walk(ctx: Ctx, absPath: string, relPath: string, depth: number): 
 
 	// Leere Ordner haben keine Datei, an der die Pfadlänge auffallen würde
 	if (readable && entriesCount === 0 && relPath) {
-		await addHits(ctx, relPath, checkPathLength(relPath, ctx.cfg));
+		await addHits(ctx, relPath, checkPathLength(relPath, ctx.cfg, mapped));
 	}
 
 	await ctx.folderBatch.add({
@@ -218,6 +248,7 @@ async function walk(ctx: Ctx, absPath: string, relPath: string, depth: number): 
 		lastModifiedAt: totals.lastModified ? new Date(totals.lastModified) : null,
 		inactiveShare2y: totals.files ? Math.round((totals.old2y / totals.files) * 100) : null,
 		inactiveShare5y: totals.files ? Math.round((totals.old5y / totals.files) * 100) : null,
+		maxPathLen: totals.maxPathLen,
 		readable
 	});
 	ctx.seen.folders++;
@@ -298,6 +329,7 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 	try {
 		const counts: Record<string, number> = {};
 		const seen = { files: 0, folders: 0 };
+		const prefixes = await mappedPrefixes();
 		const sum = { files: 0, folders: 0, bytes: 0n };
 		for (const source of active) {
 			const ctx: Ctx = {
@@ -310,6 +342,7 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 				findingBatch: new Batcher<FindingRow>((rows) => db.insert(findings).values(rows)),
 				counts,
 				seen,
+				mappings: prefixes.get(source.id) ?? new Map(),
 				touch,
 				progress
 			};

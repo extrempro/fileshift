@@ -168,6 +168,8 @@ export const folders = pgTable(
 		lastModifiedAt: timestamp('last_modified_at', { withTimezone: true }),
 		inactiveShare2y: integer('inactive_share_2y'),
 		inactiveShare5y: integer('inactive_share_5y'),
+		/** Länge des längsten Pfads unterhalb des Ordners (relativ zur Quelle), für die Pfadlänge im Mapping */
+		maxPathLen: integer('max_path_len'),
 		/** Berechtigungen, nur wo die Vererbung unterbrochen ist oder auf oberster Ebene */
 		acl: jsonb('acl'),
 		readable: boolean('readable').notNull().default(true)

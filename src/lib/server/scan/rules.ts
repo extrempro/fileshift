@@ -135,25 +135,35 @@ export function checkSize(bytes: number, cfg: RuleConfig = DEFAULT_RULES): Hit[]
 	return [];
 }
 
+/** Zugeordneter Ordner (Mapping) mit der Länge seines Ziel-Präfix. */
+export interface MappedPrefix {
+	/** Quellordner des Mappings, relativ zur Quelle */
+	path: string;
+	prefixLength: number;
+}
+
 /**
  * Pfadlänge am Ziel und im lokalen Sync. relPath ist der Pfad relativ zur Quelle.
  * Solange es kein Mapping gibt, wird mit angenommenen Präfixlängen gerechnet
  * (details.provisional).
  */
-export function checkPathLength(relPath: string, cfg: RuleConfig = DEFAULT_RULES): Hit[] {
-	const relLength = relPath.length;
-	const target = cfg.targetPrefixLength + relLength;
+export function checkPathLength(
+	relPath: string,
+	cfg: RuleConfig = DEFAULT_RULES,
+	mapped: MappedPrefix | null = null
+): Hit[] {
+	// Mit Mapping: echtes Ziel-Präfix plus Pfad ab dem zugeordneten Ordner
+	const relLength = mapped
+		? Math.max(0, relPath.length - mapped.path.length - (mapped.path ? 1 : 0))
+		: relPath.length;
+	const prefixLength = mapped ? mapped.prefixLength : cfg.targetPrefixLength;
+	const target = prefixLength + relLength;
 	if (target > cfg.maxTargetPath) {
 		return [
 			{
 				rule: 'path_length',
 				severity: 'blocker',
-				details: {
-					relLength,
-					prefixLength: cfg.targetPrefixLength,
-					total: target,
-					provisional: true
-				}
+				details: { relLength, prefixLength, total: target, provisional: !mapped }
 			}
 		];
 	}
@@ -176,12 +186,13 @@ export function checkFile(
 	relPath: string,
 	bytes: number,
 	depth: number,
-	cfg: RuleConfig = DEFAULT_RULES
+	cfg: RuleConfig = DEFAULT_RULES,
+	mapped: MappedPrefix | null = null
 ): Hit[] {
 	return [
 		...checkName(name, { isDir: false, depth }),
 		...checkType(name),
 		...checkSize(bytes, cfg),
-		...checkPathLength(relPath, cfg)
+		...checkPathLength(relPath, cfg, mapped)
 	];
 }

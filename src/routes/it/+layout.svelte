@@ -9,9 +9,16 @@
 		{ href: resolve('/it'), label: 'Übersicht' },
 		{ href: resolve('/it/pruefbericht'), label: 'Prüfbericht' },
 		{ href: resolve('/it/berechtigungen'), label: 'Berechtigungen' },
+		{ href: resolve('/it/mapping'), label: 'Mapping' },
+		{ href: resolve('/it/zustaendigkeiten'), label: 'Zuständigkeiten' },
 		{ href: resolve('/it/quellen'), label: 'Quellen' },
 		{ href: resolve('/it/einstellungen'), label: 'Einstellungen' }
 	];
+
+	// Unterseiten (z. B. ein einzelnes Mapping) gehören zum selben Menüpunkt.
+	const isCurrent = (href: string) =>
+		page.url.pathname === href ||
+		(href !== resolve('/it') && page.url.pathname.startsWith(href + '/'));
 </script>
 
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -20,7 +27,7 @@
 		<div class="brand">fileshift</div>
 		{#each nav as item (item.href)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
-			<a href={item.href} aria-current={page.url.pathname === item.href ? 'page' : undefined}>
+			<a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
 				{item.label}
 			</a>
 		{/each}

@@ -1,0 +1,243 @@
+/** Mapping-Zeilen verwalten (docs/spec.md, Abschnitt 9). */
+import { and, desc, eq, sql } from 'drizzle-orm';
+import {
+	longestTargetPath,
+	targetPrefix,
+	validateTarget,
+	type ChannelType,
+	type MappingTarget,
+	type TargetKind
+} from '../mapping.ts';
+import { getDb } from './db/index.ts';
+import { areas, folders, mappings, scans, sources } from './db/schema.ts';
+import { isUuid } from './report.ts';
+
+type MappingRow = typeof mappings.$inferSelect;
+
+export function toTarget(
+	m: Pick<MappingRow, 'targetKind' | 'teamName' | 'channelName' | 'channelType' | 'targetFolder'>
+): MappingTarget {
+	return {
+		targetKind: m.targetKind as TargetKind,
+		teamName: m.teamName ?? '',
+		channelName: m.channelName ?? '',
+		channelType: (m.channelType ?? 'standard') as ChannelType,
+		targetFolder: m.targetFolder ?? ''
+	};
+}
+
+/** Für den Scan: je Quelle die zugeordneten Ordner mit der Länge ihres Ziel-Präfix. */
+export async function mappedPrefixes(): Promise<Map<string, Map<string, number>>> {
+	const rows = await getDb().select().from(mappings);
+	const out = new Map<string, Map<string, number>>();
+	for (const m of rows) {
+		if (m.targetKind === 'nas') continue;
+		const bySource = out.get(m.sourceId) ?? new Map<string, number>();
+		bySource.set(m.sourcePath, targetPrefix(toTarget(m)).length);
+		out.set(m.sourceId, bySource);
+	}
+	return out;
+}
+
+async function latestScanId(): Promise<string | null> {
+	const [row] = await getDb()
+		.select({ id: scans.id })
+		.from(scans)
+		.where(eq(scans.status, 'done'))
+		.orderBy(desc(scans.startedAt))
+		.limit(1);
+	return row?.id ?? null;
+}
+
+/** Länge des längsten Pfads unterhalb des Ordners, relativ zu ihm. */
+function maxRel(maxPathLen: number | null, sourcePath: string): number | null {
+	if (maxPathLen === null) return null;
+	return Math.max(0, maxPathLen - sourcePath.length - (sourcePath ? 1 : 0));
+}
+
+/** Alle Mappings mit Umfang des Quellordners (letzter Scan) und längstem Zielpfad. */
+export async function listMappings() {
+	const db = getDb();
+	const scanId = await latestScanId();
+	const rows = await db
+		.select({
+			m: mappings,
+			sourceName: sources.name,
+			areaName: areas.name,
+			filesTotal: folders.filesTotal,
+			bytesTotal: folders.bytesTotal,
+			maxPathLen: folders.maxPathLen,
+			folderId: folders.id
+		})
+		.from(mappings)
+		.innerJoin(sources, eq(sources.id, mappings.sourceId))
+		.leftJoin(areas, eq(areas.id, mappings.areaId))
+		.leftJoin(
+			folders,
+			and(
+				eq(folders.sourceId, mappings.sourceId),
+				eq(folders.path, mappings.sourcePath),
+				scanId ? eq(folders.scanId, scanId) : sql`false`
+			)
+		)
+		.orderBy(sources.name, mappings.sourcePath);
+	return rows.map((r) => {
+		const target = toTarget(r.m);
+		const rel = maxRel(r.maxPathLen, r.m.sourcePath);
+		return {
+			id: r.m.id,
+			sourceId: r.m.sourceId,
+			sourceName: r.sourceName,
+			sourcePath: r.m.sourcePath,
+			areaId: r.m.areaId,
+			areaName: r.areaName,
+			status: r.m.status,
+			target,
+			/** Der Ordner fehlt im letzten Scan (umbenannt, verschoben oder gelöscht) */
+			missing: scanId !== null && r.folderId === null,
+			filesTotal: r.filesTotal,
+			bytesTotal: r.bytesTotal?.toString() ?? null,
+			maxRel: rel,
+			longest: longestTargetPath(target, rel)
+		};
+	});
+}
+
+export type MappingView = Awaited<ReturnType<typeof listMappings>>[number];
+
+export async function getMapping(id: string): Promise<MappingView | null> {
+	return (await listMappings()).find((m) => m.id === id) ?? null;
+}
+
+/** Ordner der obersten Ebene aus dem letzten Scan, für die es noch kein Mapping gibt. */
+export async function unmappedTopFolders() {
+	const scanId = await latestScanId();
+	if (!scanId) return [];
+	const rows = await getDb().execute(sql`
+		select f.source_id, s.name as source_name, f.path, f.files_total, f.bytes_total
+		from folder f join source s on s.id = f.source_id
+		where f.scan_id = ${scanId} and f.depth = 1
+		and not exists (select 1 from mapping m where m.source_id = f.source_id and m.source_path = f.path)
+		order by s.name, f.path`);
+	return (
+		rows as unknown as {
+			source_id: string;
+			source_name: string;
+			path: string;
+			files_total: number;
+			bytes_total: string;
+		}[]
+	).map((r) => ({
+		sourceId: r.source_id,
+		sourceName: r.source_name,
+		path: r.path,
+		filesTotal: r.files_total,
+		bytesTotal: String(r.bytes_total)
+	}));
+}
+
+/** Gibt es den Ordner im letzten Scan? Liefert seine Inode für die spätere Wiedererkennung. */
+export async function findScannedFolder(sourceId: string, path: string) {
+	const scanId = await latestScanId();
+	if (!scanId) return null;
+	const [row] = await getDb()
+		.select({
+			inode: folders.inode,
+			maxPathLen: folders.maxPathLen,
+			filesTotal: folders.filesTotal,
+			bytesTotal: folders.bytesTotal
+		})
+		.from(folders)
+		.where(and(eq(folders.scanId, scanId), eq(folders.sourceId, sourceId), eq(folders.path, path)))
+		.limit(1);
+	if (!row) return null;
+	return {
+		inode: row.inode,
+		filesTotal: row.filesTotal,
+		bytesTotal: row.bytesTotal.toString(),
+		maxRel: maxRel(row.maxPathLen, path)
+	};
+}
+
+export interface MappingInput extends MappingTarget {
+	areaId: string | null;
+}
+
+function targetColumns(input: MappingInput) {
+	const isTeam = input.targetKind === 'team';
+	const isNas = input.targetKind === 'nas';
+	return {
+		targetKind: input.targetKind,
+		teamName: isNas ? null : input.teamName.trim(),
+		channelName: isTeam ? input.channelName.trim() || null : null,
+		channelType: isTeam ? input.channelType : null,
+		targetFolder: isNas ? null : input.targetFolder.replace(/^\/+|\/+$/g, '') || null,
+		areaId: input.areaId
+	};
+}
+
+export async function createMapping(
+	sourceId: string,
+	sourcePath: string,
+	inode: bigint | null,
+	input: MappingInput
+) {
+	const [row] = await getDb()
+		.insert(mappings)
+		.values({ sourceId, sourcePath, sourceInode: inode, ...targetColumns(input) })
+		.returning();
+	return row;
+}
+
+export async function updateMapping(id: string, input: MappingInput) {
+	const db = getDb();
+	const [before] = await db.select().from(mappings).where(eq(mappings.id, id)).limit(1);
+	if (!before) return null;
+	const [after] = await db
+		.update(mappings)
+		.set({ ...targetColumns(input), updatedAt: new Date() })
+		.where(eq(mappings.id, id))
+		.returning();
+	return { before, after };
+}
+
+export async function deleteMapping(id: string) {
+	const [row] = await getDb().delete(mappings).where(eq(mappings.id, id)).returning();
+	return row ?? null;
+}
+
+export async function mappingExists(sourceId: string, sourcePath: string): Promise<boolean> {
+	const [row] = await getDb()
+		.select({ id: mappings.id })
+		.from(mappings)
+		.where(and(eq(mappings.sourceId, sourceId), eq(mappings.sourcePath, sourcePath)))
+		.limit(1);
+	return !!row;
+}
+
+const KINDS: TargetKind[] = ['team', 'archive', 'nas'];
+const CHANNEL_TYPES: ChannelType[] = ['standard', 'private', 'shared'];
+
+/** Liest die Zielangaben aus einem Formular und prüft sie. */
+export async function parseMappingForm(form: FormData) {
+	const text = (key: string) => String(form.get(key) ?? '').trim();
+	const kind = text('targetKind') as TargetKind;
+	const type = text('channelType') as ChannelType;
+	const area = text('areaId');
+	const input: MappingInput = {
+		targetKind: KINDS.includes(kind) ? kind : 'team',
+		teamName: text('teamName'),
+		channelName: text('channelName'),
+		channelType: CHANNEL_TYPES.includes(type) ? type : 'standard',
+		targetFolder: text('targetFolder'),
+		areaId: area || null
+	};
+	const errors = validateTarget(input);
+	if (input.areaId) {
+		const known = isUuid(input.areaId)
+			? await getDb().select({ id: areas.id }).from(areas).where(eq(areas.id, input.areaId))
+			: [];
+		if (known.length === 0) errors.areaId = 'Diesen Bereich gibt es nicht (mehr).';
+	}
+	return { input, errors };
+}

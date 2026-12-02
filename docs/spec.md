@@ -164,8 +164,10 @@ Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe der Welle), **Wa
 - Maßgeblich ist der Pfad **am Ziel**: Ziel-Präfix aus dem Mapping (`/sites/<site>/Shared Documents/<kanal>/<zielordner>/`) plus relativer Pfad ab dem Quellordner.
 - Über 400 Zeichen: **Blocker**.
 - Lokaler Sync-Pfad über einem einstellbaren Wert (Standard 255, Annahme `C:\Users\<20 Zeichen>\firma-a\<Team> - <Kanal>\`): **Warnung**.
-- Wird das Mapping geändert, werden die Pfadlängen sofort neu berechnet.
-- Solange es für einen Ordner kein Mapping gibt, rechnet der Scan mit angenommenen Präfixlängen (Standard je 60 Zeichen für Ziel und lokalen Sync, einstellbar). Solche Funde sind als vorläufig gekennzeichnet.
+- Wird das Mapping geändert, zeigen Mapping-Liste und Editor den längsten Zielpfad sofort neu (der Scan merkt sich je Ordner den längsten Pfad darunter). Die einzelnen Funde im Prüfbericht rechnet der nächste Scan mit dem geänderten Ziel neu.
+- Gibt es Zeilen für einen Ordner und einen Unterordner, gilt für Dateien die tiefere Zeile.
+- Die Adresse der Site wird aus dem Namen geschätzt (ohne Leer- und Sonderzeichen), bis das Team angelegt ist; danach gilt die echte Adresse.
+- Solange es für einen Ordner kein Mapping gibt oder er auf der NAS bleibt, rechnet der Scan mit angenommenen Präfixlängen (Standard je 60 Zeichen für Ziel und lokalen Sync, einstellbar). Solche Funde sind als vorläufig gekennzeichnet.
 
 ### Namen und Zeichen (Blocker)
 

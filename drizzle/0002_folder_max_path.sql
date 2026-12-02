@@ -1,0 +1,1 @@
+ALTER TABLE "folder" ADD COLUMN "max_path_len" integer;

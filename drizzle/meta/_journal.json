@@ -15,6 +15,13 @@
       "when": 1796212838171,
       "tag": "0001_principal_unmatched",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796215144384,
+      "tag": "0002_folder_max_path",
+      "breakpoints": true
     }
   ]
 }
