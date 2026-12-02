@@ -1,0 +1,452 @@
+# fileshift – Spezifikation
+
+Stand: 02.12.2026 · Status: Entwurf zur Durchsicht
+
+fileshift ist eine selbst gehostete Web-Anwendung, die die Migration von Abteilungs- und Transferlaufwerken einer Synology-NAS nach Microsoft Teams/SharePoint plant, steuert und kontrolliert. Die eigentliche Datenübertragung übernimmt Microsoft Migration Manager; fileshift liefert Analyse, Planung, Abstimmung mit den Fachbereichen, Teams-Anlage, Export und Nachkontrolle.
+
+Alle Namen, Pfade und Adressen in diesem Dokument sind Platzhalter (z. B. `nas-a`, `firma-a`, `example.com`).
+
+---
+
+## 1. Ziele und Abgrenzung
+
+### Ziele
+
+1. Die Struktur der Laufwerke analysieren: Umfang, Aktivität, Berechtigungen, Problemfälle.
+2. Aus der Analyse Vorschläge für Teams, Kanäle und Archiv ableiten.
+3. Die Zielstruktur gemeinsam mit den verantwortlichen Personen der Fachbereiche abstimmen.
+4. Teams und Kanäle automatisiert anlegen.
+5. Die Migration in Wellen über Migration Manager steuern (Export der Aufgaben, Import der Berichte).
+6. Sicherstellen, dass jede Datei am Ende einen eindeutigen Zustand hat: **migriert**, **bewusst ausgeschlossen** (mit Grund und Entscheidung) oder **offen**.
+7. Dateien, die nicht nach Teams umziehen, geordnet in eine eigene Sonderdaten-Freigabe auf der NAS überführen.
+
+### Nicht-Ziele
+
+- fileshift überträgt keine Dateien nach SharePoint. Das macht Migration Manager.
+- fileshift übernimmt keine Datei- oder Ordnerberechtigungen nach SharePoint. Rechte werden neu und nur auf Ebene Team bzw. Kanal vergeben.
+- fileshift verändert die alten Freigaben nicht. Sie sind nur lesend eingebunden.
+- Keine dauerhafte Synchronisation zwischen NAS und SharePoint.
+
+---
+
+## 2. Begriffe
+
+| Begriff                    | Bedeutung                                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Quelle**                 | eine Freigabe auf der NAS, z. B. `\\nas-a\abteilungen`                                                         |
+| **Scan**                   | vollständiger Lauf über alle Quellen; Ergebnis ist ein Schnappschuss mit Datum                                 |
+| **Fund**                   | Ergebnis einer Prüfregel für eine Datei oder einen Ordner (Blocker, Warnung, ausgeschlossen)                   |
+| **Mapping-Zeile**          | Zuordnung eines Quellordners zu Ziel-Team, Kanal und Zielordner; entspricht einer Aufgabe in Migration Manager |
+| **Bereich**                | Bündel von Mapping-Zeilen mit gemeinsamer Zuständigkeit, z. B. „Finanzen“                                      |
+| **Gemeinsamer Bereich**    | Bereich, der mehreren Abteilungen gehört (typisch: Transferordner); je Abteilung eine verantwortliche Person   |
+| **Verantwortliche Person** | prüft und gibt den Bereich frei; wird später Besitzer des Teams                                                |
+| **Vertretung**             | darf im Bereich alles außer der Freigabe                                                                       |
+| **Welle**                  | Gruppe von Bereichen mit gemeinsamem Stichtag                                                                  |
+| **Stichtag**               | Tag, an dem die Quelle schreibgeschützt wird und der letzte Lauf stattfindet                                   |
+| **Ruhephase**              | Zeit zwischen Erstkopie und Stichtag; Umbenennen, Verschieben, Löschen sollen unterbleiben                     |
+| **Sonderdaten-Freigabe**   | neue Freigabe auf der NAS für Dateien, die nicht nach Teams umziehen                                           |
+
+---
+
+## 3. Rollen und Rechte
+
+Anmeldung ausschließlich über Entra ID (OIDC) mit den normalen Office-Konten.
+
+| Rolle                      | Vergabe                            | Darf                                                                                                                                                                                                  |
+| -------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IT-Verwaltung**          | Entra-App-Rolle                    | alles: Scans, Regeln, Mapping, Zuständigkeiten, Wellen, Teams-Anlage, Export, Abgleich, Sonderdaten, Einstellungen                                                                                    |
+| **IT-Lesen**               | Entra-App-Rolle                    | alle IT-Ansichten nur lesen                                                                                                                                                                           |
+| **Verantwortliche Person** | Zuweisung in fileshift pro Bereich | Bereichsansicht des eigenen Bereichs: Struktur bestätigen oder Änderung wünschen, Funde einsehen, Zugriff festlegen, Sonderfälle entscheiden, Rechte auf Sonderdaten festlegen, **Bereich freigeben** |
+| **Vertretung**             | Zuweisung in fileshift pro Bereich | wie verantwortliche Person, aber **ohne Freigabe**                                                                                                                                                    |
+
+Regeln:
+
+- Wer welchen Bereich sieht, ergibt sich ausschließlich aus der Zuweisung. Es gibt keine zusätzliche Rechteverwaltung.
+- Eine Person kann für mehrere Bereiche in unterschiedlichen Rollen zuständig sein. Nach der Anmeldung wählt sie oben ihren Bereich; es bleibt eine Anmeldung.
+- Ein gemeinsamer Bereich gilt erst als freigegeben, wenn **alle** verantwortlichen Personen freigegeben haben.
+- Bedienelemente für Aktionen sind nur sichtbar, wenn die Person das Recht dazu hat.
+
+---
+
+## 4. Architektur
+
+```
+                        ┌──────────────────────── Docker-Host ───────────────────────┐
+ Browser ─────────────►  │ web (SvelteKit)  ◄──►  db (PostgreSQL)  ◄──►  worker       │
+                        │                                               │  │  │      │
+                        └───────────────────────────────────────────────┼──┼──┼──────┘
+                                                                        │  │  │
+                     CIFS, nur lesend: \\nas-a\abteilungen, \\nas-a\transfer ┘  │  │
+                     CIFS, lesen/schreiben: \\nas-a\sonderdaten ────────────────┘  │
+                     Graph API (App-Registrierung mit Zertifikat) ─────────────────┘
+
+ Windows-VM: Migration-Manager-Agent ── liest dieselben Quellen per UNC ──► SharePoint Online
+```
+
+### Komponenten
+
+| Komponente     | Aufgabe                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **web**        | Oberfläche und API (SvelteKit, TypeScript); Anmeldung über Entra                                                                                                                             |
+| **worker**     | Hintergrundaufträge: Scan, Rechte auflösen, Graph-Aufträge (Teams-Anlage, Abfragen), Abgleich, Kopier- bzw. Verschiebe-Vorbereitung, Benachrichtigungen; eigener Prozess aus demselben Image |
+| **db**         | PostgreSQL 17 oder neuer: Scan-Ergebnisse, Mapping, Zuständigkeiten, Entscheidungen, Verlauf                                                                                                 |
+| **Windows-VM** | Migration-Manager-Agent; nicht Teil von fileshift, aber Voraussetzung                                                                                                                        |
+
+### Betrieb
+
+- Deployment als Docker Compose.
+- `BIND` (IP und Port) über Umgebungsvariable.
+- Geheimnisse (Zertifikat der App-Registrierung, Passwörter der Dienstkonten) nur über `.env` bzw. Docker-Secrets, nie in der Datenbank oder im Repo.
+- Das Container-Image enthält `smbclient`/`smbcacls` (Samba-Client-Werkzeuge) für das Auslesen der Berechtigungen.
+
+### Konten und Rechte außerhalb von fileshift
+
+| Konto                          | Art               | Rechte                                                                                                                                                           |
+| ------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `svc-fileshift-read`           | AD-Dienstkonto    | lesend auf alle Abteilungs- und Transferfreigaben (Scanner); wird auch vom Migration-Manager-Agenten genutzt oder es gibt ein zweites, gleich berechtigtes Konto |
+| `svc-fileshift-share`          | AD-Dienstkonto    | lesen/schreiben und Berechtigungen ändern **nur** auf `\\nas-a\sonderdaten`                                                                                      |
+| App-Registrierung `fileshift`  | Entra, Zertifikat | siehe Abschnitt 13                                                                                                                                               |
+| IT-Konto für Migration Manager | Entra             | SharePoint-Administrator, nur für den CSV-Upload und die Aufgaben in Migration Manager                                                                           |
+
+Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD wird nach Entra synchronisiert.
+
+---
+
+## 5. Identitäten und Zuordnung
+
+- Der Scanner liest Berechtigungen als SIDs (`smbcacls`) und löst sie per LDAP gegen das AD in Konten und Gruppen auf. Gruppen werden rekursiv in ihre Mitglieder aufgelöst.
+- fileshift lädt per Graph für alle Benutzer `onPremisesSecurityIdentifier`, `onPremisesSamAccountName`, `userPrincipalName`, `displayName`, `department`, `accountEnabled`.
+- Zuordnung NAS-Konto → Entra-Person über die SID. Fallback über `onPremisesSamAccountName`.
+- Nicht zuordenbar: gelöschte Konten (SID nicht auflösbar), deaktivierte Konten, Dienstkonten, lokale NAS-Konten. Sie erscheinen in einer eigenen Liste und werden standardmäßig **nicht** übernommen.
+- Reine Cloud-Konten ohne AD-Gegenstück können Mitglied in Teams werden, aber **keine** Rechte auf der Sonderdaten-Freigabe erhalten. Die Oberfläche zeigt das bei der Auswahl an.
+
+---
+
+## 6. Scanner
+
+### Ablauf
+
+- Läuft zeitgesteuert (Standard: täglich 02:00) und auf Knopfdruck.
+- Geht rekursiv über alle konfigurierten Quellen.
+- Speichert pro Ordner: Pfad, Inode, Anzahl Dateien und Unterordner (direkt und gesamt), Größe, jüngste Änderung im Teilbaum, Anteil inaktiver Dateien (über 2 bzw. 5 Jahre unverändert), Berechtigungen (nur wo die Vererbung unterbrochen ist oder auf oberster Ebene).
+- Speichert pro Datei nur, was für Prüfregeln, Abgleich und Änderungserkennung nötig ist: Pfad, Inode, Größe, Änderungsdatum, Funde.
+- Ordner, die das Dienstkonto nicht lesen kann, werden als Blocker „nicht lesbar“ gemeldet.
+
+### Änderungserkennung
+
+- Jeder Scan wird mit dem vorherigen verglichen: neu, geändert, gelöscht, umbenannt/verschoben.
+- Umbenennen und Verschieben werden über die Inode erkannt (Btrfs, innerhalb desselben Volumes stabil).
+- Ist ein Ordner aus einer Mapping-Zeile umbenannt worden, schlägt fileshift vor, das Mapping nachzuziehen, statt ihn als gelöscht zu melden.
+- Neue Ordner auf oberster Ebene ohne Mapping erscheinen als „nicht zugeordnet“.
+
+### Nutzungsauswertung
+
+- Quelle: SMB-Transferprotokoll der Synology (Log Center); ist aktiviert.
+- Wie weit die Protokolle zurückreichen, ist unbekannt. fileshift zeigt das älteste vorhandene Datum an und importiert die Protokolle täglich in die eigene Datenbank (nur die aggregierten Werte), damit sich der Zeitraum bis zur Migration aufbaut. Empfehlung: Aufbewahrung im Log Center jetzt erhöhen.
+- Ausgewertet wird nur, **ob** eine Person einen Bereich in den letzten 12 Monaten genutzt hat und der Anteil der Zugriffe je Ordner. Es werden keine einzelnen Zugriffe angezeigt.
+- Zweck ausschließlich: Personenvorschläge für Teams und Kanäle, Vorschläge für Zuständige.
+- Siehe Abschnitt 14 (Datenschutz, Betriebsrat).
+
+---
+
+## 7. Prüfregeln
+
+Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe der Welle), **Warnung** (funktioniert danach evtl. nicht) oder **ausgeschlossen** (wird automatisch nicht migriert).
+
+### Pfadlänge
+
+- Maßgeblich ist der Pfad **am Ziel**: Ziel-Präfix aus dem Mapping (`/sites/<site>/Shared Documents/<kanal>/<zielordner>/`) plus relativer Pfad ab dem Quellordner.
+- Über 400 Zeichen: **Blocker**.
+- Lokaler Sync-Pfad über einem einstellbaren Wert (Standard 255, Annahme `C:\Users\<20 Zeichen>\firma-a\<Team> - <Kanal>\`): **Warnung**.
+- Wird das Mapping geändert, werden die Pfadlängen sofort neu berechnet.
+
+### Namen und Zeichen (Blocker)
+
+- ungültige Zeichen: `" * : < > ? / \ |`
+- Leerzeichen am Anfang oder Ende eines Namens
+- Namen, die mit `~$` beginnen
+- reservierte Namen: `.lock`, `CON`, `PRN`, `AUX`, `NUL`, `COM0`–`COM9`, `LPT0`–`LPT9`, `desktop.ini`
+- `_vti_` irgendwo im Namen
+- Ordner `forms` direkt auf oberster Ebene einer Bibliothek
+
+### Größe
+
+- über 250 GB: **Blocker**
+- über einem einstellbaren Schwellwert (Standard 10 GB): **Warnung** „sehr groß“
+
+### Automatisch ausgeschlossen
+
+- Synology: `@eaDir`, `#recycle`, `@SynoResource`, `.SynologyWorkingDirectory`
+- Windows: `Thumbs.db`, `desktop.ini`, `~$*`, `*.tmp`
+- macOS: `.DS_Store`, `._*`
+- Verknüpfungen `*.lnk` (Standard: ausgeschlossen, pro Bereich änderbar)
+
+### Warnungen (funktioniert danach evtl. nicht)
+
+- Excel-Arbeitsmappen mit externen Verknüpfungen auf UNC- oder Laufwerkspfade (Auslesen der `externalLinks`-Teile in `.xlsx`/`.xlsm`)
+- Access-Datenbanken: `.mdb`, `.accdb`
+- Outlook-Datendateien: `.pst`
+- OneNote-Notizbücher als Ordner mit `.one`-Dateien
+- CAD-Dateien mit externen Referenzen (zunächst nur Dateityp-Erkennung `.dwg`)
+- ausführbare Dateien und Skripte: `.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`
+- Namen in Mac-Schreibweise (Unicode NFD statt NFC)
+
+### Regelpflege
+
+- Regeln, Schwellwerte und Ausschlusslisten sind in den Einstellungen änderbar.
+- Pro Bereich können Funde als **Ausnahme** markiert werden (mit Begründung und Person).
+
+---
+
+## 8. Analyse und Vorschläge
+
+fileshift erzeugt aus dem Scan einen Entwurf für Mapping und Zuständigkeiten. Alles ist Vorschlag und wird von der IT bearbeitet.
+
+| Befund                                                        | Vorschlag                                                                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Ordner auf oberster Ebene mit eindeutiger Berechtigungsgruppe | ein Team; Unterordner werden Kanäle oder Ordner                                                              |
+| Unterordner mit abweichender, engerer Berechtigung            | privater Kanal (nie Einzelrechte auf Ordner)                                                                 |
+| Transferordner, den dieselben 2–3 Abteilungen nutzen          | geteilter Kanal oder eigenes Team                                                                            |
+| Transferordner für alle                                       | aufräumen, Inhalte zuordnen, Rest archivieren                                                                |
+| Teilbaum zu über 90 % seit 3 Jahren unverändert               | Archiv-Site ohne Team oder Sonderdaten                                                                       |
+| Bibliothek würde über 300.000 Dateien enthalten               | aufteilen (Hinweis)                                                                                          |
+| Zuständige                                                    | Personen mit Vollzugriff oder Schreibrecht auf oberster Ebene, aktivste Nutzer, Abteilungsleitung laut Entra |
+
+---
+
+## 9. Oberfläche
+
+Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „Automatisch“. Grundlage ist der klickbare Entwurf (Design-Canvas „Mockup Migrations-Tool Fileshare → Teams“).
+
+### IT-Ansichten
+
+1. **Übersicht** – Kennzahlen, Wellen mit Stand, Tabelle aller Bereiche (Fortschritt in 5 Schritten, offene Blocker mit Trend, Rückfragen, letzte Anmeldung, „Erinnern“), Eingang für Rückfragen und Änderungswünsche mit Sprung an die passende Stelle.
+2. **Prüfbericht** – Kennzahlen, Filter nach Kategorie, Abteilung, Stufe und Pfad; Tabelle der Funde; Detail mit Problem, Pfadlängen-Rechnung und Vorschlag; Aktionen: Vorschlag ins Mapping, Bereich zuweisen, Ausnahme.
+3. **Mapping** – Zeilen mit Quelle, Ziel (Team, Kanal, Kanaltyp, Zielordner), max. Pfadlänge, Welle, Status; Bearbeiten mit Live-Pfadlänge und Vorschau der CSV-Zeile; Teams anlegen; CSV-Export pro Welle (gesperrt, solange Blocker offen sind).
+4. **Zuständigkeiten** – Ansicht nach Bereich (Verantwortliche, Vertretung, Status, Vorschläge aus dem Scan, Ordner im Bereich, Einladung, Person ersetzen) und nach Person (alle Bereiche und Rollen, Warnung bei Häufung).
+5. **Sonderfälle** – Konfiguration der Sonderdaten-Freigabe, Dateigruppen mit Entscheidungen, Rechte pro Bereich, Ablauf am Stichtag, Fehler aus den Migrationsläufen.
+6. **Wellen** – Termine, Fristen, Phasen, Ruhephasen-Verstöße, Bereinigungsliste.
+7. **Abgleich** – Vergleich letzter Scan ↔ Migrationsberichte pro Mapping-Zeile.
+8. **Einstellungen** – Quellen, Prüfregeln, Zeitplan, Vorlagen für E-Mails, Ziel-Präfixe, Sonderdaten-Freigabe.
+
+### Bereichsansicht (Verantwortliche und Vertretung)
+
+Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben: Bereichsauswahl (bei mehreren Bereichen), Umzugstermin, Frist, Fortschritt.
+
+1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
+2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So beheben Sie es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
+3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, letzter Nutzung, Rolle (Besitzer, Mitglied, nur lesen) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
+4. **Alte Daten und Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, anderes Ziel, bleibt auf der NAS, löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
+5. **Freigeben** – nur möglich, wenn keine Blocker offen sind und alle Entscheidungen getroffen sind.
+
+Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der Umsetzung angepasst).
+
+---
+
+## 10. Teams-Anlage
+
+- Über Graph, idempotent: Was schon existiert, wird erkannt und nicht doppelt angelegt.
+- Pro Mapping-Zeile wird die tatsächliche Ziel-URL gespeichert. Standardkanäle sind Ordner in der Bibliothek des Teams; private und geteilte Kanäle haben eine eigene Site.
+- Mitglieder werden **pro Person** gesetzt, nur auf Ebene Team bzw. Kanal. Keine Einzelrechte auf Ordner oder Dateien.
+- Verantwortliche Personen werden Besitzer des Teams.
+- Mitglieder erhalten den Zugriff erst **am Stichtag** (bis dahin nur Besitzer bzw. IT), damit nicht parallel in Teams und auf der NAS gearbeitet wird.
+- Namenskonvention für Teams und Kanäle: in den Einstellungen als Muster festlegbar (z. B. Präfix, Platzhalter für den Bereich); fileshift prüft neue Namen gegen das Muster und gegen bestehende Teams.
+
+---
+
+## 11. Migration
+
+### Export für Migration Manager
+
+- CSV pro Welle für den Bulk-Upload: Quellpfad, Ziel-Site, Bibliothek, Unterordner.
+- Der Quellpfad wird als UNC-Pfad aus Sicht des Windows-Agenten geschrieben; die Umrechnung von Container-Pfad zu UNC-Pfad ist einstellbar.
+- Ausschlüsse (automatisch ausgeschlossene Dateien, Entscheidungen „bleibt auf der NAS“, „löschen“) werden berücksichtigt.
+- Das genaue Spaltenformat wird bei der Umsetzung gegen die aktuelle Microsoft-Dokumentation geprüft.
+- Berechtigungen der Freigabe werden **nicht** übernommen.
+
+### Phasen pro Bereich
+
+| Phase                              | Erlaubt auf der NAS                                                          |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| Vorbereitung (bis zur Freigabe)    | alles, auch Aufräumen und Umbenennen                                         |
+| Ruhephase (Erstkopie bis Stichtag) | bearbeiten und neu anlegen; Umbenennen, Verschieben, Löschen möglichst nicht |
+| Stichtag                           | Quelle schreibgeschützt, letzter vollständiger Lauf                          |
+
+- Die Ruhephase soll kurz sein (Erstkopie wenige Tage vor dem Stichtag).
+- Der letzte Lauf ist ein vollständiger inkrementeller Lauf, kein reiner Delta-Lauf (sonst werden Dateien mit altem Änderungsdatum übersehen).
+
+### Ruhephasen-Verstöße und Bereinigung
+
+- Der Scan vergleicht in der Ruhephase mit dem Stand der Erstkopie und meldet Gelöschtes, Umbenanntes und Verschobenes.
+- Migration Manager löscht am Ziel nichts und legt bei Umbenennungen Duplikate an. fileshift erzeugt daraus eine **Bereinigungsliste** fürs Ziel.
+- Nach dem letzten Lauf löscht fileshift die Einträge der Bereinigungsliste in SharePoint über Graph – **erst nach Bestätigung** durch die IT.
+
+### Schreibschutz am Stichtag
+
+- Umsetzung über die Freigabe-Berechtigungen in DSM (eigene Ebene über den Windows-ACLs): Alle Einträge mit „Lesen/Schreiben“ werden auf „Nur lesen“ gesetzt. Die Windows-ACLs bleiben unverändert; der Schritt ist dadurch vollständig umkehrbar.
+- Wichtig: Bei Konflikten gilt in DSM „Kein Zugriff“ vor „Lesen/Schreiben“ vor „Nur lesen“. Ein zusätzlicher Eintrag „Nur lesen“ reicht daher nicht, es müssen alle Schreib-Einträge umgestellt werden.
+- Automatisierung über die DSM-API `SYNO.Core.Share.Permission`. Diese API ist von Synology nicht offiziell dokumentiert (interne API) und kann sich mit DSM-Updates ändern. Daher:
+  - optional und standardmäßig aus; eigenes DSM-Konto nur für diesen Zweck,
+  - vor dem Setzen wird der bisherige Stand gespeichert, damit „Schreibschutz aufheben“ ihn wiederherstellen kann,
+  - nach dem Setzen liest fileshift die Berechtigungen zurück und prüft das Ergebnis,
+  - Rückfallweg: Checkliste für die IT zum Umstellen in DSM von Hand, danach Prüfung durch fileshift über die API (nur lesend).
+- Vor der Umsetzung wird die API gegen die eingesetzte DSM-Version getestet.
+
+### Ablauf pro Welle
+
+1. Scan aktualisieren, Mapping mit den Bereichen abstimmen, Bereiche freigeben lassen
+2. Teams und Kanäle anlegen (nur Besitzer)
+3. CSV exportieren, in Migration Manager hochladen
+4. Scan-Lauf in Migration Manager (nur prüfen)
+5. Erstkopie, Beginn der Ruhephase
+6. Delta-Läufe bis zum Stichtag
+7. Stichtag: Snapshot der Quelle, Quelle schreibgeschützt, letzter vollständiger Lauf, Sonderdaten verschieben, Mitglieder in Teams freischalten, Laufwerkszuordnung in Intune entfernen (fileshift zeigt die betroffenen Laufwerksbuchstaben bzw. Pfade als Checkliste)
+8. Berichte importieren, Bereinigungsliste bestätigen, Abgleich, Welle abschließen
+
+---
+
+## 11a. Speicherplatz in SharePoint
+
+Der Speicher im Tenant reicht nicht für alle Wellen auf einmal. fileshift überwacht ihn deshalb und verhindert, dass eine Welle das Kontingent sprengt.
+
+- **Daten:** Gesamtkontingent, belegter und freier Speicher des Tenants, täglich abgefragt. Die genaue Quelle (SharePoint-Admin-Schnittstelle bzw. Berichte über Graph) wird bei der Umsetzung festgelegt; fällt sie aus, kann der freie Platz in den Einstellungen von Hand eingetragen werden.
+- **Prognose pro Welle:** Summe der Größen aller Mapping-Zeilen der Welle, abzüglich ausgeschlossener Dateien und Sonderdaten, zuzüglich eines Aufschlags für Versionen (einstellbar, Standard 10 %).
+- **Sicherheitsreserve:** einstellbar (Standard 10 % des Kontingents). Liegt freier Platz minus Prognose unter der Reserve, ist der CSV-Export der Welle **gesperrt**, mit Hinweis, wie viel fehlt.
+- **Anzeige:** Kachel „Speicher“ in der Übersicht mit Verlauf und Prognose für alle geplanten Wellen; Ampel pro Welle in der Wellen-Ansicht.
+- **Warnungen:** E-Mail an die IT bei Unterschreiten von Schwellwerten (Standard 20 % und 10 % frei) sowie wenn der Verbrauch während einer laufenden Welle deutlich über der Prognose liegt.
+- **Hilfen zum Sparen:** Liste der größten Ordner je Welle und Hinweis auf Kandidaten für Sonderdaten oder Archiv.
+
+## 12. Sonderfälle und Sonderdaten-Freigabe
+
+### Entscheidungen
+
+Für Funde der Arten „sehr groß“, „über 250 GB“, Dateitypen mit Warnung und inaktive Altbestände entscheiden die Verantwortlichen je Dateigruppe:
+
+- umziehen
+- umziehen mit Nacharbeit (fileshift erinnert nach dem Stichtag, z. B. Excel-Verknüpfungen neu setzen)
+- anderes Ziel (z. B. `.pst` ins Postfach-Archiv, Access in eine Liste/App; wird als Aufgabe für die IT geführt)
+- bleibt auf der NAS
+- löschen
+
+Die IT kann Standard-Entscheidungen vorgeben. Jede Entscheidung wird mit Person und Zeitpunkt gespeichert.
+
+### Sonderdaten-Freigabe
+
+- Eine zentrale Freigabe `\\nas-a\sonderdaten` auf **demselben Volume** wie die Quellen.
+- Ablage: `/<Bereich>/<Originalpfad>`.
+- Pro Bereich eine `_LIESMICH.txt`: warum die Dateien dort liegen, wer entschieden hat, Prüfdatum (Standard: nach 12 Monaten).
+- **Rechte legen die Verantwortlichen fest** (je Person: lesen, ändern, kein Zugriff). Bis zur Entscheidung haben nur verantwortliche Person und Vertretung Zugriff. fileshift setzt die Rechte mit `svc-fileshift-share` als AD-Berechtigungen auf dem Bereichsordner.
+- Übertragung am Stichtag durch **Verschieben** innerhalb des Volumes (ohne zusätzlichen Platz):
+  1. Snapshot der Quell-Freigabe
+  2. fileshift erzeugt ein Verschiebe-Skript (Liste der Pfade, Zielpfade, Prüfsumme der Liste)
+  3. die IT führt das Skript auf der NAS aus
+  4. fileshift prüft das Ergebnis per Scan und setzt die Rechte
+- fileshift selbst schreibt dadurch nie in die alten Freigaben.
+
+### Fehler aus Migrationsläufen
+
+- Import der Aufgabenberichte von Migration Manager (CSV).
+- Einordnung: **vorübergehend** (Datei in Benutzung, Zeitüberschreitung, Drosselung) → wird beim nächsten Lauf wiederholt; **dauerhaft** (Name, Größe, Berechtigung) → Aufgabe an den Bereich bzw. die IT.
+
+---
+
+## 13. Graph-Berechtigungen
+
+App-Registrierung `fileshift`, Anmeldung per Zertifikat. Vor der Umsetzung gegen die aktuelle Doku zu prüfen und auf das Minimum zu reduzieren.
+
+| Zweck                                                  | Berechtigung (Anwendung)                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Benutzer inkl. `onPremisesSecurityIdentifier` lesen    | `User.Read.All`                                                                      |
+| Gruppen lesen                                          | `GroupMember.Read.All`                                                               |
+| Teams und Gruppen anlegen                              | `Team.Create`, `Group.ReadWrite.All`                                                 |
+| Kanäle anlegen, Mitglieder privater/geteilter Kanäle   | `Channel.Create`, `ChannelMember.ReadWrite.All`                                      |
+| Team-Mitglieder setzen                                 | `TeamMember.ReadWrite.All`                                                           |
+| Ziel-URLs und Dateien lesen, Bereinigungsliste löschen | `Sites.ReadWrite.All` (prüfen: `Sites.Selected` pro angelegter Site)                 |
+| Speicherverbrauch abfragen                             | `Reports.Read.All` bzw. SharePoint-Admin-Zugriff (bei Umsetzung festlegen)           |
+| E-Mails versenden (Einladungen, Erinnerungen)          | `Mail.Send`, eingeschränkt auf ein Funktionspostfach per Exchange-Zugriffsrichtlinie |
+
+Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`.
+
+---
+
+## 14. Datenschutz, Sicherheit, Barrierefreiheit
+
+### Datenschutz und Betriebsrat
+
+- Die Nutzungsauswertung aus dem SMB-Protokoll ist personenbezogen und kann als Verhaltenskontrolle gelten. Sie wird nur aggregiert genutzt (siehe Abschnitt 6), nicht als Einzelzugriffe angezeigt und nach Projektende gelöscht. Der Betriebsrat wird vorab informiert; eine kurze Unterlage dafür ist Teil von Etappe 1.
+- Gespeichert werden Pfade, Metadaten und Berechtigungen, **keine Dateiinhalte**. Ausnahme: Auslesen externer Verknüpfungen aus Excel-Dateien im Speicher, ohne Ablage des Inhalts.
+- Löschkonzept: Scan-Rohdaten werden nach Abschluss der Welle auf Zusammenfassungen reduziert; nach Projektende werden alle personenbezogenen Daten gelöscht, nur der Abschlussbericht bleibt.
+
+### Sicherheit
+
+- Nachweis nach OWASP ASVS 5.0 Level 2 (`docs/sicherheit.md`).
+- Quellen nur lesend eingebunden; Schreibzugriff nur auf die Sonderdaten-Freigabe.
+- Zugriff auf Bereiche serverseitig geprüft (Zuweisung), zusätzlich Row-Level-Security in PostgreSQL.
+- Verlauf aller Änderungen an Mapping, Zuständigkeiten, Entscheidungen, Freigaben und Einstellungen (wer, wann, was, vorher/nachher).
+- CodeQL und Semgrep in der CI; Abhängigkeiten aktuell halten.
+
+### Barrierefreiheit und Bedienung
+
+- WCAG 2.2 AA, Gestaltung nach ISO 9241.
+- Alle Aktionen per Tastatur erreichbar, echte Bedienelemente, Kontraste geprüft.
+- E2E-Tests (Playwright) für die Kernabläufe.
+
+---
+
+## 15. Datenmodell (Übersicht)
+
+| Tabelle            | Inhalt                                                                                                               |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `source`           | Quellen (UNC-Pfad, Container-Pfad, aktiv)                                                                            |
+| `scan`             | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                         |
+| `folder`           | Ordner je Scan (Pfad, Inode, Umfang, Aktivität, Berechtigungen)                                                      |
+| `file`             | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten |
+| `finding`          | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                |
+| `principal`        | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                             |
+| `area`             | Bereiche (Name, gemeinsam ja/nein, Welle, Phase, Freigabestatus)                                                     |
+| `area_role`        | Zuständigkeiten (Bereich, Person, Rolle verantwortlich/Vertretung)                                                   |
+| `mapping`          | Mapping-Zeilen (Quelle, Bereich, Team, Kanal, Kanaltyp, Zielordner, Ziel-URL, Welle, Status)                         |
+| `access_decision`  | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                               |
+| `special_decision` | Entscheidungen zu Sonderfällen je Dateigruppe                                                                        |
+| `share_right`      | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                            |
+| `request`          | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                |
+| `wave`             | Wellen (Name, Stichtag, Frist, Phase)                                                                                |
+| `migration_report` | importierte Berichte und Fehler aus Migration Manager                                                                |
+| `cleanup_item`     | Bereinigungsliste fürs Ziel                                                                                          |
+| `audit_log`        | Verlauf                                                                                                              |
+| `setting`          | Einstellungen und Prüfregeln                                                                                         |
+
+---
+
+## 16. Etappen
+
+| Etappe                            | Inhalt                                                                                            | Ergebnis                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **1 Grundgerüst**                 | Repo, Docker Compose, Entra-Anmeldung, Rollen, DB-Schema, CI, Unterlage für den Betriebsrat       | läuft leer im Docker-Container                 |
+| **2 Scanner und Prüfbericht**     | Scanner, Prüfregeln, Rechte auflösen, Zuordnung zu Entra, Prüfbericht, Export je Abteilung        | erster echter Überblick über die Aufräumarbeit |
+| **3 Mapping und Zuständigkeiten** | Vorschläge, Mapping-Editor mit Live-Pfadlänge, Bereiche, Zuständigkeiten, Einladungen             | Zielstruktur steht im Entwurf                  |
+| **4 Bereichsansicht**             | Bereichsansicht mit allen 5 Schritten, Rückfragen, IT-Übersicht                                   | Abstimmung mit den Fachbereichen läuft         |
+| **5 Teams und Export**            | Teams-Anlage, CSV-Export, Wellen und Phasen                                                       | erste Testwelle                                |
+| **6 Sonderdaten und Abgleich**    | Sonderfälle, Sonderdaten-Freigabe, Verschiebe-Skript, Berichtsimport, Bereinigungsliste, Abgleich | Welle vollständig abschließbar                 |
+
+---
+
+## 17. Entscheidungen und offene Punkte
+
+### Entschieden (02.12.2026)
+
+| Thema                         | Entscheidung                                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Ansprache                     | durchgehend „du“                                                                                                                  |
+| Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                         |
+| SMB-Transferprotokoll         | aktiviert; Aufbewahrungsdauer klären, fileshift baut eigenen Verlauf auf                                                          |
+| Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                         |
+| Schreibschutz am Stichtag     | DSM-API optional, mit Rückfallweg von Hand (Abschnitt 11)                                                                         |
+| Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
+| Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
+| Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
+
+### Offen
+
+1. **Aufbewahrung des SMB-Protokolls** im Log Center: aktueller Wert und gewünschte Erhöhung.
+2. **Quelle für den Speicherverbrauch** des Tenants (bei Umsetzung).
