@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.23.0 · 02.12.2026 · Mitglieder am Stichtag freischalten
+
+- Teams: Steht die Welle auf „Stichtag“, lassen sich je Team oder Archiv die Mitglieder freischalten.
+- Eingetragen wird, wer in Schritt 3 „Mitglied“ ist: ins Team, in private und geteilte Kanäle, bei Archiven in die Gruppe.
+- Die Seite zeigt, wie viele schon freigeschaltet sind; ein zweiter Lauf trägt niemanden doppelt ein.
+- Neue Berechtigungen für die App: `ChannelMember.ReadWrite.All` und für Archive `GroupMember.ReadWrite.All` (siehe Inbetriebnahme, Abschnitt 4).
+
 ## 0.22.0 · 02.12.2026 · „Nur lesen“ entfällt
 
 - Schritt 3: Zur Wahl stehen nur noch Besitzer, Mitglied und kein Zugriff. Teams kennt kein „nur lesen“.

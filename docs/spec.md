@@ -337,7 +337,7 @@ Einzelheiten zu Schritt 5:
 - Der Ablauf ist ein Zustand je Team, der sich fortsetzen lässt und nichts doppelt anlegt: Team anlegen (privat, mit einer Besitzerin oder einem Besitzer) → warten, bis Microsoft 365 es eingerichtet hat → weitere Besitzer → Kanäle (private mit ihren Besitzern, geteilte zunächst mit einer Person) → Adressen der Dateiordner → Mapping-Zeilen auf „bereitgestellt“.
 - Die Adresse des Dateiordners je Kanal wird als Ziel der Mapping-Zeile gespeichert. fileshift liest sie über Graph, wenn die App `Files.Read.All` hat; sonst trägt die IT sie von Hand ein.
 - **Archive** legt fileshift ebenfalls je Archiv auf Knopfdruck an: eine private Microsoft-365-Gruppe (`Group.Create`) mit den Verantwortlichen als Besitzern, ohne Team. Ohne Besitzer mit aktivem Konto wird nichts angelegt. Die Kurzadresse der Gruppe entsteht aus dem Namen; ist sie vergeben, braucht das Archiv einen anderen Namen. Als Ziel der Mapping-Zeilen gilt die Adresse der Bibliothek (gelesen mit `Files.Read.All` oder von Hand eingetragen).
-- Das Freischalten der Mitglieder am Stichtag ist noch nicht umgesetzt.
+- **Mitglieder freischalten:** je Team oder Archiv auf Knopfdruck mit Bestätigung, und erst, wenn die Welle aller beteiligten Bereiche auf „Stichtag“ oder „abgeschlossen“ steht. Eingetragen werden die Personen mit Entscheidung „Mitglied“: ins Team, in private und geteilte Kanäle, bei Archiven in die Gruppe. Wer nur in einem privaten Kanal Mitglied oder Besitzer ist, wird dafür auch Mitglied des Teams. Deaktivierte Konten werden ausgelassen. fileshift merkt sich je Person, was erledigt ist, und trägt niemanden doppelt ein.
 
 ---
 
@@ -459,6 +459,7 @@ App-Registrierung `fileshift`, Anmeldung per Zertifikat. Vor der Umsetzung gegen
 | Kanäle anlegen und finden                           | `Channel.Create`, `Channel.ReadBasic.All`                                            |
 | Mitglieder privater/geteilter Kanäle (am Stichtag)  | `ChannelMember.ReadWrite.All`                                                        |
 | Team-Mitglieder setzen                              | `TeamMember.ReadWrite.All`                                                           |
+| Mitglieder von Archiven (am Stichtag)               | `GroupMember.ReadWrite.All`                                                          |
 | Adressen der Dateiordner lesen (optional)           | `Files.Read.All`; ohne sie Eingabe von Hand                                          |
 | Bereinigungsliste löschen (Etappe 6)                | `Sites.ReadWrite.All` (prüfen: `Sites.Selected` pro angelegter Site)                 |
 | Speicherverbrauch abfragen                          | `Reports.Read.All` bzw. SharePoint-Admin-Zugriff (bei Umsetzung festlegen)           |

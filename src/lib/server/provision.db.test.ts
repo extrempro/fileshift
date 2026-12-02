@@ -18,6 +18,7 @@ function fakeGraph() {
 		failGroups: false,
 		denyCreate: false,
 		archiveSite: 'missing' as 'missing' | 'denied' | 'ready',
+		memberAnswer: 'ok' as 'ok' | 'exists' | 'denied',
 		nicknameTaken: false
 	};
 	const ok = (body: unknown, extra: Partial<GraphResponse> = {}): GraphResponse => ({
@@ -84,7 +85,13 @@ function fakeGraph() {
 					);
 				return ok({ id: ARCHIVE_ID });
 			}
-			if (path.endsWith('/members')) return ok({});
+			if (path.endsWith('/members') || path.endsWith('/members/$ref')) {
+				if (state.memberAnswer === 'denied')
+					throw new GraphError(403, 'Forbidden', 'Graph antwortet mit 403');
+				if (state.memberAnswer === 'exists')
+					throw new GraphError(409, 'Conflict', 'Graph antwortet mit 409');
+				return ok({});
+			}
 			if (path.endsWith('/channels')) {
 				const name = String((body as { displayName: string }).displayName);
 				return ok({ id: name === 'Löhne' ? '19:loehne@thread.tacv2' : '19:berichte@thread.tacv2' });
@@ -395,6 +402,116 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 		const [m3] = await db.select().from(mappings).where(eq(mappings.id, row.id));
 		expect(m3.targetSiteUrl).toBe(
 			'https://firma-a.sharepoint.com/sites/Finanzen-Archiv/Shared%20Documents'
+		);
+	});
+	it('schaltet Mitglieder erst am Stichtag frei und trägt niemanden doppelt ein', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { upsertAccountFromLogin } = await import('./accounts.ts');
+		const { activateMembers } = await import('./activate.ts');
+		const { loadPlan, memberTargets } = await import('./provision-plan.ts');
+		const db = getDb();
+		const person = async (key: string, n: number) =>
+			(
+				await upsertAccountFromLogin({
+					entraId: `00000000-0000-4000-8000-000000000e0${n}`,
+					displayName: `${key} Beispiel`,
+					userPrincipalName: `${key}@example.com`
+				})
+			).id;
+		const tom = await person('tom', 1);
+		const eva = await person('eva', 2);
+		const weg = await person('weg', 3);
+		await db.update(s.accounts).set({ enabled: false }).where(eq(s.accounts.id, weg));
+		const decide = (space: string, accountId: string) => ({
+			areaId: ids.area,
+			space,
+			accountId,
+			role: 'member',
+			decision: 'accept'
+		});
+		await db.insert(s.accessDecisions).values([
+			decide(`team:${NAME}`, tom),
+			decide(`team:${NAME}`, weg),
+			decide(`channel:${NAME}/Löhne`, tom),
+			// nur im privaten Kanal: muss dafür auch ins Team
+			decide(`channel:${NAME}/Löhne`, eva),
+			decide('archive:Finanzen Archiv', tom)
+		]);
+
+		expect(
+			memberTargets({
+				kind: 'team',
+				owners: ['o'],
+				laterIds: ['a'],
+				channels: [
+					{
+						name: 'Löhne',
+						type: 'private',
+						owners: 1,
+						ownerIds: ['o'],
+						later: 2,
+						laterIds: ['a', 'b']
+					},
+					{ name: 'Extern', type: 'shared', owners: 1, ownerIds: ['x'], later: 1, laterIds: ['c'] },
+					{ name: 'Berichte', type: 'standard', owners: 0, ownerIds: [], later: 0, laterIds: [] }
+				]
+			})
+		).toEqual([
+			{ space: 'team', accountId: 'a' },
+			{ space: 'team', accountId: 'b' },
+			{ space: 'channel:löhne', accountId: 'a' },
+			{ space: 'channel:löhne', accountId: 'b' },
+			{ space: 'channel:extern', accountId: 'c' }
+		]);
+
+		// Ohne Welle im Stichtag geht nichts
+		const early = await activateMembers(NAME, 'team', graph.client);
+		expect(early.ok).toBe(false);
+		expect(early.error).toContain('erst am Stichtag');
+		const [wave] = await db.insert(s.waves).values({ name: 'Welle 1', phase: 'quiet' }).returning();
+		await db.update(s.areas).set({ waveId: wave.id }).where(eq(s.areas.id, ids.area));
+		expect((await activateMembers(NAME, 'team', graph.client)).ok).toBe(false);
+		let view = (await loadPlan({ waveId: null, check: false })).teams.find(
+			(t) => t.kind === 'team'
+		)!;
+		expect(view.activation).toEqual({ total: 5, done: 0, allowed: false, atCutover: false });
+		await db.update(s.waves).set({ phase: 'cutover' }).where(eq(s.waves.id, wave.id));
+
+		// Fehlende Berechtigung: nichts gemerkt, verständliche Meldung
+		graph.state.memberAnswer = 'denied';
+		const denied = await activateMembers(NAME, 'team', graph.client);
+		expect(denied.ok).toBe(false);
+		expect(denied.error).toContain('TeamMember.ReadWrite.All');
+
+		graph.state.memberAnswer = 'ok';
+		const before = graph.state.posts.length;
+		const r = await activateMembers(NAME, 'team', graph.client);
+		expect(r).toMatchObject({ ok: true, added: 4, already: 0, skipped: 1, total: 5 });
+		const calls = graph.state.posts.slice(before);
+		expect(calls.map((c) => c.path)).toEqual([
+			`/teams/${TEAM_ID}/members`,
+			`/teams/${TEAM_ID}/members`,
+			`/teams/${TEAM_ID}/channels/${encodeURIComponent('19:loehne@thread.tacv2')}/members`,
+			`/teams/${TEAM_ID}/channels/${encodeURIComponent('19:loehne@thread.tacv2')}/members`
+		]);
+		expect(calls[0].body).toMatchObject({ roles: [] });
+
+		// Zweiter Lauf: nichts mehr zu tun, kein weiterer Aufruf
+		const again = await activateMembers(NAME, 'team', graph.client);
+		expect(again).toMatchObject({ ok: true, added: 0, already: 4, skipped: 1 });
+		expect(graph.state.posts.length).toBe(before + 4);
+		view = (await loadPlan({ waveId: null, check: false })).teams.find((t) => t.kind === 'team')!;
+		expect(view.activation).toEqual({ total: 5, done: 4, allowed: true, atCutover: true });
+		expect(view).not.toHaveProperty('laterIds.0');
+
+		// Archiv: Mitglied der Gruppe; „schon eingetragen“ zählt als erledigt
+		graph.state.memberAnswer = 'exists';
+		const archive = await activateMembers('Finanzen Archiv', 'archive', graph.client);
+		expect(archive).toMatchObject({ ok: true, added: 0, already: 1, total: 1 });
+		expect(graph.state.posts.at(-1)!.path).toBe(`/groups/${ARCHIVE_ID}/members/$ref`);
+		expect((await activateMembers('Unbekannt', 'team', graph.client)).error).toBe(
+			'fileshift hat das noch nicht angelegt.'
 		);
 	});
 });

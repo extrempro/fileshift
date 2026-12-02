@@ -200,6 +200,31 @@
 			{/if}
 		{/if}
 
+		{#if t.provisioned && t.activation.total > 0}
+			<div class="activation">
+				<div>
+					<strong>Mitglieder am Stichtag:</strong>
+					{t.activation.done} von {t.activation.total} freigeschaltet
+					{#if !t.activation.atCutover}
+						<span class="muted small">
+							· möglich, sobald die Welle aller beteiligten Bereiche auf „Stichtag“ steht
+						</span>
+					{/if}
+				</div>
+				{#if data.isAdmin && t.activation.allowed && t.activation.done < t.activation.total}
+					<form method="POST" action="?/freischalten" class="go">
+						<input type="hidden" name="name" value={t.name} />
+						<input type="hidden" name="art" value={t.kind} />
+						<label class="check">
+							<input type="checkbox" name="sicher" value="1" />
+							Ja, die Mitglieder von „{t.name}“ jetzt freischalten
+						</label>
+						<button class="btn" type="submit">Mitglieder freischalten</button>
+					</form>
+				{/if}
+			</div>
+		{/if}
+
 		{#if data.isAdmin}
 			{@const what = t.kind === 'team' ? 'Team' : 'Archiv'}
 			{#if t.action === 'create'}
@@ -247,6 +272,21 @@
 {/each}
 
 <style>
+	.go {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 14px;
+		align-items: center;
+		margin-top: 12px;
+	}
+	.activation {
+		border-top: 1px solid var(--border);
+		margin-top: 14px;
+		padding-top: 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
 	.url {
 		display: flex;
 		gap: 8px;

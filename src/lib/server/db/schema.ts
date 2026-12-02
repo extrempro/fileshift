@@ -463,6 +463,11 @@ export const provisionedTeams = pgTable(
 			.array()
 			.notNull()
 			.default(sql`'{}'::text[]`),
+		/** Am Stichtag freigeschaltete Mitglieder: „<Raum>|<Konto-ID>“ */
+		membersAdded: text('members_added')
+			.array()
+			.notNull()
+			.default(sql`'{}'::text[]`),
 		/** Letzter Fehler; leer, wenn der letzte Lauf durchlief */
 		error: text('error'),
 		createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),

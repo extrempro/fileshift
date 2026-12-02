@@ -1,0 +1,1 @@
+ALTER TABLE "provisioned_team" ADD COLUMN "members_added" text[] DEFAULT '{}'::text[] NOT NULL;

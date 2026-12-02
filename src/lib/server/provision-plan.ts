@@ -15,7 +15,8 @@ import {
 	areas,
 	mappings,
 	provisionedChannels,
-	provisionedTeams
+	provisionedTeams,
+	waves
 } from './db/schema.ts';
 import { graphGet, type GraphGet } from './graph.ts';
 import { getSetting, setSetting } from './settings.ts';
@@ -60,7 +61,48 @@ export interface PlanChannel {
 	ownerIds: string[];
 	/** Mitglieder, die am Stichtag freigeschaltet werden */
 	later: number;
+	/** Konto-IDs dieser Mitglieder */
+	laterIds: string[];
 }
+
+export interface MemberTarget {
+	/** „team“, „archive“ oder „channel:<Name in Kleinbuchstaben>“ */
+	space: string;
+	accountId: string;
+}
+
+/** Schlüssel, unter dem ein freigeschaltetes Mitglied gemerkt wird. */
+export const memberKey = (t: MemberTarget) => `${t.space}|${t.accountId}`;
+
+/**
+ * Wer am Stichtag wo dazukommt. Wer in einen privaten Kanal soll, muss auch im Team
+ * sein; solche Personen werden deshalb zuerst Mitglied des Teams.
+ */
+export function memberTargets(team: Pick<PlanTeam, 'kind' | 'owners' | 'laterIds' | 'channels'>) {
+	if (team.kind === 'archive') {
+		return team.laterIds.map((accountId) => ({ space: 'archive', accountId }));
+	}
+	const inTeam = new Set([...team.owners, ...team.laterIds]);
+	const out: MemberTarget[] = team.laterIds.map((accountId) => ({ space: 'team', accountId }));
+	for (const c of team.channels) {
+		if (c.type !== 'private') continue;
+		for (const id of [...c.ownerIds, ...c.laterIds]) {
+			if (inTeam.has(id)) continue;
+			inTeam.add(id);
+			out.push({ space: 'team', accountId: id });
+		}
+	}
+	for (const c of team.channels) {
+		if (c.type === 'standard') continue;
+		for (const accountId of c.laterIds) {
+			out.push({ space: `channel:${c.name.trim().toLowerCase()}`, accountId });
+		}
+	}
+	return out;
+}
+
+/** Ab diesen Phasen der Welle dürfen Mitglieder freigeschaltet werden. */
+export const ACTIVATION_PHASES = ['cutover', 'done'];
 
 export type PlanAction = 'create' | 'exists' | 'check' | 'blocked' | 'provisioning' | 'ready';
 
@@ -71,6 +113,10 @@ export interface PlanTeam {
 	/** Konto-IDs der künftigen Besitzer */
 	owners: string[];
 	later: number;
+	/** Konto-IDs der Mitglieder, die am Stichtag dazukommen */
+	laterIds: string[];
+	/** Wellen der beteiligten Bereiche; null = Bereich ohne Welle */
+	waveIds: (string | null)[];
 	channels: PlanChannel[];
 	/** Stand in Microsoft 365: null = nicht geprüft */
 	existing: ExistingGroup[] | null;
@@ -134,12 +180,13 @@ export function buildPlan(input: {
 					seen.add(key);
 					if (type === 'standard') {
 						if (key !== lower(DEFAULT_CHANNEL))
-							channels.push({ name, type, owners: 0, ownerIds: [], later: 0 });
+							channels.push({ name, type, owners: 0, ownerIds: [], later: 0, laterIds: [] });
 						continue;
 					}
 					const cSpace = spaceKey(type, g.name, name);
 					const cOwners = peopleIn(areaIds, cSpace, ['owner']);
 					const cLater = peopleIn(areaIds, cSpace, ['member']);
+					for (const o of cOwners) cLater.delete(o);
 					if (cOwners.size === 0) {
 						problems.push(
 							`Der ${type === 'private' ? 'private' : 'geteilte'} Kanal „${name}“ hat keinen Besitzer.`
@@ -150,7 +197,8 @@ export function buildPlan(input: {
 						type,
 						owners: cOwners.size,
 						ownerIds: [...cOwners],
-						later: cLater.size
+						later: cLater.size,
+						laterIds: [...cLater]
 					});
 				}
 				channels.sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -225,6 +273,8 @@ export function buildPlan(input: {
 				areas: ownAreas.map((a) => a.name).sort((a, b) => a.localeCompare(b, 'de')),
 				owners: [...owners],
 				later: later.size,
+				laterIds: [...later],
+				waveIds: [...new Set(ownAreas.map((a) => a.waveId))],
 				channels,
 				existing,
 				action,
@@ -372,7 +422,7 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 	const db = getDb();
 	const plan = await computePlan(opts);
 	const ownerIds = [...new Set(plan.teams.flatMap((t) => t.owners))];
-	const [names, ownTeams, ownChannels] = await Promise.all([
+	const [names, ownTeams, ownChannels, waveRows] = await Promise.all([
 		ownerIds.length
 			? db
 					.select({ id: accounts.id, displayName: accounts.displayName })
@@ -380,8 +430,10 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 					.where(inArray(accounts.id, ownerIds))
 			: [],
 		db.select().from(provisionedTeams),
-		db.select().from(provisionedChannels).orderBy(provisionedChannels.name)
+		db.select().from(provisionedChannels).orderBy(provisionedChannels.name),
+		db.select({ id: waves.id, phase: waves.phase }).from(waves)
 	]);
+	const phaseOf = new Map(waveRows.map((w) => [w.id, w.phase]));
 	const nameOf = new Map(names.map((n) => [n.id, n.displayName]));
 	return {
 		pattern: plan.pattern,
@@ -389,8 +441,22 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 		checkError: plan.checkError,
 		teams: plan.teams.map((t) => {
 			const own = ownTeams.find((o) => o.kind === t.kind && o.nameKey === lower(t.name));
+			const targets = memberTargets(t);
+			const added = new Set(own?.membersAdded ?? []);
+			const atCutover = t.waveIds.every(
+				(id) => id !== null && ACTIVATION_PHASES.includes(phaseOf.get(id) ?? '')
+			);
 			return {
 				...t,
+				laterIds: undefined,
+				waveIds: undefined,
+				/** Freischalten der Mitglieder am Stichtag */
+				activation: {
+					total: targets.length,
+					done: targets.filter((x) => added.has(memberKey(x))).length,
+					allowed: own?.status === 'ready' && atCutover,
+					atCutover
+				},
 				owners: t.owners
 					.map((id) => nameOf.get(id) ?? 'unbekannt')
 					.sort((a, b) => a.localeCompare(b, 'de')),

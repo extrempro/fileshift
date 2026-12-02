@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { isItAdmin } from '#lib/server/auth/access.ts';
+import { activateMembers } from '#lib/server/activate.ts';
 import { audit } from '#lib/server/audit.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { waves } from '#lib/server/db/schema.ts';
@@ -50,6 +51,41 @@ export const actions = {
 		if (!result.ok)
 			return fail(400, { team: name, teamError: result.error, teamSteps: result.steps });
 		return { team: name, teamSteps: result.steps };
+	},
+
+	/** Am Stichtag: Mitglieder in Team, Kanäle oder Archiv eintragen. */
+	freischalten: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '').slice(0, 200);
+		if (!name) error(400, 'Ungültiges Team.');
+		const kind = form.get('art') === 'archive' ? 'archive' : 'team';
+		if (form.get('sicher') !== '1') {
+			return fail(400, {
+				team: name,
+				teamError: 'Bitte bestätige das Freischalten mit dem Häkchen.'
+			});
+		}
+		const result = await activateMembers(name, kind);
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: result.ok ? 'teams.mitglieder_freigeschaltet' : 'teams.freischalten_fehlgeschlagen',
+			objectType: kind,
+			objectId: name,
+			after: {
+				added: result.added,
+				already: result.already,
+				skipped: result.skipped,
+				total: result.total,
+				error: result.error
+			}
+		});
+		const steps = [
+			`${result.added} neu eingetragen, ${result.already} waren schon eingetragen.`,
+			...(result.skipped > 0 ? [`${result.skipped} deaktivierte Konten wurden ausgelassen.`] : [])
+		];
+		if (!result.ok) return fail(400, { team: name, teamError: result.error, teamSteps: steps });
+		return { team: name, teamSteps: steps };
 	},
 
 	adresse: async ({ request, locals }) => {

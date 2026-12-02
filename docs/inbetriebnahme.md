@@ -156,6 +156,12 @@ das Anlegen genauso; du trägst die Adressen dann auf der Seite „Teams“ von 
 Kanal unter „Dateien“ → „In SharePoint öffnen“, die Adresse aus der Adresszeile bis einschließlich
 des Kanalordners).
 
+**Mitglieder am Stichtag (ab Version 0.23.0):** Zum Freischalten braucht die App zusätzlich
+`ChannelMember.ReadWrite.All` (private und geteilte Kanäle) und, falls es Archive gibt,
+`GroupMember.ReadWrite.All`. `GroupMember.ReadWrite.All` erlaubt das Ändern der Mitglieder aller
+Gruppen; du kannst sie erst kurz vor dem Stichtag vergeben und danach wieder entziehen. Der Knopf
+„Mitglieder freischalten“ erscheint je Team, sobald die Welle auf „Stichtag“ steht.
+
 Ablauf:
 
 1. Seite „Teams“ öffnen, „Gegen Microsoft 365 prüfen“.
