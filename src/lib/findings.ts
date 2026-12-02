@@ -186,3 +186,71 @@ export function formatBytes(bytes: number | string | bigint): string {
 export function formatNumber(n: number): string {
 	return n.toLocaleString('de-DE');
 }
+
+/**
+ * Texte für die Bereichsansicht (Schritt „Dateien bereinigen“): ohne Fachbegriffe,
+ * aus Sicht der Menschen, die mit den Dateien arbeiten.
+ */
+export interface AreaRuleText {
+	title: string;
+	why: string;
+	how: string;
+}
+
+export const AREA_RULES: Record<string, AreaRuleText> = {
+	path_length: {
+		title: 'Ordner und Namen zu lang',
+		why: 'Ordnernamen und Dateiname zusammen sind hier länger, als Teams erlaubt. Diese Dateien können nicht umziehen.',
+		how: 'Kürze lange Ordnernamen oder leg die Dateien weniger tief verschachtelt ab. Oft reicht es, einen Ordner weit oben umzubenennen.'
+	},
+	local_path_length: {
+		title: 'Sehr lange Pfade',
+		why: 'Diese Dateien ziehen um. Wer sie später mit OneDrive auf den PC holt, kann sie wegen der Länge aber vielleicht nicht in Word oder Excel öffnen.',
+		how: 'Wenn ihr die Dateien oft braucht: Ordnernamen kürzen oder flacher ablegen. Sonst kannst du das so lassen.'
+	},
+	invalid_char: {
+		title: 'Zeichen im Namen, die Teams nicht erlaubt',
+		why: 'Im Namen steht ein Zeichen, das Teams nicht annimmt, zum Beispiel : ? * " < > |. Diese Dateien können nicht umziehen.',
+		how: 'Benenne die Datei oder den Ordner um und ersetze das Zeichen, zum Beispiel durch einen Bindestrich.'
+	},
+	leading_trailing_space: {
+		title: 'Leerzeichen am Anfang oder Ende des Namens',
+		why: 'Der Name beginnt oder endet mit einem Leerzeichen. Das nimmt Teams nicht an.',
+		how: 'Benenne die Datei oder den Ordner um und lösche das Leerzeichen.'
+	},
+	reserved_name: {
+		title: 'Namen, die Teams für sich reserviert',
+		why: 'Diese Namen sind in Teams vergeben und werden abgelehnt.',
+		how: 'Benenne die Datei oder den Ordner um, zum Beispiel mit einem Zusatz.'
+	},
+	nfd_name: {
+		title: 'Umlaute in Mac-Schreibweise',
+		why: 'Diese Namen wurden an einem Mac vergeben. Umlaute und Akzente sind darin anders gespeichert; das kann nach dem Umzug zu doppelten Dateien führen.',
+		how: 'Du musst nichts tun: fileshift gleicht die Schreibweise beim Umzug an. Wer mag, tippt den Namen einmal neu ein.'
+	},
+	excel_links: {
+		title: 'Excel-Dateien mit Verknüpfungen zu anderen Dateien',
+		why: 'Diese Arbeitsmappen holen Werte aus anderen Dateien auf dem Laufwerk. Nach dem Umzug zeigen diese Verknüpfungen ins Leere.',
+		how: 'Vorher musst du nichts tun. Nach dem Umzug setzt du die Verknüpfung in Excel unter „Daten › Verknüpfungen bearbeiten“ auf den neuen Ort. Die Liste hilft dir, nichts zu vergessen.'
+	}
+};
+
+/** Arten, die der Bereich in Schritt 2 selbst bereinigt, in dieser Reihenfolge. */
+export const AREA_RULE_ORDER = Object.keys(AREA_RULES);
+
+const BAD_CHARS = /["*:<>?\\|-]/g;
+
+/** Hinweis zu einem einzelnen Fund, z. B. ein Namensvorschlag. Leer, wenn es keinen gibt. */
+export function areaHint(rule: string, path: string, details: unknown): string {
+	const d = (details ?? {}) as { total?: number };
+	const name = path.split('/').pop() ?? path;
+	if (rule === 'path_length' && typeof d.total === 'number' && d.total > 400) {
+		return `${d.total - 400} Zeichen zu lang`;
+	}
+	if (rule === 'invalid_char') {
+		const better = name.replace(BAD_CHARS, '-').trim();
+		return better && better !== name ? `Vorschlag: „${better}“` : '';
+	}
+	if (rule === 'leading_trailing_space') return `Vorschlag: „${name.trim()}“`;
+	return '';
+}

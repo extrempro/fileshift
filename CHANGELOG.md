@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.11.0 · 02.12.2026 · Bereichsansicht: Dateien bereinigen
+
+- Neu: Schritt 2 zeigt dem Bereich, welche Dateien und Ordner so nicht umziehen können: zu lange Pfade, unzulässige Zeichen und Namen, Excel-Verknüpfungen. Zu jeder Art steht in einfachen Worten, was los ist und wie man es behebt, oft mit Namensvorschlag.
+- Die Liste lässt sich je Art oder ganz herunterladen.
+- „IT um Hilfe bitten“ schickt eine Rückfrage an die IT; die Antwort erscheint an derselben Stelle.
+- Behoben: Der aktuelle Menüpunkt war beim ersten Laden einer Seite nicht hervorgehoben.
+
 ## 0.10.0 · 02.12.2026 · Bereichsansicht: Struktur prüfen
 
 - Neu: Verantwortliche und Vertretungen sehen nach der Anmeldung ihren Bereich. Im ersten Schritt steht je Ordner, wohin er umzieht, in einfachen Worten.

@@ -269,6 +269,13 @@ Einzelheiten zu Schritt 1:
 - Die IT bearbeitet Rückfragen unter „Rückfragen“ (antworten, erledigen); die Navigation zeigt die Zahl der offenen.
 - Die IT-Rollen geben keinen Zugang zur Bereichsansicht. Wer sie sehen will, braucht eine Zuweisung im Bereich.
 
+Einzelheiten zu Schritt 2:
+
+- Zum Bereich gehören die Funde des letzten Scans in seinen Ordnern, die umziehen. Hat ein Unterordner eine eigene Mapping-Zeile, entscheidet die tiefste Zeile; Ordner, die auf der NAS bleiben, zählen nicht.
+- Gezeigt werden die Arten, die der Bereich selbst bereinigt: Pfadlänge, Zeichen und Namen, Excel-Verknüpfungen. Je Art die ersten 25 Einträge; alle stehen in der Liste zum Herunterladen (CSV, je Art oder gesamt).
+- Sehr große Dateien und besondere Dateitypen werden nur gezählt und in Schritt 4 entschieden. Nicht lesbare Einträge klärt die IT; automatisch Ausgeschlossenes und Ausnahmen werden nur gezählt.
+- „IT um Hilfe bitten“ legt je Art eine Rückfrage an; die Antwort steht bei der Art.
+
 Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der Umsetzung angepasst).
 
 ---

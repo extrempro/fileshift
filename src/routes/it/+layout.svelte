@@ -6,21 +6,25 @@
 
 	// Nur fertige Bereiche erscheinen in der Navigation.
 	const nav = [
-		{ href: resolve('/it'), label: 'Übersicht' },
-		{ href: resolve('/it/pruefbericht'), label: 'Prüfbericht' },
-		{ href: resolve('/it/berechtigungen'), label: 'Berechtigungen' },
-		{ href: resolve('/it/vorschlaege'), label: 'Vorschläge' },
-		{ href: resolve('/it/mapping'), label: 'Mapping' },
-		{ href: resolve('/it/zustaendigkeiten'), label: 'Zuständigkeiten' },
-		{ href: resolve('/it/rueckfragen'), label: 'Rückfragen' },
-		{ href: resolve('/it/quellen'), label: 'Quellen' },
-		{ href: resolve('/it/einstellungen'), label: 'Einstellungen' }
+		{ path: '/it', href: resolve('/it'), label: 'Übersicht' },
+		{ path: '/it/pruefbericht', href: resolve('/it/pruefbericht'), label: 'Prüfbericht' },
+		{ path: '/it/berechtigungen', href: resolve('/it/berechtigungen'), label: 'Berechtigungen' },
+		{ path: '/it/vorschlaege', href: resolve('/it/vorschlaege'), label: 'Vorschläge' },
+		{ path: '/it/mapping', href: resolve('/it/mapping'), label: 'Mapping' },
+		{
+			path: '/it/zustaendigkeiten',
+			href: resolve('/it/zustaendigkeiten'),
+			label: 'Zuständigkeiten'
+		},
+		{ path: '/it/rueckfragen', href: resolve('/it/rueckfragen'), label: 'Rückfragen' },
+		{ path: '/it/quellen', href: resolve('/it/quellen'), label: 'Quellen' },
+		{ path: '/it/einstellungen', href: resolve('/it/einstellungen'), label: 'Einstellungen' }
 	];
 
-	// Unterseiten (z. B. ein einzelnes Mapping) gehören zum selben Menüpunkt.
-	const isCurrent = (href: string) =>
-		page.url.pathname === href ||
-		(href !== resolve('/it') && page.url.pathname.startsWith(href + '/'));
+	// Unterseiten (z. B. ein einzelnes Mapping) gehören zum selben Menüpunkt. Verglichen
+	// wird mit dem festen Pfad: resolve() liefert auf dem Server relative Adressen.
+	const isCurrent = (path: string) =>
+		page.url.pathname === path || (path !== '/it' && page.url.pathname.startsWith(path + '/'));
 </script>
 
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -29,7 +33,7 @@
 		<div class="brand">fileshift</div>
 		{#each nav as item (item.href)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
-			<a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+			<a href={item.href} aria-current={isCurrent(item.path) ? 'page' : undefined}>
 				{item.label}
 				{#if item.label === 'Rückfragen' && data.openRequests > 0}
 					<span class="count">{data.openRequests}<span class="visually-hidden"> offen</span></span>

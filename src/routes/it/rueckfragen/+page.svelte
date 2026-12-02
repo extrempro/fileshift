@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { ruleInfo } from '#lib/findings.ts';
 	import { REQUEST_KIND_LABEL, REQUEST_STATUS_LABEL } from '#lib/requests.ts';
 	let { data, form } = $props();
 	const when = (d: Date) =>
@@ -46,6 +47,8 @@
 			<p class="small">
 				Betrifft: <a href={resolve('/it/mapping/[id]', { id: r.mappingId })}>{r.mappingPath}</a>
 			</p>
+		{:else if r.rule}
+			<p class="small">Betrifft: {ruleInfo(r.rule).label} (Schritt „Dateien bereinigen“)</p>
 		{:else if r.kind === 'change'}
 			<p class="small muted">Die betroffene Zeile im Mapping gibt es nicht mehr.</p>
 		{/if}

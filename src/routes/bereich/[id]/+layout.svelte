@@ -1,17 +1,27 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	let { data, children } = $props();
 	const others = $derived(data.areas.filter((a) => a.areaId !== data.area.id));
 	const owners = $derived(data.area.people.filter((p) => p.role === 'owner'));
 	const deputies = $derived(data.area.people.filter((p) => p.role === 'deputy'));
-	// Nur fertige Schritte sind anklickbar
-	const steps = [
-		{ label: 'Struktur prüfen', ready: true },
-		{ label: 'Dateien bereinigen', ready: false },
-		{ label: 'Zugriff bestätigen', ready: false },
-		{ label: 'Alte Daten und Sonderfälle', ready: false },
-		{ label: 'Freigeben', ready: false }
-	];
+	// Nur fertige Schritte sind anklickbar. Der aktuelle Schritt wird über die Route
+	// erkannt: resolve() liefert beim Rendern auf dem Server relative Adressen.
+	const steps = $derived([
+		{
+			label: 'Struktur prüfen',
+			route: '/bereich/[id]',
+			href: resolve('/bereich/[id]', { id: data.area.id })
+		},
+		{
+			label: 'Dateien bereinigen',
+			route: '/bereich/[id]/dateien',
+			href: resolve('/bereich/[id]/dateien', { id: data.area.id })
+		},
+		{ label: 'Zugriff bestätigen', route: null, href: null },
+		{ label: 'Alte Daten und Sonderfälle', route: null, href: null },
+		{ label: 'Freigeben', route: null, href: null }
+	]);
 </script>
 
 <div class="areahead">
@@ -39,9 +49,10 @@
 <nav aria-label="Schritte" class="steps">
 	<ol>
 		{#each steps as step, i (step.label)}
-			<li class:todo={!step.ready}>
-				{#if step.ready}
-					<a href={resolve('/bereich/[id]', { id: data.area.id })} aria-current="step">
+			<li class:todo={!step.href}>
+				{#if step.href}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+					<a href={step.href} aria-current={page.route.id === step.route ? 'step' : undefined}>
 						<span class="nr">{i + 1}</span>
 						{step.label}
 					</a>
@@ -100,7 +111,7 @@
 		color: var(--text);
 		min-height: 40px;
 	}
-	.steps li a {
+	.steps li a[aria-current] {
 		border-color: var(--border-strong);
 		font-weight: 600;
 		background: var(--surface);

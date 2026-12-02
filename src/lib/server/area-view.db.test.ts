@@ -139,4 +139,95 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Struktur prüfen', () => {
 		expect(rows[0].agreed).toBe(false);
 		expect(v.structureProgress(rows)).toEqual({ total: 2, agreed: 1, done: false });
 	});
+
+	it('Schritt 2: Funde des Bereichs, gebündelt; tiefste Zeile entscheidet', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { findings, scans, sources } = await import('./db/schema.ts');
+		const v = await import('./area-view.ts');
+		const { createMapping, updateMapping } = await import('./mappings.ts');
+		const db = getDb();
+		expect(await v.areaFindingGroups(ids.area)).toBeNull();
+		const [src] = await db.select().from(sources).limit(1);
+		const [scan] = await db
+			.insert(scans)
+			.values({ status: 'done', finishedAt: new Date() })
+			.returning();
+		const f = (path: string, rule: string, severity: string, extra: object = {}) => ({
+			scanId: scan.id,
+			sourceId: src.id,
+			path,
+			rule,
+			severity,
+			...extra
+		});
+		await db.insert(findings).values([
+			f('Finanzen/a:b.txt', 'invalid_char', 'blocker'),
+			f('Finanzen/Löhne/lang.docx', 'path_length', 'blocker', { details: { total: 420 } }),
+			f('Finanzen/Sub/alt.xlsx', 'excel_links', 'warning'),
+			f('Finanzen/big.bin', 'very_large', 'warning'),
+			f('Finanzen/Thumbs.db', 'excluded_windows', 'excluded'),
+			f('Finanzen/ok?.txt', 'invalid_char', 'blocker', { status: 'exception' }),
+			f('Finanzen/geheim', 'unreadable', 'blocker'),
+			f('Einkauf/x?.txt', 'invalid_char', 'blocker'),
+			// gleicher Anfang, aber anderer Ordner
+			f('Finanzenplan/y:.txt', 'invalid_char', 'blocker')
+		]);
+		const g = (await v.areaFindingGroups(ids.area))!;
+		expect(g.groups.map((x) => [x.rule, x.blocker, x.count])).toEqual([
+			['path_length', true, 1],
+			['invalid_char', true, 1],
+			['excel_links', false, 1]
+		]);
+		expect(g.groups[0].items[0]).toMatchObject({
+			path: 'Finanzen/Löhne/lang.docx',
+			hint: '20 Zeichen zu lang'
+		});
+		expect(g.groups[1].items[0].hint).toBe('Vorschlag: „a-b.txt“');
+		expect(g).toMatchObject({ blockers: 2, later: 1, unreadable: 1, excluded: 1, exceptions: 1 });
+
+		const all = await v.areaFindingsCsv(ids.area, null);
+		expect(all.rows).toBe(3);
+		expect(all.csv).toContain('"Finanzen/Löhne";"lang.docx";"20 Zeichen zu lang"');
+		expect(all.csv).not.toContain('Einkauf');
+		expect((await v.areaFindingsCsv(ids.area, 'excel_links')).rows).toBe(1);
+
+		// Unterordner gehört einem anderen Bereich: seine Funde wandern mit
+		await createMapping(
+			src.id,
+			'Finanzen/Sub',
+			null,
+			team({ teamName: 'Einkauf', areaId: ids.other })
+		);
+		// Ordner bleibt auf der NAS: seine Funde zählen nicht mehr
+		await updateMapping(ids.m2, team({ targetKind: 'nas' }));
+		const after = (await v.areaFindingGroups(ids.area))!;
+		expect(after.groups.map((x) => x.rule)).toEqual(['invalid_char']);
+		expect((await v.areaFindingGroups(ids.other))!.groups.map((x) => [x.rule, x.count])).toEqual([
+			['invalid_char', 1],
+			['excel_links', 1]
+		]);
+	});
+
+	it('Schritt 2: IT um Hilfe bitten', async () => {
+		const v = await import('./area-view.ts');
+		const r = await import('./requests.ts');
+		expect(await v.requestHelp(ids.area, 'gibt_es_nicht', 'Hilfe bitte', ids.ina)).toBeNull();
+		const row = await v.requestHelp(
+			ids.area,
+			'invalid_char',
+			'Wie benenne ich 200 Dateien um?',
+			ids.ina
+		);
+		expect(row).toMatchObject({ kind: 'help', reference: 'invalid_char', status: 'open' });
+		expect((await r.listRequests())[0]).toMatchObject({
+			kind: 'help',
+			rule: 'invalid_char',
+			mappingId: null
+		});
+		await r.answerRequest(row!.id, 'Wir schicken dir ein Werkzeug.', ids.ina);
+		expect(await v.areaHelpRequests(ids.area)).toMatchObject([
+			{ rule: 'invalid_char', status: 'answered', answer: 'Wir schicken dir ein Werkzeug.' }
+		]);
+		expect(await v.areaHelpRequests(ids.other)).toEqual([]);
+	});
 });

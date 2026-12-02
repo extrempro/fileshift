@@ -81,7 +81,9 @@ export async function listRequests(statuses: RequestStatus[] = ['open', 'answere
 		createdByName: x.createdByName,
 		/** Mapping-Zeile, auf die sich ein Änderungswunsch bezieht (null, wenn gelöscht) */
 		mappingId: x.r.reference && pathById.has(x.r.reference) ? x.r.reference : null,
-		mappingPath: x.r.reference ? (pathById.get(x.r.reference) ?? null) : null
+		mappingPath: x.r.reference ? (pathById.get(x.r.reference) ?? null) : null,
+		/** Art der Funde, zu der um Hilfe gebeten wird */
+		rule: x.r.kind === 'help' ? x.r.reference : null
 	}));
 }
 

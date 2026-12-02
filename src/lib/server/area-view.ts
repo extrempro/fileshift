@@ -3,9 +3,11 @@
  * Alle Funktionen arbeiten nur innerhalb des angegebenen Bereichs.
  */
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { AREA_RULES, AREA_RULE_ORDER, areaHint, ruleInfo } from '../findings.ts';
 import { getDb } from './db/index.ts';
-import { mappings, requests } from './db/schema.ts';
-import { listMappings } from './mappings.ts';
+import { findings, mappings, requests, scans, sources } from './db/schema.ts';
+import { latestScanId, listMappings } from './mappings.ts';
+import { csvCell } from './report.ts';
 import { createRequest } from './requests.ts';
 
 /** Schritt 1: Zeilen des Bereichs mit Stand der Abstimmung. */
@@ -132,4 +134,176 @@ export async function requestChange(
 		text,
 		createdBy: accountId
 	});
+}
+
+// ---------------------------------------------------------------------------
+// Schritt 2: Dateien bereinigen
+// ---------------------------------------------------------------------------
+
+/** Wie viele Funde je Art die Seite direkt zeigt; alle stehen in der Liste zum Herunterladen */
+export const AREA_FINDINGS_SHOWN = 25;
+
+/**
+ * Funde des Bereichs: Der Pfad liegt in einem Ordner des Bereichs, der umzieht.
+ * Gibt es für einen Unterordner eine eigene Zeile, entscheidet die tiefste.
+ */
+const inArea = (areaId: string) => sql`exists (
+	select 1 from mapping m
+	where m.source_id = "finding"."source_id" and m.area_id = ${areaId} and m.target_kind <> 'nas'
+	and ("finding"."path" = m.source_path
+		or left("finding"."path", length(m.source_path) + 1) = m.source_path || '/')
+	and not exists (
+		select 1 from mapping d
+		where d.source_id = "finding"."source_id" and length(d.source_path) > length(m.source_path)
+		and ("finding"."path" = d.source_path
+			or left("finding"."path", length(d.source_path) + 1) = d.source_path || '/')))`;
+
+/** Schritt 2: offene Funde des Bereichs, gebündelt nach Art. */
+export async function areaFindingGroups(areaId: string) {
+	const db = getDb();
+	const scanId = await latestScanId();
+	if (!scanId) return null;
+	const [scan] = await db
+		.select({ finishedAt: scans.finishedAt })
+		.from(scans)
+		.where(eq(scans.id, scanId))
+		.limit(1);
+	const base = and(eq(findings.scanId, scanId), inArea(areaId));
+	const counts = await db
+		.select({
+			rule: findings.rule,
+			severity: findings.severity,
+			status: findings.status,
+			n: sql<number>`count(*)::int`
+		})
+		.from(findings)
+		.where(base)
+		.groupBy(findings.rule, findings.severity, findings.status);
+
+	const open = counts.filter((c) => c.status === 'open');
+	const groups = [];
+	for (const rule of AREA_RULE_ORDER) {
+		const own = open.filter((c) => c.rule === rule);
+		const count = own.reduce((n, c) => n + c.n, 0);
+		if (count === 0) continue;
+		const items = await db
+			.select({ path: findings.path, details: findings.details, sourceName: sources.name })
+			.from(findings)
+			.innerJoin(sources, eq(sources.id, findings.sourceId))
+			.where(and(base, eq(findings.rule, rule), eq(findings.status, 'open')))
+			.orderBy(sources.name, findings.path)
+			.limit(AREA_FINDINGS_SHOWN);
+		groups.push({
+			rule,
+			blocker: own.some((c) => c.severity === 'blocker'),
+			count,
+			items: items.map((i) => ({
+				path: i.path,
+				sourceName: i.sourceName,
+				hint: areaHint(rule, i.path, i.details)
+			}))
+		});
+	}
+	// Blocker zuerst
+	groups.sort((a, b) => Number(b.blocker) - Number(a.blocker));
+	const sum = (pick: (c: (typeof counts)[number]) => boolean) =>
+		counts.filter(pick).reduce((n, c) => n + c.n, 0);
+	const category = (rule: string) => ruleInfo(rule).category;
+	return {
+		scanFinishedAt: scan?.finishedAt ?? null,
+		groups,
+		/** Funde, die den Umzug verhindern */
+		blockers: groups.filter((g) => g.blocker).reduce((n, g) => n + g.count, 0),
+		/** Große Dateien und besondere Dateitypen: Entscheidung in Schritt 4 */
+		later: sum((c) => c.status === 'open' && ['size', 'type'].includes(category(c.rule))),
+		/** Nicht lesbar: klärt die IT */
+		unreadable: sum((c) => c.status === 'open' && category(c.rule) === 'access'),
+		/** Systemdateien, die nicht mit umziehen */
+		excluded: sum((c) => category(c.rule) === 'auto'),
+		/** Von der IT als Ausnahme anerkannt */
+		exceptions: sum((c) => c.status === 'exception')
+	};
+}
+
+/** Liste zum Herunterladen: alle offenen Funde des Bereichs, auf Wunsch nur eine Art. */
+export async function areaFindingsCsv(areaId: string, rule: string | null) {
+	const scanId = await latestScanId();
+	const rules = rule ? [rule] : AREA_RULE_ORDER;
+	const rows = scanId
+		? await getDb()
+				.select({
+					path: findings.path,
+					rule: findings.rule,
+					severity: findings.severity,
+					details: findings.details,
+					sourceName: sources.name
+				})
+				.from(findings)
+				.innerJoin(sources, eq(sources.id, findings.sourceId))
+				.where(
+					and(
+						eq(findings.scanId, scanId),
+						inArea(areaId),
+						eq(findings.status, 'open'),
+						inArray(findings.rule, rules)
+					)
+				)
+				.orderBy(findings.rule, sources.name, findings.path)
+				.limit(100_000)
+		: [];
+	const head = [
+		'Art',
+		'Muss vor dem Umzug behoben werden',
+		'Laufwerk',
+		'Ordner',
+		'Name',
+		'Hinweis',
+		'So behebst du es'
+	];
+	const lines = [head.map(csvCell).join(';')];
+	for (const r of rows) {
+		const i = r.path.lastIndexOf('/');
+		lines.push(
+			[
+				AREA_RULES[r.rule]?.title ?? r.rule,
+				r.severity === 'blocker' ? 'ja' : 'nein',
+				r.sourceName,
+				i < 0 ? '' : r.path.slice(0, i),
+				r.path.slice(i + 1),
+				areaHint(r.rule, r.path, r.details),
+				AREA_RULES[r.rule]?.how ?? ''
+			]
+				.map(csvCell)
+				.join(';')
+		);
+	}
+	return { rows: rows.length, csv: `${String.fromCharCode(0xfeff)}${lines.join('\r\n')}\r\n` };
+}
+
+/** „IT um Hilfe bitten“ zu einer Art von Funden. */
+export async function requestHelp(areaId: string, rule: string, text: string, accountId: string) {
+	if (!AREA_RULES[rule]) return null;
+	return createRequest({ areaId, kind: 'help', reference: rule, text, createdBy: accountId });
+}
+
+/** Offene und beantwortete Bitten um Hilfe des Bereichs, neueste zuerst. */
+export async function areaHelpRequests(areaId: string) {
+	return getDb()
+		.select({
+			id: requests.id,
+			rule: requests.reference,
+			text: requests.text,
+			status: requests.status,
+			answer: requests.answer,
+			createdAt: requests.createdAt
+		})
+		.from(requests)
+		.where(
+			and(
+				eq(requests.areaId, areaId),
+				eq(requests.kind, 'help'),
+				inArray(requests.status, ['open', 'answered'])
+			)
+		)
+		.orderBy(desc(requests.createdAt));
 }
