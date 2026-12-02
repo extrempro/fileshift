@@ -3,12 +3,13 @@
  * Keine Server-Abhängigkeiten.
  */
 
-export type Category = 'len' | 'name' | 'size' | 'type' | 'access' | 'auto';
+export type Category = 'len' | 'name' | 'size' | 'link' | 'type' | 'access' | 'auto';
 
 export const CATEGORIES: { id: Category; label: string }[] = [
 	{ id: 'len', label: 'Pfadlänge' },
 	{ id: 'name', label: 'Zeichen & Namen' },
 	{ id: 'size', label: 'Dateigröße' },
+	{ id: 'link', label: 'Verknüpfungen' },
 	{ id: 'type', label: 'Dateitypen' },
 	{ id: 'access', label: 'Nicht lesbar' },
 	{ id: 'auto', label: 'Ausgeschlossen' }
@@ -73,6 +74,13 @@ export const RULES: Record<string, RuleInfo> = {
 		problem:
 			'Sehr große Dateien lassen sich schlecht synchronisieren und belegen viel Speicher im Tenant.',
 		fix: 'Mit dem Bereich klären, ob die Datei in Teams gebraucht wird.'
+	},
+	excel_links: {
+		category: 'link',
+		label: 'Excel-Verknüpfung',
+		problem:
+			'Die Arbeitsmappe verweist auf andere Dateien über einen Laufwerks- oder Netzwerkpfad. Solche Verknüpfungen werden beim Umzug nicht umgeschrieben und zeigen danach ins Leere.',
+		fix: 'Vorher nichts tun. Nach dem Umzug die Verknüpfung in Excel unter „Daten › Verknüpfungen bearbeiten“ auf den neuen Ort setzen.'
 	},
 	type_access: {
 		category: 'type',

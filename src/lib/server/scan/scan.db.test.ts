@@ -8,6 +8,11 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeTestDb, resetTestDb, testDbUrl } from '../db/test-db.ts';
+import { makeZip } from './zip-testhilfe.ts';
+
+const LINK = 'file:///\\\\nas-a\\abt\\Planung.xlsx';
+const relsWith = (target: string) =>
+	`<Relationships><Relationship Id="r1" Type="t" Target="${target}" TargetMode="External"/></Relationships>`;
 
 describe.skipIf(!testDbUrl)('Scanner', () => {
 	let root: string;
@@ -35,6 +40,15 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 		await f('Marketing/Bestellungen.accdb');
 		await f('Marketing/._Bild.jpg');
 		await f('Technik/' + 'tief/'.repeat(70) + 'Datei.txt');
+		await mkdir(join(root, 'Einkauf'), { recursive: true });
+		await writeFile(
+			join(root, 'Einkauf/Budget.xlsx'),
+			makeZip([{ name: 'xl/externalLinks/_rels/externalLink1.xml.rels', data: relsWith(LINK) }])
+		);
+		await writeFile(
+			join(root, 'Einkauf/Liste.xlsx'),
+			makeZip([{ name: 'xl/workbook.xml', data: '<workbook/>' }])
+		);
 
 		const { getDb } = await import('../db/index.ts');
 		const { sources } = await import('../db/schema.ts');
@@ -74,8 +88,14 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 			blocker: number;
 			excluded: number;
 		};
-		// 6 Dateien: Bericht, Alt, aux, Plakat, accdb, Datei.txt (ohne ausgeschlossene)
-		expect(stats.files).toBe(6);
+		// 8 Dateien: Bericht, Alt, aux, Plakat, accdb, Datei.txt, zwei Arbeitsmappen (ohne ausgeschlossene)
+		expect(stats.files).toBe(8);
+		expect((scan.stats as { excel: unknown }).excel).toEqual({
+			checked: 2,
+			withLinks: 1,
+			carriedOver: 0,
+			errors: 0
+		});
 		expect(stats.changes).toBeNull();
 
 		const fileRows = await db.select().from(files).where(eq(files.scanId, scanId));
@@ -89,7 +109,7 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 		expect(fin.foldersTotal).toBe(2);
 		expect(fin.bytesTotal).toBe(14n);
 		expect(fin.inactiveShare5y).toBe(33);
-		expect(folderRows.find((r) => r.path === '')!.filesTotal).toBe(6);
+		expect(folderRows.find((r) => r.path === '')!.filesTotal).toBe(8);
 
 		const found = await db.select().from(findings).where(eq(findings.scanId, scanId));
 		const has = (rule: string, path: string) =>
@@ -102,6 +122,12 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 		expect(has('reserved_name', 'Finanzen/aux.pdf')).toBe(true);
 		expect(has('invalid_char', 'Marketing/Herbst: Entwürfe')).toBe(true);
 		expect(has('type_access', 'Marketing/Bestellungen.accdb')).toBe(true);
+		expect(has('excel_links', 'Einkauf/Budget.xlsx')).toBe(true);
+		expect(has('excel_links', 'Einkauf/Liste.xlsx')).toBe(false);
+		expect(found.find((r) => r.rule === 'excel_links')!.details).toEqual({
+			links: 1,
+			targets: [LINK]
+		});
 		expect(found.some((r) => r.rule === 'path_length' && r.path.endsWith('Datei.txt'))).toBe(true);
 		// Datei in einem Ordner mit unzulässigem Namen ist selbst kein Fund
 		expect(has('invalid_char', 'Marketing/Herbst: Entwürfe/Plakat.indd')).toBe(false);
@@ -128,7 +154,8 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 		expect((await r.listFindings(scanId, { q: '%' })).total).toBe(0);
 
 		const options = await r.filterOptions(scanId);
-		expect(options.tops).toEqual(['Finanzen', 'Marketing', 'Technik']);
+		expect(options.tops).toEqual(['Einkauf', 'Finanzen', 'Marketing', 'Technik']);
+		expect((await r.listFindings(scanId, { category: 'link' })).total).toBe(1);
 
 		const acc = await upsertAccountFromLogin({
 			entraId: '00000000-0000-4000-8000-0000000000cc',
@@ -163,6 +190,13 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 			changed: 1,
 			deleted: 1,
 			moved: 1
+		});
+		// Unveränderte Arbeitsmappen werden nicht erneut geöffnet, der Fund wird übernommen
+		expect((scan.stats as { excel: unknown }).excel).toEqual({
+			checked: 0,
+			withLinks: 0,
+			carriedOver: 1,
+			errors: 0
 		});
 		const exception = await db.select().from(findings).where(eq(findings.status, 'exception'));
 		expect(exception).toHaveLength(1);

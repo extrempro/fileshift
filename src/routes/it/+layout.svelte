@@ -9,7 +9,8 @@
 		{ href: resolve('/it'), label: 'Übersicht' },
 		{ href: resolve('/it/pruefbericht'), label: 'Prüfbericht' },
 		{ href: resolve('/it/berechtigungen'), label: 'Berechtigungen' },
-		{ href: resolve('/it/quellen'), label: 'Quellen' }
+		{ href: resolve('/it/quellen'), label: 'Quellen' },
+		{ href: resolve('/it/einstellungen'), label: 'Einstellungen' }
 	];
 </script>
 

@@ -188,7 +188,7 @@ Ausgeschlossene Dateien werden je Ordner und Regel zu einem Fund mit Anzahl zusa
 
 ### Warnungen (funktioniert danach evtl. nicht)
 
-- Excel-Arbeitsmappen mit externen Verknüpfungen auf UNC- oder Laufwerkspfade (Auslesen der `externalLinks`-Teile in `.xlsx`/`.xlsm`)
+- Excel-Arbeitsmappen mit externen Verknüpfungen auf UNC- oder Laufwerkspfade (`.xlsx`, `.xlsm`, `.xlsb`, `.xltx`, `.xltm`): gelesen werden nur die Verweis-Dateien im Inneren der Arbeitsmappe, gespeichert die ersten fünf Ziele. Relative Verknüpfungen und Web-Adressen zählen nicht. Unveränderte Arbeitsmappen werden beim nächsten Scan nicht erneut geöffnet; kennwortgeschützte Arbeitsmappen lassen sich nicht prüfen.
 - Access-Datenbanken: `.mdb`, `.accdb`
 - Outlook-Datendateien: `.pst`
 - OneNote-Notizbücher als Ordner mit `.one`-Dateien
@@ -198,7 +198,7 @@ Ausgeschlossene Dateien werden je Ordner und Regel zu einem Fund mit Anzahl zusa
 
 ### Regelpflege
 
-- Regeln, Schwellwerte und Ausschlusslisten sind in den Einstellungen änderbar.
+- In den Einstellungen änderbar: Annahmen zur Pfadlänge, Schwelle für sehr große Dateien, Ausschluss von Verknüpfungen (.lnk), Ordnertiefe für Berechtigungen und der Zeitplan. Die Grenzen von SharePoint (400 Zeichen, 250 GB) und die Listen der Namen und Dateitypen sind fest.
 - Pro Bereich können Funde als **Ausnahme** markiert werden (mit Begründung und Person).
 
 ---

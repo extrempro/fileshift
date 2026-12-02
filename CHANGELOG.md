@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.4.0 · 02.12.2026 · Excel-Verknüpfungen und Einstellungen
+
+- Neu: Der Scan erkennt Excel-Arbeitsmappen, die über einen Laufwerks- oder Netzwerkpfad auf andere Dateien verweisen. Solche Verknüpfungen zeigen nach dem Umzug ins Leere. Der Prüfbericht nennt die Ziele.
+- Unveränderte Arbeitsmappen werden beim nächsten Scan nicht erneut geöffnet.
+- Neue Kategorie „Verknüpfungen“ im Prüfbericht.
+- Neue Seite „Einstellungen“: Uhrzeit des täglichen Scans, Annahmen zur Pfadlänge, Schwelle für sehr große Dateien, Umgang mit Verknüpfungen (.lnk) und Ordnertiefe für die Berechtigungen.
+
 ## 0.3.0 · 02.12.2026 · Berechtigungen
 
 - Neu: Der Scan liest die Rechte der Ordner aus – für die oberste Ebene und für alle Unterordner mit eigenen Rechten (bis zur dritten Ebene).

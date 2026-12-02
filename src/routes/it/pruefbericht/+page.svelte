@@ -31,6 +31,8 @@
 			total?: number;
 			count?: number;
 			bytes?: number;
+			targets?: string[];
+			links?: number;
 		}
 	);
 </script>
@@ -263,6 +265,17 @@
 					{#if selDetails.bytes}<p class="muted small">
 							Größe: {formatBytes(selDetails.bytes)}
 						</p>{/if}
+					{#if selDetails.targets}
+						<p class="muted small">Verweist auf:</p>
+						<ul class="targets">
+							{#each selDetails.targets as target (target)}<li class="mono">{target}</li>{/each}
+						</ul>
+						{#if selDetails.links && selDetails.links > selDetails.targets.length}
+							<p class="muted small">
+								und {selDetails.links - selDetails.targets.length} weitere Ziele
+							</p>
+						{/if}
+					{/if}
 				</div>
 				{#if selDetails.total}
 					<div>
@@ -468,6 +481,10 @@
 	}
 	.path {
 		color: var(--text);
+	}
+	.targets {
+		margin: 4px 0 0;
+		padding-left: 18px;
 	}
 	.box {
 		background: var(--bg);

@@ -20,7 +20,7 @@ fileshift unterstützt den Umzug der Abteilungs- und Transferlaufwerke nach Micr
 | Bisherige Zugriffsrechte auf Ordner                  | Laufwerke der NAS           | Vorschläge, wer im neuen Team Zugriff bekommt                    |
 | Entscheidungen, Freigaben, Rückfragen                | Eingaben in fileshift       | Nachvollziehbarkeit des Umzugs                                   |
 
-**Nicht** verarbeitet werden Dateiinhalte. (Ausnahme: Excel-Dateien werden auf Verknüpfungen zu anderen Laufwerken geprüft, ohne dass Inhalte gespeichert werden.)
+**Nicht** verarbeitet werden Dateiinhalte. Einzige Ausnahme: Bei Excel-Arbeitsmappen liest fileshift, ob sie auf Dateien in anderen Laufwerken verweisen. Gespeichert wird dabei nur der Pfad, auf den verwiesen wird, kein Inhalt der Tabellen.
 
 ## Keine Leistungs- oder Verhaltenskontrolle
 

@@ -9,6 +9,7 @@ import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { getDb } from '../db/index.ts';
 import { files, findings, folders, scans, sources } from '../db/schema.ts';
 import { getSetting } from '../settings.ts';
+import { checkExcelLinks, type ExcelStats } from './excel.ts';
 import {
 	checkFile,
 	checkName,
@@ -63,6 +64,7 @@ export interface ScanStats {
 	warning: number;
 	excluded: number;
 	changes: { added: number; changed: number; deleted: number; moved: number } | null;
+	excel: ExcelStats;
 }
 
 export interface ScanOptions {
@@ -281,6 +283,15 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 			sum.bytes += totals.bytes;
 		}
 
+		// Excel-Verknüpfungen auf Laufwerkspfade (nur neue oder geänderte Arbeitsmappen)
+		const excel = await checkExcelLinks(
+			scan.id,
+			prev?.id ?? null,
+			new Map(active.map((a) => [a.id, a.containerPath])),
+			touch
+		);
+		counts.warning = (counts.warning ?? 0) + excel.withLinks + excel.carriedOver;
+
 		const stats: ScanStats = {
 			files: sum.files,
 			folders: sum.folders,
@@ -288,7 +299,8 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 			blocker: counts.blocker ?? 0,
 			warning: counts.warning ?? 0,
 			excluded: counts.excluded ?? 0,
-			changes: prev ? await compare(scan.id, prev.id) : null
+			changes: prev ? await compare(scan.id, prev.id) : null,
+			excel
 		};
 		if (prev) await carryOverExceptions(scan.id, prev.id);
 		let extra: Record<string, unknown> = {};

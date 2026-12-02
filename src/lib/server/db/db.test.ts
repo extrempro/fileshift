@@ -38,6 +38,43 @@ describe.skipIf(!testDbUrl)('Datenbank', () => {
 		expect(await s.validateSession(token)).toBeNull();
 	});
 
+	it('Einstellungen des Scans: Standardwerte, speichern, wieder lesen', async () => {
+		const c = await import('../scan/config.ts');
+		const { getSetting } = await import('../settings.ts');
+		const { mergeRules } = await import('../scan/rules.ts');
+		const { upsertAccountFromLogin } = await import('../accounts.ts');
+		const acc = await upsertAccountFromLogin({
+			entraId: '00000000-0000-4000-8000-0000000000dd',
+			displayName: 'Max Muster',
+			userPrincipalName: 'max@example.com'
+		});
+		expect(await c.loadScanSettings()).toEqual({
+			targetPrefixLength: 60,
+			localPrefixLength: 60,
+			maxLocalPath: 255,
+			warnGb: 10,
+			excludeLnk: true,
+			aclDepth: 3,
+			scheduleEnabled: true,
+			scheduleHour: 2
+		});
+		const next = {
+			targetPrefixLength: 85,
+			localPrefixLength: 70,
+			maxLocalPath: 240,
+			warnGb: 2.5,
+			excludeLnk: false,
+			aclDepth: 5,
+			scheduleEnabled: false,
+			scheduleHour: 4
+		};
+		await c.saveScanSettings(next, acc.id);
+		expect(await c.loadScanSettings()).toEqual(next);
+		const rules = mergeRules(await getSetting<unknown>('scan.rules', null));
+		expect(rules.maxTargetPath).toBe(400);
+		expect(rules.warnBytes).toBe(2.5 * 1024 ** 3);
+	});
+
 	it('Warteschlange: holen, Fehler mit Wiederholung, erledigen', async () => {
 		const q = await import('../../../worker/jobs.ts');
 		await q.enqueue('noop', { a: 1 });
