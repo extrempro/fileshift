@@ -6,7 +6,8 @@
 
 <div class="head">
 	<p class="muted small">
-		Freigaben der NAS, die gescannt werden. Sie sind nur lesend eingebunden.
+		Freigaben der NAS. Aktive Quellen werden bei jedem Scan erfasst, pausierte ausgelassen. Alle
+		sind nur lesend eingebunden.
 	</p>
 	<h1>Quellen</h1>
 </div>
@@ -29,14 +30,14 @@
 						<td><strong>{s.name}</strong></td>
 						<td class="mono">{s.uncPath}</td>
 						<td class="mono">{s.containerPath}</td>
-						<td>{s.active ? 'wird gescannt' : 'pausiert'}</td>
+						<td>{s.active ? 'aktiv' : 'pausiert'}</td>
 						<td class="right">
 							{#if data.isAdmin}
 								<form method="POST" action="?/aktiv">
 									<input type="hidden" name="id" value={s.id} />
 									<input type="hidden" name="aktiv" value={s.active ? '0' : '1'} />
 									<button class="btn btn-secondary" type="submit">
-										{s.active ? 'Pausieren' : 'Wieder scannen'}
+										{s.active ? 'Pausieren' : 'Aktivieren'}
 									</button>
 								</form>
 							{/if}

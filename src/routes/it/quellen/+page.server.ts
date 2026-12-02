@@ -55,7 +55,9 @@ export const actions = {
 			objectId: id
 		});
 		return {
-			message: active ? 'Die Quelle wird wieder gescannt.' : 'Die Quelle wird nicht mehr gescannt.'
+			message: active
+				? 'Die Quelle ist aktiv und wird beim nächsten Scan erfasst.'
+				: 'Die Quelle ist pausiert und wird beim nächsten Scan ausgelassen.'
 		};
 	}
 };

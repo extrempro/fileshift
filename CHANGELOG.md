@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.4.2 · 02.12.2026 · Klarere Anzeige bei den Quellen
+
+- Der Status einer Quelle heißt jetzt „aktiv“ statt „wird gescannt“. Die alte Bezeichnung klang, als liefe gerade ein Scan.
+
 ## 0.4.1 · 02.12.2026 · Verständliche Meldungen bei der Anmeldung
 
 - Fehlen Tenant-ID oder Client-ID oder stehen dort noch die Platzhalter aus der Vorlage, sagt die Anmeldeseite das jetzt, statt einen Fehler 500 zu zeigen.
