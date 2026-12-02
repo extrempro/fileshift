@@ -139,13 +139,11 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 - Ist ein Ordner aus einer Mapping-Zeile umbenannt worden, schlägt fileshift vor, das Mapping nachzuziehen, statt ihn als gelöscht zu melden.
 - Neue Ordner auf oberster Ebene ohne Mapping erscheinen als „nicht zugeordnet“.
 
-### Nutzungsauswertung
+### Keine Nutzungsauswertung
 
-- Quelle: SMB-Transferprotokoll der Synology (Log Center); ist aktiviert.
-- Wie weit die Protokolle zurückreichen, ist unbekannt. fileshift zeigt das älteste vorhandene Datum an und importiert die Protokolle täglich in die eigene Datenbank (nur die aggregierten Werte), damit sich der Zeitraum bis zur Migration aufbaut. Empfehlung: Aufbewahrung im Log Center jetzt erhöhen.
-- Ausgewertet wird nur, **ob** eine Person einen Bereich in den letzten 12 Monaten genutzt hat und der Anteil der Zugriffe je Ordner. Es werden keine einzelnen Zugriffe angezeigt.
-- Zweck ausschließlich: Personenvorschläge für Teams und Kanäle, Vorschläge für Zuständige.
-- Siehe Abschnitt 14 (Datenschutz, Betriebsrat).
+- fileshift wertet **keine Zugriffsprotokolle** aus (z. B. das SMB-Transferprotokoll der NAS). Es wird nicht erfasst, welche Person welchen Bereich wie oft oder zuletzt genutzt hat.
+- Aktivität wird nur je Ordner aus dem Änderungsdatum der Dateien abgeleitet, ohne Bezug zu Personen. Der Besitzer einer Datei wird nicht gespeichert.
+- Personenvorschläge stammen ausschließlich aus den Berechtigungen und aus Entra (Abteilung, Leitung, Konto aktiv).
 
 ---
 
@@ -202,15 +200,15 @@ Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe der Welle), **Wa
 
 fileshift erzeugt aus dem Scan einen Entwurf für Mapping und Zuständigkeiten. Alles ist Vorschlag und wird von der IT bearbeitet.
 
-| Befund                                                        | Vorschlag                                                                                                    |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Ordner auf oberster Ebene mit eindeutiger Berechtigungsgruppe | ein Team; Unterordner werden Kanäle oder Ordner                                                              |
-| Unterordner mit abweichender, engerer Berechtigung            | privater Kanal (nie Einzelrechte auf Ordner)                                                                 |
-| Transferordner, den dieselben 2–3 Abteilungen nutzen          | geteilter Kanal oder eigenes Team                                                                            |
-| Transferordner für alle                                       | aufräumen, Inhalte zuordnen, Rest archivieren                                                                |
-| Teilbaum zu über 90 % seit 3 Jahren unverändert               | Archiv-Site ohne Team oder Sonderdaten                                                                       |
-| Bibliothek würde über 300.000 Dateien enthalten               | aufteilen (Hinweis)                                                                                          |
-| Zuständige                                                    | Personen mit Vollzugriff oder Schreibrecht auf oberster Ebene, aktivste Nutzer, Abteilungsleitung laut Entra |
+| Befund                                                        | Vorschlag                                                                                   |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Ordner auf oberster Ebene mit eindeutiger Berechtigungsgruppe | ein Team; Unterordner werden Kanäle oder Ordner                                             |
+| Unterordner mit abweichender, engerer Berechtigung            | privater Kanal (nie Einzelrechte auf Ordner)                                                |
+| Transferordner, auf den 2–3 Abteilungen berechtigt sind       | geteilter Kanal oder eigenes Team                                                           |
+| Transferordner für alle                                       | aufräumen, Inhalte zuordnen, Rest archivieren                                               |
+| Teilbaum zu über 90 % seit 3 Jahren unverändert               | Archiv-Site ohne Team oder Sonderdaten                                                      |
+| Bibliothek würde über 300.000 Dateien enthalten               | aufteilen (Hinweis)                                                                         |
+| Zuständige                                                    | Personen mit Vollzugriff oder Schreibrecht auf oberster Ebene, Abteilungsleitung laut Entra |
 
 ---
 
@@ -235,7 +233,7 @@ Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben:
 
 1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
 2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So beheben Sie es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
-3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, letzter Nutzung, Rolle (Besitzer, Mitglied, nur lesen) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
+3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, Hinweisen aus Entra (andere Abteilung, Konto deaktiviert), Rolle (Besitzer, Mitglied, nur lesen) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
 4. **Alte Daten und Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, anderes Ziel, bleibt auf der NAS, löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
 5. **Freigeben** – nur möglich, wenn keine Blocker offen sind und alle Entscheidungen getroffen sind.
 
@@ -373,7 +371,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ### Datenschutz und Betriebsrat
 
-- Die Nutzungsauswertung aus dem SMB-Protokoll ist personenbezogen und kann als Verhaltenskontrolle gelten. Sie wird nur aggregiert genutzt (siehe Abschnitt 6), nicht als Einzelzugriffe angezeigt und nach Projektende gelöscht. Der Betriebsrat wird vorab informiert; eine kurze Unterlage dafür ist Teil von Etappe 1.
+- Es gibt keine Nutzungsauswertung und keine Auswertung von Zugriffsprotokollen (siehe Abschnitt 6). Personenbezogen verarbeitet werden Stammdaten aus Entra/AD, die bisherigen Berechtigungen sowie Entscheidungen in fileshift. Der Betriebsrat wird vorab informiert; die Unterlage dafür ist `docs/betriebsrat.md`.
 - Gespeichert werden Pfade, Metadaten und Berechtigungen, **keine Dateiinhalte**. Ausnahme: Auslesen externer Verknüpfungen aus Excel-Dateien im Speicher, ohne Ablage des Inhalts.
 - Löschkonzept: Scan-Rohdaten werden nach Abschluss der Welle auf Zusammenfassungen reduziert; nach Projektende werden alle personenbezogenen Daten gelöscht, nur der Abschlussbericht bleibt.
 
@@ -439,7 +437,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Ansprache                     | durchgehend „du“                                                                                                                  |
 | Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                         |
-| SMB-Transferprotokoll         | aktiviert; Aufbewahrungsdauer klären, fileshift baut eigenen Verlauf auf                                                          |
+| Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                   |
 | Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                         |
 | Schreibschutz am Stichtag     | DSM-API optional, mit Rückfallweg von Hand (Abschnitt 11)                                                                         |
 | Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
@@ -448,5 +446,4 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ### Offen
 
-1. **Aufbewahrung des SMB-Protokolls** im Log Center: aktueller Wert und gewünschte Erhöhung.
-2. **Quelle für den Speicherverbrauch** des Tenants (bei Umsetzung).
+1. **Quelle für den Speicherverbrauch** des Tenants (bei Umsetzung).
