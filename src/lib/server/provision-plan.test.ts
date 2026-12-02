@@ -62,8 +62,8 @@ describe('buildPlan', () => {
 		// Verantwortliche des Bereichs werden Besitzer, auch wenn sie als Mitglied eingetragen sind
 		expect(t.owners.sort()).toEqual(['a1', 'fin-chef']);
 		expect(t.channels).toEqual([
-			{ name: 'Berichte', type: 'standard', owners: 0, later: 0 },
-			{ name: 'Löhne', type: 'private', owners: 1, later: 1 }
+			{ name: 'Berichte', type: 'standard', owners: 0, ownerIds: [], later: 0 },
+			{ name: 'Löhne', type: 'private', owners: 1, ownerIds: ['a1'], later: 1 }
 		]);
 	});
 

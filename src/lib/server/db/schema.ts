@@ -443,3 +443,52 @@ export const splitFolders = pgTable(
 	},
 	(t) => [primaryKey({ columns: [t.sourceId, t.path] })]
 );
+
+/** Von fileshift angelegte Teams (docs/spec.md, Abschnitt 10). */
+export const provisionedTeams = pgTable(
+	'provisioned_team',
+	{
+		id: id(),
+		name: text('name').notNull(),
+		/** Name in Kleinbuchstaben, zum Wiederfinden */
+		nameKey: text('name_key').notNull(),
+		/** ID der Gruppe bzw. des Teams in Microsoft 365 */
+		groupId: text('group_id').notNull(),
+		/** creating (wird in Microsoft 365 eingerichtet) | created | ready */
+		status: text('status').notNull().default('creating'),
+		/** Konto-IDs der schon eingetragenen Besitzer */
+		ownersAdded: text('owners_added')
+			.array()
+			.notNull()
+			.default(sql`'{}'::text[]`),
+		/** Letzter Fehler; leer, wenn der letzte Lauf durchlief */
+		error: text('error'),
+		createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(t) => [uniqueIndex('provisioned_team_name_idx').on(t.nameKey)]
+);
+
+/** Kanäle der angelegten Teams mit der Adresse ihres Dateiordners. */
+export const provisionedChannels = pgTable(
+	'provisioned_channel',
+	{
+		id: id(),
+		teamId: uuid('team_id')
+			.notNull()
+			.references(() => provisionedTeams.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		nameKey: text('name_key').notNull(),
+		/** standard | private | shared */
+		type: text('type').notNull(),
+		/** Der Kanal, den jedes Team von Anfang an hat („Allgemein“) */
+		isPrimary: boolean('is_primary').notNull().default(false),
+		/** ID in Microsoft 365; null, solange ein geteilter Kanal noch eingerichtet wird */
+		channelId: text('channel_id'),
+		/** Adresse des Dateiordners in SharePoint */
+		folderUrl: text('folder_url'),
+		createdAt: createdAt()
+	},
+	(t) => [uniqueIndex('provisioned_channel_idx').on(t.teamId, t.nameKey)]
+);

@@ -318,7 +318,10 @@ Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der
 - **Plan (Vorschau):** Die Seite „Teams“ zeigt je Welle oder für alle, welche Teams, Kanäle und Archive angelegt würden: Besitzer (laut Schritt 3, dazu die Verantwortlichen der Bereiche), Zahl der Personen, die erst am Stichtag dazukommen, Kanäle mit Art. Gesperrt ist ein Team, solange ein beteiligter Bereich nicht freigegeben ist, ein Besitzer fehlt, der Name nicht zum Muster passt oder ein privater oder geteilter Kanal keinen Besitzer hat.
 - **Abgleich mit Microsoft 365:** Auf Knopfdruck sucht fileshift nur lesend nach Gruppen mit genau dem Namen. Gibt es das Team schon, wird es nicht neu angelegt; gibt es eine gleichnamige Gruppe anderer Art oder mehrere, ist die Zeile gesperrt.
 - Ein Archiv ist eine Microsoft-365-Gruppe mit Site, ohne Team.
-- Das Anlegen selbst ist ein eigener, zweiter Schritt und noch nicht umgesetzt.
+- **Anlegen:** je Team auf Knopfdruck und nur, wenn der Plan nach frischem Abgleich „würde angelegt“ zeigt. Ein gleichnamiges Team, das fileshift nicht selbst angelegt hat, bleibt gesperrt. Das erste Anlegen braucht eine ausdrückliche Bestätigung.
+- Der Ablauf ist ein Zustand je Team, der sich fortsetzen lässt und nichts doppelt anlegt: Team anlegen (privat, mit einer Besitzerin oder einem Besitzer) → warten, bis Microsoft 365 es eingerichtet hat → weitere Besitzer → Kanäle (private mit ihren Besitzern, geteilte zunächst mit einer Person) → Adressen der Dateiordner → Mapping-Zeilen auf „bereitgestellt“.
+- Die Adresse des Dateiordners je Kanal wird als Ziel der Mapping-Zeile gespeichert. fileshift liest sie über Graph, wenn die App `Files.Read.All` hat; sonst trägt die IT sie von Hand ein.
+- Archive (Gruppen ohne Team) und das Freischalten der Mitglieder am Stichtag sind noch nicht umgesetzt.
 
 ---
 
@@ -425,17 +428,20 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
 
 App-Registrierung `fileshift`, Anmeldung per Zertifikat. Vor der Umsetzung gegen die aktuelle Doku zu prüfen und auf das Minimum zu reduzieren.
 
-| Zweck                                                  | Berechtigung (Anwendung)                                                                                               |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Benutzer inkl. `onPremisesSecurityIdentifier` lesen    | `User.Read.All`                                                                                                        |
-| Gruppen lesen                                          | `GroupMember.Read.All`                                                                                                 |
-| Bestand prüfen (Plan)                                  | `GroupMember.Read.All` (schon vorhanden)                                                                               |
-| Teams und Gruppen anlegen                              | `Team.Create`; `Group.ReadWrite.All` nur, falls für Archive und Besitzer nötig (bei der Umsetzung des Anlegens prüfen) |
-| Kanäle anlegen, Mitglieder privater/geteilter Kanäle   | `Channel.Create`, `ChannelMember.ReadWrite.All`                                                                        |
-| Team-Mitglieder setzen                                 | `TeamMember.ReadWrite.All`                                                                                             |
-| Ziel-URLs und Dateien lesen, Bereinigungsliste löschen | `Sites.ReadWrite.All` (prüfen: `Sites.Selected` pro angelegter Site)                                                   |
-| Speicherverbrauch abfragen                             | `Reports.Read.All` bzw. SharePoint-Admin-Zugriff (bei Umsetzung festlegen)                                             |
-| E-Mails versenden (Einladungen, Erinnerungen)          | `Mail.Send`, eingeschränkt auf ein Funktionspostfach per Exchange-Zugriffsrichtlinie                                   |
+| Zweck                                               | Berechtigung (Anwendung)                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Benutzer inkl. `onPremisesSecurityIdentifier` lesen | `User.Read.All`                                                                      |
+| Gruppen lesen                                       | `GroupMember.Read.All`                                                               |
+| Bestand prüfen (Plan)                               | `GroupMember.Read.All` (schon vorhanden)                                             |
+| Teams anlegen                                       | `Team.Create`                                                                        |
+| Archive (Gruppen ohne Team) anlegen                 | noch offen (`Group.Create` prüfen)                                                   |
+| Kanäle anlegen und finden                           | `Channel.Create`, `Channel.ReadBasic.All`                                            |
+| Mitglieder privater/geteilter Kanäle (am Stichtag)  | `ChannelMember.ReadWrite.All`                                                        |
+| Team-Mitglieder setzen                              | `TeamMember.ReadWrite.All`                                                           |
+| Adressen der Dateiordner lesen (optional)           | `Files.Read.All`; ohne sie Eingabe von Hand                                          |
+| Bereinigungsliste löschen (Etappe 6)                | `Sites.ReadWrite.All` (prüfen: `Sites.Selected` pro angelegter Site)                 |
+| Speicherverbrauch abfragen                          | `Reports.Read.All` bzw. SharePoint-Admin-Zugriff (bei Umsetzung festlegen)           |
+| E-Mails versenden (Einladungen, Erinnerungen)       | `Mail.Send`, eingeschränkt auf ein Funktionspostfach per Exchange-Zugriffsrichtlinie |
 
 Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`.
 

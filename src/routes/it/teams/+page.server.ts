@@ -4,6 +4,7 @@ import { audit } from '#lib/server/audit.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { waves } from '#lib/server/db/schema.ts';
 import { loadPlan, savePattern } from '#lib/server/provision-plan.ts';
+import { advanceTeam, setFolderUrl } from '#lib/server/provision.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { validatePattern } from '#lib/naming.ts';
 
@@ -26,6 +27,57 @@ export async function load({ locals, url }) {
 }
 
 export const actions = {
+	anlegen: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '').slice(0, 200);
+		if (!name) error(400, 'Ungültiges Team.');
+		// Das erste Anlegen braucht eine ausdrückliche Bestätigung; Fortsetzen nicht
+		if (form.get('neu') === '1' && form.get('sicher') !== '1') {
+			return fail(400, { team: name, teamError: 'Bitte bestätige das Anlegen mit dem Häkchen.' });
+		}
+		const result = await advanceTeam(name, locals.principal!.accountId);
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: result.ok ? 'teams.angelegt_schritt' : 'teams.anlegen_fehlgeschlagen',
+			objectType: 'team',
+			objectId: name,
+			after: { status: result.status, steps: result.steps, error: result.error }
+		});
+		if (!result.ok)
+			return fail(400, { team: name, teamError: result.error, teamSteps: result.steps });
+		return { team: name, teamSteps: result.steps };
+	},
+
+	adresse: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const form = await request.formData();
+		const id = form.get('channel');
+		const url = String(form.get('url') ?? '').slice(0, 900);
+		const team = String(form.get('team') ?? '').slice(0, 200);
+		if (!isUuid(id)) error(400, 'Ungültiger Kanal.');
+		const result = await setFolderUrl(id, url);
+		if (result === 'unknown') error(404, 'Kanal nicht gefunden.');
+		if (result === 'invalid') {
+			return fail(400, {
+				team,
+				teamError:
+					'Das ist keine Adresse eines Ordners in SharePoint. Sie beginnt mit https:// und enthält „.sharepoint.com/“.'
+			});
+		}
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'teams.adresse_eingetragen',
+			objectType: 'team',
+			objectId: result.team,
+			after: { channel: result.channel, url: url.trim() || null }
+		});
+		return {
+			team: result.team,
+			teamSteps: [`Die Adresse für „${result.channel}“ ist gespeichert.`]
+		};
+	},
+
 	muster: async ({ request, locals }) => {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
 		const pattern = String((await request.formData()).get('pattern') ?? '').slice(0, 200);

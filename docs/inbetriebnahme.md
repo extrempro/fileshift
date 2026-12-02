@@ -30,7 +30,7 @@ Alle Werte in dieser Anleitung sind Beispiele (`example.com`, Platzhalter-GUIDs)
    | `User.Read.All`        | Personen zu den Kennungen aus den Ordnerrechten finden |
    | `GroupMember.Read.All` | Gruppen und ihre Mitglieder finden                     |
 
-Weitere Graph-Berechtigungen (Abschnitt 13 der Spezifikation) kommen mit den späteren Etappen dazu.
+Für das Anlegen von Teams kommen weitere Berechtigungen dazu; sie stehen in Abschnitt 4.
 
 ## 2. Docker-Host
 
@@ -126,3 +126,35 @@ Sie steht in `docker-compose.sonderdaten.yml` und braucht `SONDERDATEN_UNC`, `NA
 `NAS_SHARE_PASSWORD` in `.env`.
 
 Dienstkonten und Rechte: Spezifikation, Abschnitt 4.
+
+## 4. Teams anlegen (ab Version 0.17.0)
+
+fileshift legt Teams und Kanäle erst an, wenn du es je Team auslöst. Dafür braucht die
+App-Registrierung zusätzliche **Anwendungsberechtigungen** für Microsoft Graph, jeweils mit
+Admin-Zustimmung:
+
+| Berechtigung               | Wofür                                                                    |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `Team.Create`              | Team anlegen                                                             |
+| `TeamMember.ReadWrite.All` | weitere Besitzer eintragen, am Stichtag die Mitglieder                   |
+| `Channel.Create`           | Kanäle anlegen                                                           |
+| `Channel.ReadBasic.All`    | den ersten Kanal des Teams und schon vorhandene Kanäle finden            |
+| `Files.Read.All`           | **optional:** Adressen der Dateiordner lesen (liest alle Dateien, s. u.) |
+
+`Group.ReadWrite.All` ist dafür nicht nötig.
+
+**Zu `Files.Read.All`:** Diese Berechtigung erlaubt der App, alle Dateien in allen Sites zu lesen.
+fileshift nutzt sie nur, um je Kanal die Adresse des Dateiordners abzufragen. Ohne sie funktioniert
+das Anlegen genauso; du trägst die Adressen dann auf der Seite „Teams“ von Hand ein (in Teams im
+Kanal unter „Dateien“ → „In SharePoint öffnen“, die Adresse aus der Adresszeile bis einschließlich
+des Kanalordners).
+
+Ablauf:
+
+1. Seite „Teams“ öffnen, „Gegen Microsoft 365 prüfen“.
+2. Bei einem Team mit „würde angelegt“ das Häkchen setzen und „Team anlegen“ wählen.
+3. Microsoft 365 braucht einige Minuten. Mit „Fortsetzen“ macht fileshift weiter: weitere Besitzer,
+   Kanäle, Adressen. Der Knopf legt nichts doppelt an.
+4. Steht das Team auf „angelegt“, wechseln seine Mapping-Zeilen auf „bereitgestellt“.
+
+Beginne mit einem einzelnen Testteam.

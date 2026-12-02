@@ -8,7 +8,15 @@ import { spaceKey } from '../access.ts';
 import { DEFAULT_CHANNEL } from '../mapping.ts';
 import { DEFAULT_PATTERN, matchesPattern, validatePattern } from '../naming.ts';
 import { getDb } from './db/index.ts';
-import { accessDecisions, accounts, areaRoles, areas, mappings } from './db/schema.ts';
+import {
+	accessDecisions,
+	accounts,
+	areaRoles,
+	areas,
+	mappings,
+	provisionedChannels,
+	provisionedTeams
+} from './db/schema.ts';
 import { graphGet, type GraphGet } from './graph.ts';
 import { getSetting, setSetting } from './settings.ts';
 
@@ -48,11 +56,13 @@ export interface PlanChannel {
 	name: string;
 	type: 'standard' | 'private' | 'shared';
 	owners: number;
+	/** Konto-IDs der Besitzer (nur private und geteilte Kanäle) */
+	ownerIds: string[];
 	/** Mitglieder und Lesende, die am Stichtag freigeschaltet werden */
 	later: number;
 }
 
-export type PlanAction = 'create' | 'exists' | 'check' | 'blocked';
+export type PlanAction = 'create' | 'exists' | 'check' | 'blocked' | 'provisioning' | 'ready';
 
 export interface PlanTeam {
 	name: string;
@@ -79,6 +89,8 @@ export function buildPlan(input: {
 	pattern: string;
 	/** Gruppen aus Microsoft 365 mit passendem Namen; null = nicht geprüft */
 	existing: ExistingGroup[] | null;
+	/** Von fileshift schon angelegte Teams: Name in Kleinbuchstaben → Stand */
+	provisioned?: Map<string, string>;
 }): PlanTeam[] {
 	const areaById = new Map(input.areas.map((a) => [a.id, a]));
 	const groups = new Map<string, { name: string; kind: 'team' | 'archive'; rows: PlanMapping[] }>();
@@ -121,7 +133,8 @@ export function buildPlan(input: {
 					if (seen.has(key)) continue;
 					seen.add(key);
 					if (type === 'standard') {
-						if (key !== lower(DEFAULT_CHANNEL)) channels.push({ name, type, owners: 0, later: 0 });
+						if (key !== lower(DEFAULT_CHANNEL))
+							channels.push({ name, type, owners: 0, ownerIds: [], later: 0 });
 						continue;
 					}
 					const cSpace = spaceKey(type, g.name, name);
@@ -132,7 +145,13 @@ export function buildPlan(input: {
 							`Der ${type === 'private' ? 'private' : 'geteilte'} Kanal „${name}“ hat keinen Besitzer.`
 						);
 					}
-					channels.push({ name, type, owners: cOwners.size, later: cLater.size });
+					channels.push({
+						name,
+						type,
+						owners: cOwners.size,
+						ownerIds: [...cOwners],
+						later: cLater.size
+					});
 				}
 				channels.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 				const privates = channels.filter((c) => c.type === 'private').length;
@@ -168,7 +187,11 @@ export function buildPlan(input: {
 					? null
 					: input.existing.filter((e) => lower(e.displayName) === lower(g.name));
 			let action: PlanAction = problems.length > 0 ? 'blocked' : 'create';
-			if (existing && existing.length > 1) {
+			const own = g.kind === 'team' ? input.provisioned?.get(lower(g.name)) : undefined;
+			if (own) {
+				// Von fileshift angelegt: kein Abgleich mit gleichnamigen Gruppen nötig
+				action = own === 'ready' ? 'ready' : 'provisioning';
+			} else if (existing && existing.length > 1) {
 				action = 'blocked';
 				problems.push(
 					`In Microsoft 365 gibt es ${existing.length} Gruppen mit diesem Namen. Bitte von Hand klären.`
@@ -254,12 +277,12 @@ export async function findGroupsByName(
 }
 
 /**
- * Lädt den Plan, auf Wunsch nur für eine Welle. Mit check wird in Microsoft 365
+ * Berechnet den Plan, auf Wunsch nur für eine Welle. Mit check wird in Microsoft 365
  * nachgesehen, was schon existiert; schlägt das fehl, bleibt der Plan ungeprüft.
  */
-export async function loadPlan(opts: { waveId: string | null; check: boolean; get?: GraphGet }) {
+export async function computePlan(opts: { waveId: string | null; check: boolean; get?: GraphGet }) {
 	const db = getDb();
-	const [areaRows, ownerRows, mappingRows, pattern] = await Promise.all([
+	const [areaRows, ownerRows, mappingRows, pattern, ownRows] = await Promise.all([
 		db
 			.select({
 				id: areas.id,
@@ -282,8 +305,12 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 			})
 			.from(mappings)
 			.where(sql`${mappings.targetKind} <> 'nas'`),
-		loadPattern()
+		loadPattern(),
+		db
+			.select({ nameKey: provisionedTeams.nameKey, status: provisionedTeams.status })
+			.from(provisionedTeams)
 	]);
+	const provisioned = new Map(ownRows.map((r) => [r.nameKey, r.status]));
 	const planAreas: PlanArea[] = areaRows
 		.filter((a) => opts.waveId === null || a.waveId === opts.waveId)
 		.map((a) => ({
@@ -316,7 +343,8 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 			areas: planAreas,
 			decisions,
 			pattern,
-			existing: null
+			existing: null,
+			provisioned
 		}).map((t) => t.name);
 		try {
 			existing = await findGroupsByName(names, opts.get);
@@ -329,26 +357,64 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 		areas: planAreas,
 		decisions,
 		pattern,
-		existing
+		existing,
+		provisioned
 	});
-	const ownerIds = [...new Set(teams.flatMap((t) => t.owners))];
-	const names = ownerIds.length
-		? await db
-				.select({ id: accounts.id, displayName: accounts.displayName })
-				.from(accounts)
-				.where(inArray(accounts.id, ownerIds))
-		: [];
+	return { pattern, checked: existing !== null, checkError, teams };
+}
+
+/** Plan für die Anzeige: mit Namen der Besitzer und dem Stand angelegter Teams. */
+export async function loadPlan(opts: { waveId: string | null; check: boolean; get?: GraphGet }) {
+	const db = getDb();
+	const plan = await computePlan(opts);
+	const ownerIds = [...new Set(plan.teams.flatMap((t) => t.owners))];
+	const [names, ownTeams, ownChannels] = await Promise.all([
+		ownerIds.length
+			? db
+					.select({ id: accounts.id, displayName: accounts.displayName })
+					.from(accounts)
+					.where(inArray(accounts.id, ownerIds))
+			: [],
+		db.select().from(provisionedTeams),
+		db.select().from(provisionedChannels).orderBy(provisionedChannels.name)
+	]);
 	const nameOf = new Map(names.map((n) => [n.id, n.displayName]));
 	return {
-		pattern,
-		checked: existing !== null,
-		checkError,
-		teams: teams.map((t) => ({
-			...t,
-			owners: t.owners
-				.map((id) => nameOf.get(id) ?? 'unbekannt')
-				.sort((a, b) => a.localeCompare(b, 'de')),
-			existing: t.existing?.length ?? null
-		}))
+		pattern: plan.pattern,
+		checked: plan.checked,
+		checkError: plan.checkError,
+		teams: plan.teams.map((t) => {
+			const own = t.kind === 'team' ? ownTeams.find((o) => o.nameKey === lower(t.name)) : undefined;
+			return {
+				...t,
+				owners: t.owners
+					.map((id) => nameOf.get(id) ?? 'unbekannt')
+					.sort((a, b) => a.localeCompare(b, 'de')),
+				channels: t.channels.map((c) => ({
+					name: c.name,
+					type: c.type,
+					owners: c.owners,
+					later: c.later
+				})),
+				existing: t.existing?.length ?? null,
+				/** Stand in Microsoft 365, wenn fileshift das Team angelegt hat */
+				provisioned: own
+					? {
+							status: own.status,
+							error: own.error,
+							channels: ownChannels
+								.filter((c) => c.teamId === own.id)
+								.map((c) => ({
+									id: c.id,
+									name: c.name,
+									type: c.type,
+									isPrimary: c.isPrimary,
+									pending: c.channelId === null,
+									folderUrl: c.folderUrl
+								}))
+						}
+					: null
+			};
+		})
 	};
 }

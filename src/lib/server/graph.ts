@@ -62,3 +62,81 @@ export async function graphAll<T>(get: GraphGet, url: string, maxPages = 200): P
 	}
 	return out;
 }
+
+/** Fehler von Graph mit Statuscode, damit Aufrufer z. B. 403 und 404 unterscheiden können. */
+export class GraphError extends Error {
+	status: number;
+	code: string;
+	constructor(status: number, code: string, message: string) {
+		super(message);
+		this.status = status;
+		this.code = code;
+	}
+}
+
+export interface GraphResponse {
+	status: number;
+	/** Kopfzeilen Location und Content-Location, falls gesetzt */
+	location: string | null;
+	contentLocation: string | null;
+	body: unknown;
+}
+
+/** Lesen und Schreiben für die Teams-Anlage. In Tests durch eine Nachbildung ersetzt. */
+export interface GraphClient {
+	get(path: string): Promise<unknown>;
+	post(path: string, body: unknown): Promise<GraphResponse>;
+}
+
+async function request(
+	method: 'GET' | 'POST',
+	path: string,
+	body?: unknown
+): Promise<GraphResponse> {
+	if (!path.startsWith('/')) throw new Error('Unerwartete Graph-Adresse');
+	for (let attempt = 0; ; attempt++) {
+		const res = await fetch(`${GRAPH}${path}`, {
+			method,
+			headers: {
+				Authorization: `Bearer ${await appToken()}`,
+				Accept: 'application/json',
+				...(body === undefined ? {} : { 'Content-Type': 'application/json' })
+			},
+			body: body === undefined ? undefined : JSON.stringify(body),
+			signal: AbortSignal.timeout(30_000),
+			redirect: 'error'
+		});
+		// Nur bei Drosselung wiederholen: Dann wurde die Anfrage nicht ausgeführt
+		if (res.status === 429 && attempt < 3) {
+			const wait = Math.min(Number(res.headers.get('Retry-After')) || 2 ** attempt, 30);
+			await new Promise((r) => setTimeout(r, wait * 1000));
+			continue;
+		}
+		const text = await res.text();
+		let parsed: unknown;
+		try {
+			parsed = text ? JSON.parse(text) : null;
+		} catch {
+			parsed = null;
+		}
+		if (!res.ok) {
+			const err = (parsed as { error?: { code?: string; message?: string } } | null)?.error;
+			throw new GraphError(
+				res.status,
+				err?.code ?? '',
+				`Graph antwortet mit ${res.status}${err?.message ? `: ${err.message.slice(0, 300)}` : ''}`
+			);
+		}
+		return {
+			status: res.status,
+			location: res.headers.get('Location'),
+			contentLocation: res.headers.get('Content-Location'),
+			body: parsed
+		};
+	}
+}
+
+export const graphClient: GraphClient = {
+	get: async (path) => (await request('GET', path)).body,
+	post: (path, body) => request('POST', path, body)
+};

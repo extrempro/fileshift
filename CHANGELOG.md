@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.17.0 · 02.12.2026 · Teams anlegen
+
+- Neu: Auf der Seite „Teams“ legst du ein einzelnes Team mit seinen Kanälen in Microsoft 365 an. Das geht nur nach der Prüfung gegen Microsoft 365, nur für freigegebene Bereiche und mit ausdrücklicher Bestätigung.
+- Angelegt wird zunächst nur mit Besitzern. Mitglieder kommen erst am Stichtag dazu.
+- „Fortsetzen“ macht dort weiter, wo Microsoft 365 noch Zeit brauchte, und legt nichts doppelt an.
+- Die Adresse des Dateiordners je Kanal liest fileshift selbst, wenn die App das darf; sonst trägst du sie auf der Seite ein.
+- Ein gleichnamiges Team, das fileshift nicht angelegt hat, bleibt gesperrt.
+- Dafür braucht die App neue Berechtigungen; sie stehen in der Inbetriebnahme, Abschnitt 4.
+
 ## 0.16.0 · 02.12.2026 · Teams: Vorschau
 
 - Neu: „Teams“ zeigt, welche Teams, Kanäle und Archive fileshift aus dem Mapping anlegen würde, mit Besitzern und der Zahl der Personen, die erst am Stichtag dazukommen. Angelegt wird hier noch nichts.

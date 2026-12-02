@@ -10,7 +10,9 @@
 		create: 'würde angelegt',
 		exists: 'existiert schon',
 		check: 'noch nicht geprüft',
-		blocked: 'gesperrt'
+		blocked: 'gesperrt',
+		provisioning: 'wird angelegt',
+		ready: 'angelegt'
 	};
 	const channelType = { standard: 'Standard', private: 'privat', shared: 'geteilt' };
 	const count = (a: string) => data.plan.teams.filter((t) => t.action === a).length;
@@ -20,8 +22,8 @@
 
 <div class="head">
 	<p class="muted small">
-		Vorschau: Diese Teams, Kanäle und Archive würde fileshift aus dem Mapping anlegen. Hier wird
-		noch nichts angelegt.
+		Diese Teams, Kanäle und Archive entstehen aus dem Mapping. Angelegt wird je Team auf Knopfdruck,
+		zunächst nur mit Besitzern; alle anderen kommen am Stichtag dazu.
 	</p>
 	<h1>Teams</h1>
 </div>
@@ -126,6 +128,100 @@
 				{#each t.notes as n (n)}<li>{n}</li>{/each}
 			</ul>
 		{/if}
+
+		{#if form?.team === t.name}
+			{#if form?.teamError}<p class="note bad" role="alert">{form.teamError}</p>{/if}
+			{#if form?.teamSteps?.length}
+				<ul class="done" role="status">
+					{#each form.teamSteps as step (step)}<li>{step}</li>{/each}
+				</ul>
+			{/if}
+		{/if}
+
+		{#if t.provisioned}
+			{#if t.provisioned.error}
+				<p class="note bad">Letzter Fehler: {t.provisioned.error}</p>
+			{/if}
+			{#if t.provisioned.channels.length > 0}
+				<div class="scroll">
+					<table>
+						<thead><tr><th>Kanal</th><th>Adresse des Dateiordners</th></tr></thead>
+						<tbody>
+							{#each t.provisioned.channels as c (c.id)}
+								<tr>
+									<td>
+										{c.name}
+										<span class="muted small">
+											({c.isPrimary
+												? 'erster Kanal'
+												: channelType[c.type as keyof typeof channelType]}{c.pending
+												? ', wird noch eingerichtet'
+												: ''})
+										</span>
+									</td>
+									<td>
+										{#if data.isAdmin}
+											<form method="POST" action="?/adresse" class="url">
+												<input type="hidden" name="channel" value={c.id} />
+												<input type="hidden" name="team" value={t.name} />
+												<label class="visually-hidden" for="u-{c.id}">
+													Adresse des Ordners von {c.name}
+												</label>
+												<input
+													id="u-{c.id}"
+													type="url"
+													name="url"
+													maxlength="800"
+													placeholder="https://…sharepoint.com/sites/…"
+													value={c.folderUrl ?? ''}
+												/>
+												<button class="btn btn-secondary" type="submit">Speichern</button>
+											</form>
+										{:else}
+											<span class="mono">{c.folderUrl ?? 'fehlt noch'}</span>
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		{/if}
+
+		{#if data.isAdmin && t.kind === 'team'}
+			{#if t.action === 'create'}
+				<form method="POST" action="?/anlegen" class="go">
+					<input type="hidden" name="name" value={t.name} />
+					<input type="hidden" name="neu" value="1" />
+					<label class="check">
+						<input type="checkbox" name="sicher" value="1" />
+						Ja, das Team „{t.name}“ jetzt in Microsoft 365 anlegen
+					</label>
+					<button class="btn" type="submit">Team anlegen</button>
+				</form>
+			{:else if t.action === 'provisioning' || t.action === 'ready'}
+				<form method="POST" action="?/anlegen" class="go">
+					<input type="hidden" name="name" value={t.name} />
+					<button class="btn btn-secondary" type="submit">
+						{t.action === 'ready' ? 'Erneut abgleichen' : 'Fortsetzen'}<span
+							class="visually-hidden"
+						>
+							: {t.name}
+						</span>
+					</button>
+					<span class="muted small">
+						Legt nichts doppelt an: ergänzt fehlende Besitzer, Kanäle und Adressen.
+					</span>
+				</form>
+			{:else if t.action === 'check'}
+				<p class="muted small">
+					Prüfe zuerst gegen Microsoft 365; danach lässt sich das Team anlegen.
+				</p>
+			{/if}
+		{:else if data.isAdmin && t.kind === 'archive'}
+			<p class="muted small">Archive legt fileshift noch nicht an. Das folgt.</p>
+		{/if}
 	</section>
 {:else}
 	<section class="card">
@@ -137,6 +233,71 @@
 {/each}
 
 <style>
+	.done {
+		margin: 10px 0;
+		padding: 10px 14px 10px 30px;
+		border-radius: 8px;
+		background: var(--ok-soft);
+		color: var(--ok);
+		font-size: 13.5px;
+	}
+	.scroll {
+		overflow-x: auto;
+		margin-top: 10px;
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 14px;
+		min-width: 620px;
+	}
+	th {
+		text-align: left;
+		padding: 6px 10px;
+		font-size: 12px;
+		color: var(--text-muted);
+	}
+	td {
+		border-top: 1px solid var(--border);
+		padding: 8px 10px;
+		vertical-align: middle;
+	}
+	.url {
+		display: flex;
+		gap: 8px;
+	}
+	.url input {
+		flex: 1;
+		min-width: 240px;
+		min-height: 40px;
+		border: 1px solid var(--border-strong);
+		border-radius: 8px;
+		padding: 0 10px;
+		font: inherit;
+		font-size: 13px;
+		background: var(--surface);
+		color: var(--text);
+	}
+	.mono {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 12.5px;
+		word-break: break-all;
+	}
+	.go {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 16px;
+		align-items: center;
+		margin-top: 12px;
+	}
+	.check {
+		flex-direction: row;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+		color: var(--text);
+		min-height: 40px;
+	}
 	.head {
 		margin-bottom: 20px;
 	}
@@ -229,6 +390,7 @@
 		white-space: nowrap;
 	}
 	.tag.create,
+	.tag.ready,
 	.tag.exists {
 		border-color: var(--ok);
 		color: var(--ok);
