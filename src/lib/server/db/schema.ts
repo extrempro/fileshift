@@ -237,6 +237,8 @@ export const principals = pgTable(
 		accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
 		/** Konto-IDs aller Mitglieder, auch verschachtelt (nur bei Gruppen) */
 		members: text('members').array(),
+		/** Mitglieder laut AD, zu denen es kein Entra-Konto gibt (nur bei Gruppen) */
+		unmatchedMembers: integer('unmatched_members').notNull().default(0),
 		resolvedAt: timestamp('resolved_at', { withTimezone: true })
 	},
 	(t) => [index('principal_account_idx').on(t.accountId)]

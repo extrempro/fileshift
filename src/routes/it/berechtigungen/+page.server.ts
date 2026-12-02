@@ -9,6 +9,7 @@ interface PermissionStats {
 		errors?: number;
 		message?: string;
 		skipped?: string;
+		source?: string;
 	};
 	permissionsError?: string;
 }

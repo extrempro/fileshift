@@ -14,9 +14,10 @@ LABEL org.opencontainers.image.source=https://github.com/extrempro/fileshift \
 ENV NODE_ENV=production
 WORKDIR /app
 # samba-client: smbcacls/smbclient zum Auslesen der Berechtigungen (Scanner)
+# openldap-clients: ldapsearch für Gruppen aus dem lokalen AD
 # apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image älter ist.
 # npm wird zur Laufzeit nicht gebraucht: entfernen (weniger Angriffsfläche).
-RUN apk upgrade --no-cache && apk add --no-cache samba-client \
+RUN apk upgrade --no-cache && apk add --no-cache samba-client openldap-clients \
 	&& rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=build --chown=node:node /app/build ./build
 COPY --from=build --chown=node:node /app/node_modules ./node_modules

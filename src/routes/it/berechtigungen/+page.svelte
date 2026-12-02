@@ -59,6 +59,7 @@
 				· {formatNumber(stats.principals.total ?? 0)} Kennungen, davon {formatNumber(
 					stats.principals.unknown ?? 0
 				)} nicht zugeordnet{/if}
+			{#if stats.principals?.source === 'ldap'}· Gruppen aus dem lokalen AD{/if}
 		</p>
 	{/if}
 
@@ -114,7 +115,11 @@
 									<td>{KIND[e.kind]}</td>
 									<td>{e.type === 'deny' ? 'Verweigert: ' : ''}{RIGHT[e.right]}</td>
 									<td>{e.inherited ? 'geerbt' : 'direkt gesetzt'}</td>
-									<td>{e.persons ?? '–'}</td>
+									<td>
+										{e.persons ?? '–'}{#if e.withoutEntra > 0}<span class="muted small">
+												· {e.withoutEntra} ohne Entra-Konto
+											</span>{/if}
+									</td>
 								</tr>
 							{/each}
 						</tbody>

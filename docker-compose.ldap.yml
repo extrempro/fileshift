@@ -1,0 +1,20 @@
+# Lokales Active Directory per LDAPS: löst Gruppen aus den Ordnerrechten auf, die nicht
+# nach Entra synchronisiert sind. Ergänzt docker-compose.yml und docker-compose.nas.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.nas.yml -f docker-compose.ldap.yml up -d
+#
+# Das Zertifikat der Zertifizierungsstelle, die das Zertifikat des Domain Controllers
+# ausgestellt hat, liegt als ./secrets/ldap-ca.crt (PEM, für Benutzer 1000 lesbar).
+services:
+  worker:
+    environment:
+      LDAP_URL: ${LDAP_URL:?LDAP_URL fehlt in .env}
+      LDAP_CA_FILE: /run/secrets/ldap_ca
+      # Ohne eigene Angaben wird das Lesekonto der Freigabe verwendet (NAS_DOMAIN\NAS_READ_USER)
+      LDAP_BIND_USER: ${LDAP_BIND_USER:-}
+      LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:-}
+      LDAP_BASE_DN: ${LDAP_BASE_DN:-}
+    secrets: [entra_cert, entra_key, ldap_ca]
+
+secrets:
+  ldap_ca:
+    file: ./secrets/ldap-ca.crt

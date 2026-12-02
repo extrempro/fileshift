@@ -115,12 +115,15 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 ## 5. Identitäten und Zuordnung
 
 - Der Scanner liest die Berechtigungen als SIDs mit `smbcacls` direkt von der Freigabe (Lese-Dienstkonto).
-- Aufgelöst werden die SIDs über **Microsoft Graph**, nicht über LDAP: Für aus dem AD synchronisierte Benutzer und Gruppen kennt Entra die SID (`onPremisesSecurityIdentifier`). fileshift braucht dafür keinen Zugang zum Domain Controller und kein weiteres Dienstkonto.
-- Je SID: zuerst Benutzer suchen, dann Gruppe. Bei Gruppen werden alle Mitglieder geladen, auch über verschachtelte Gruppen (`transitiveMembers`).
+- **Gruppen** werden im lokalen Active Directory nachgeschlagen (LDAPS, nur lesend, mit `ldapsearch`): Name und alle Mitglieder, auch über verschachtelte Gruppen. So werden auch Gruppen aufgelöst, die nicht nach Entra synchronisiert sind.
+- **Personen** werden über ihre SID den Entra-Konten zugeordnet. Dafür lädt fileshift je Lauf einmal alle aus dem AD synchronisierten Benutzer über Microsoft Graph (`onPremisesSecurityIdentifier`). Die Entra-Konten braucht fileshift später für die Mitgliedschaften in Teams.
+- Mitglieder einer Gruppe ohne Entra-Konto (z. B. nicht synchronisierte oder Dienstkonten) werden gezählt und angezeigt, aber nicht als Personen geführt.
+- Ist LDAP nicht eingerichtet, wird alles über Graph aufgelöst. Das findet nur Gruppen, die nach Entra synchronisiert sind.
 - Gespeichert werden je Person `displayName`, `userPrincipalName`, `onPremisesSecurityIdentifier`, `onPremisesSamAccountName`, `department`, `accountEnabled`.
 - Bekannte System-Kennungen (z. B. „Jeder“, „Administratoren“) werden ohne Abfrage benannt.
-- Nicht zuordenbar: gelöschte Konten, Gruppen, die nicht nach Entra synchronisiert werden, und lokale Konten der NAS. Sie erscheinen in einer eigenen Liste und werden bei Vorschlägen **nicht** berücksichtigt.
+- Nicht zuordenbar: gelöschte Konten und lokale Konten der NAS. Sie erscheinen in einer eigenen Liste und werden bei Vorschlägen **nicht** berücksichtigt. Nicht gefundene Kennungen werden bei jedem Scan erneut gesucht.
 - Aufgelöste Kennungen werden nach etwa einem Tag erneut abgefragt, damit Änderungen an Gruppen ankommen.
+- Die primäre Gruppe eines Kontos (meist „Domänen-Benutzer“) zählt bei der Mitgliedersuche nicht mit.
 - Reine Cloud-Konten ohne AD-Gegenstück können Mitglied in Teams werden, aber **keine** Rechte auf der Sonderdaten-Freigabe erhalten. Die Oberfläche zeigt das bei der Auswahl an.
 
 ---

@@ -207,6 +207,98 @@ describe.skipIf(!testDbUrl)('Berechtigungen und Kennungen', () => {
 		});
 	});
 
+	it('mit lokalem AD: Gruppen und Mitglieder aus dem Verzeichnis, Personen über Entra zugeordnet', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { principals } = await import('./db/schema.ts');
+		const p = await import('./principals.ts');
+		const asked: string[] = [];
+		const directory = {
+			async findBySid(sid: string) {
+				asked.push(sid);
+				if (sid === `${D}-1001`)
+					return {
+						dn: 'CN=finanzen-schreiben,OU=Gruppen,DC=example,DC=com',
+						name: 'finanzen-schreiben',
+						isGroup: true
+					};
+				if (sid === `${D}-2001`)
+					return { dn: 'CN=Ina Beispiel,DC=example,DC=com', name: 'Ina Beispiel', isGroup: false };
+				return null;
+			},
+			async groupMembers(dn: string) {
+				expect(dn).toContain('finanzen-schreiben');
+				return [
+					{ sid: `${D}-2001`, name: 'Ina Beispiel' },
+					{ sid: `${D}-2002`, name: 'Max Muster' },
+					{ sid: `${D}-2003`, name: 'Nur im AD' }
+				];
+			},
+			async close() {}
+		};
+		// Graph liefert nur noch die Benutzerliste; eine Person ist ein reines Cloud-Konto
+		const graph: GraphGet = async (url) => {
+			expect(url.startsWith('/users?$select=')).toBe(true);
+			return {
+				value: [
+					user(1, 'Ina Beispiel'),
+					user(2, 'Max Muster'),
+					{ id: '00000000-0000-4000-8000-000000000009', displayName: 'Nur Cloud' }
+				]
+			};
+		};
+		const stats = await p.resolvePrincipals(scanId, graph, 0, directory);
+		expect(stats).toEqual({
+			total: 4,
+			resolved: 4,
+			unknown: 1,
+			errors: 0,
+			source: 'ldap',
+			entraUsers: 2
+		});
+		expect(asked.sort()).toEqual([`${D}-1001`, `${D}-2001`, `${D}-9999`]);
+
+		const rows = await getDb().select().from(principals);
+		const group = rows.find((r) => r.sid === `${D}-1001`)!;
+		expect(group).toMatchObject({ kind: 'group', name: 'finanzen-schreiben', unmatchedMembers: 1 });
+		expect(group.members).toHaveLength(2);
+		expect(rows.find((r) => r.sid === `${D}-2001`)).toMatchObject({
+			kind: 'user',
+			name: 'Ina Beispiel'
+		});
+		expect(rows.find((r) => r.sid === `${D}-2001`)!.accountId).not.toBeNull();
+		expect(rows.find((r) => r.sid === `${D}-9999`)!.kind).toBe('unknown');
+
+		const view = await p.listFolderAcls(scanId, { top: 'Finanzen' });
+		expect(view.rows[0].entries[0]).toMatchObject({
+			name: 'finanzen-schreiben',
+			persons: 3,
+			withoutEntra: 1
+		});
+	});
+
+	it('mit lokalem AD: Fehler beim Laden der Entra-Benutzer bricht ab', async () => {
+		const p = await import('./principals.ts');
+		const directory = {
+			findBySid: async () => null,
+			groupMembers: async () => [],
+			close: async () => {}
+		};
+		const stats = await p.resolvePrincipals(
+			scanId,
+			async () => {
+				throw new Error('Graph antwortet mit 403');
+			},
+			0,
+			directory
+		);
+		expect(stats).toMatchObject({
+			resolved: 0,
+			errors: 1,
+			message: 'Graph antwortet mit 403',
+			source: 'ldap'
+		});
+	});
+
 	it('Graph-Fehler brechen nach drei Versuchen ab und stehen in der Statistik', async () => {
 		const p = await import('./principals.ts');
 		let calls = 0;

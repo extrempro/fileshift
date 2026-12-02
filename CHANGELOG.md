@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.5.0 · 02.12.2026 · Gruppen aus dem lokalen AD
+
+- Neu: fileshift kann Gruppen aus den Ordnerrechten direkt im lokalen Active Directory nachschlagen (LDAPS). Damit erscheinen auch Gruppen mit Namen und Mitgliedern, die nicht nach Entra synchronisiert sind.
+- Die Mitglieder werden den Entra-Konten zugeordnet. Die Ansicht „Berechtigungen“ zeigt, wie viele Personen einer Gruppe kein Entra-Konto haben.
+- Ohne die Einrichtung für das lokale AD bleibt es bei der Zuordnung über Microsoft Entra.
+
 ## 0.4.3 · 02.12.2026 · Nicht gefundene Kennungen werden neu abgefragt
 
 - Kennungen aus den Ordnerrechten, die fileshift in Entra nicht gefunden hat, werden jetzt bei jedem Scan erneut gesucht. Werden Gruppen nachträglich nach Entra synchronisiert, erscheinen ihre Namen und Mitglieder nach dem nächsten Scan.

@@ -1,6 +1,7 @@
-/** Schritt nach dem Durchlauf: Berechtigungen lesen und Kennungen über Graph auflösen. */
+/** Schritt nach dem Durchlauf: Berechtigungen lesen und Kennungen auflösen (lokales AD und Graph). */
 import { readEntraEnv } from '../auth/entra.ts';
 import { graphGet } from '../graph.ts';
+import { createLdapDirectory, readLdapConfig } from '../ldap.ts';
 import { resolvePrincipals } from '../principals.ts';
 import { getSetting } from '../settings.ts';
 import { aclDepth, collectAcls, createSmbcaclsReader, readSmbCredentials } from './acl.ts';
@@ -20,5 +21,12 @@ export async function readPermissions(
 		await reader.close();
 	}
 	if (!readEntraEnv()) return { acl, principals: { skipped: 'Verbindung zu Microsoft fehlt' } };
-	return { acl, principals: await resolvePrincipals(scanId, graphGet) };
+	// Mit LDAP_URL werden Gruppen über das lokale AD aufgelöst, sonst über Graph
+	const ldap = readLdapConfig();
+	const directory = ldap ? await createLdapDirectory(ldap) : null;
+	try {
+		return { acl, principals: await resolvePrincipals(scanId, graphGet, undefined, directory) };
+	} finally {
+		await directory?.close();
+	}
 }

@@ -57,8 +57,8 @@ jobs:
         run: docker build -t ghcr.io/extrempro/fileshift:ci .
       - name: Worker startet (Type Stripping im Image)
         run: docker run --rm --entrypoint node ghcr.io/extrempro/fileshift:ci --check src/worker/index.ts
-      - name: smbcacls vorhanden
-        run: docker run --rm --entrypoint sh ghcr.io/extrempro/fileshift:ci -c 'command -v smbcacls'
+      - name: smbcacls und ldapsearch vorhanden
+        run: docker run --rm --entrypoint sh ghcr.io/extrempro/fileshift:ci -c 'command -v smbcacls && command -v ldapsearch'
       # Action und Trivy fest auf geprüfte Versionen (Lieferketten-Angriff im März 2026,
       # CVE-2026-33634). Geprüft wird das eben gebaute Image aus dem lokalen Docker.
       - name: Image auf Sicherheitslücken prüfen (Trivy)

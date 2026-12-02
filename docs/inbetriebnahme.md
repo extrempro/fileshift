@@ -69,10 +69,10 @@ docker compose up -d
    (z. B. `/mnt/quellen/quelle-1`). Erlaubt sind nur Pfade unter `/mnt/quellen/`.
 6. Im **Prüfbericht** „Scan starten“. Danach läuft der Scan täglich (Uhrzeit unter **Einstellungen**, Zeitzone `TZ`).
 
-**Voraussetzung für die Zuordnung:** Die Gruppen und Personen aus den Ordnerrechten müssen aus dem
-lokalen AD nach Entra synchronisiert sein. Gruppen, die es nur im lokalen AD gibt, findet fileshift
-nicht; sie erscheinen in der Ansicht **Berechtigungen** nur mit ihrer Kennung (SID) und in der Liste
-„Nicht zugeordnete Kennungen“. Nach einer Änderung an der Synchronisation genügt ein neuer Scan.
+**Gruppen aus den Ordnerrechten:** Über Microsoft Graph findet fileshift nur Gruppen, die nach Entra
+synchronisiert sind. Gibt es die Gruppen nur im lokalen AD, richte den Abschnitt „Lokales Active
+Directory“ weiter unten ein. Sonst erscheinen sie in der Ansicht **Berechtigungen** nur mit ihrer
+Kennung (SID).
 
 Der Scan liest auch die Berechtigungen der Ordner (`smbcacls`, mit `NAS_READ_USER`) und ordnet Gruppen und
 Personen über Microsoft Graph zu. Fehlt eines von beiden, läuft der Scan trotzdem; die Ansicht
@@ -96,6 +96,28 @@ docker volume ls            # Name des Volumes, endet auf _quelle-1
 docker volume rm <name>_quelle-1
 docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d
 ```
+
+### Lokales Active Directory (LDAPS)
+
+Nötig, wenn die Gruppen aus den Ordnerrechten nicht nach Entra synchronisiert werden.
+
+1. **Erreichbarkeit:** Der Docker-Host muss einen Domain Controller auf TCP 636 erreichen
+   (`nc -zv dc.example.com 636`).
+2. **Zertifikat:** das Zertifikat der Zertifizierungsstelle, die das LDAPS-Zertifikat des Domain
+   Controllers ausgestellt hat, als `./secrets/ldap-ca.crt` ablegen (PEM, für Benutzer 1000 lesbar).
+3. **`.env`:** `LDAP_URL=ldaps://dc.example.com`. Der Name muss im Zertifikat des Domain Controllers
+   stehen; eine IP-Adresse funktioniert nur, wenn das Zertifikat sie enthält.
+4. **Konto:** Ohne weitere Angaben meldet sich fileshift mit dem Lesekonto der Freigabe an
+   (`NAS_DOMAIN\NAS_READ_USER`). Ein normales Domänenkonto darf das Verzeichnis lesen. Für ein eigenes
+   Konto `LDAP_BIND_USER` und `LDAP_BIND_PASSWORD` setzen.
+5. **Starten** mit der zusätzlichen Datei:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.nas.yml -f docker-compose.ldap.yml up -d
+   ```
+6. Einen neuen Scan starten. In der Ansicht **Berechtigungen** steht dann „Gruppen aus dem lokalen AD“.
+
+Die Graph-Berechtigung `User.Read.All` bleibt nötig: Darüber ordnet fileshift die Personen den
+Entra-Konten zu. Scheitert die Verbindung zum Verzeichnis, zeigt die Ansicht den Grund.
 
 ### Sonderdaten-Freigabe (später)
 

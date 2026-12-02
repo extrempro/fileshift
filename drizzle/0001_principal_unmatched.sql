@@ -1,0 +1,1 @@
+ALTER TABLE "principal" ADD COLUMN "unmatched_members" integer DEFAULT 0 NOT NULL;

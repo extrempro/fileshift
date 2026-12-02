@@ -7,7 +7,7 @@ Fachliche Grundlage: [`docs/spec.md`](docs/spec.md).
 ## Stand
 
 - Etappe 1 (Grundgerüst): Anmeldung über Entra ID mit Zertifikat, Rollen, Datenbankschema, Worker, Docker und CI.
-- Etappe 2: Quellen, Scanner mit Prüfregeln, Prüfbericht mit Filtern, Ausnahmen und CSV-Export, Berechtigungen der Ordner mit Zuordnung über Microsoft Graph, Excel-Verknüpfungen, Einstellungen.
+- Etappe 2: Quellen, Scanner mit Prüfregeln, Prüfbericht mit Filtern, Ausnahmen und CSV-Export, Berechtigungen der Ordner mit Zuordnung über das lokale AD (LDAPS) und Microsoft Graph, Excel-Verknüpfungen, Einstellungen.
 
 Die weiteren Etappen stehen in der Spezifikation, Abschnitt 16.
 

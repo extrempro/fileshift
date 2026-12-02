@@ -1,12 +1,17 @@
 /**
  * Kennungen (SIDs) aus den Ordnerrechten auflösen (docs/spec.md, Abschnitt 5).
- * Benutzer und Gruppen werden über Microsoft Graph gefunden: Für aus dem AD
- * synchronisierte Objekte kennt Entra die SID (onPremisesSecurityIdentifier).
+ *
+ * - Mit LDAP (lokales AD): Gruppen, ihre Namen und Mitglieder kommen aus dem AD.
+ *   Die Personen werden über ihre SID den Entra-Konten zugeordnet, die vorher
+ *   einmal je Lauf über Graph geladen werden.
+ * - Ohne LDAP: alles über Graph. Das findet nur Gruppen, die nach Entra
+ *   synchronisiert sind.
  */
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { accounts, folders, principals, sources } from './db/schema.ts';
 import { graphAll, type GraphGet } from './graph.ts';
+import type { Directory } from './ldap.ts';
 import { isSid, type FolderAcl } from './scan/acl.ts';
 
 export type PrincipalKind = 'user' | 'group' | 'wellknown' | 'local' | 'unknown';
@@ -70,9 +75,10 @@ async function save(
 	kind: PrincipalKind,
 	name: string | null,
 	accountId: string | null = null,
-	members: string[] | null = null
+	members: string[] | null = null,
+	unmatchedMembers = 0
 ) {
-	const values = { sid, kind, name, accountId, members, resolvedAt: new Date() };
+	const values = { sid, kind, name, accountId, members, unmatchedMembers, resolvedAt: new Date() };
 	await getDb()
 		.insert(principals)
 		.values(values)
@@ -115,6 +121,51 @@ async function resolveDomainSid(sid: string, get: GraphGet) {
 	await save(sid, 'unknown', null);
 }
 
+/**
+ * Lädt alle aus dem AD synchronisierten Benutzer aus Entra und legt sie als
+ * Konten ab. Danach lassen sich Personen aus dem AD über ihre SID zuordnen.
+ */
+export async function syncEntraUsers(get: GraphGet): Promise<number> {
+	const users = await graphAll<GraphUser>(get, `/users?$select=${USER_FIELDS}&$top=999`);
+	let n = 0;
+	for (const u of users) {
+		if (!u.onPremisesSecurityIdentifier) continue; // reine Cloud-Konten haben keine Rechte auf der NAS
+		await upsertAccount(u);
+		n++;
+	}
+	return n;
+}
+
+/** Löst eine SID der Domäne über das lokale AD auf. */
+async function resolveViaDirectory(sid: string, directory: Directory) {
+	const db = getDb();
+	const entry = await directory.findBySid(sid);
+	if (!entry) {
+		await save(sid, 'unknown', null); // gelöschtes Konto
+		return;
+	}
+	if (!entry.isGroup) {
+		const [account] = await db
+			.select({ id: accounts.id })
+			.from(accounts)
+			.where(eq(accounts.onPremSid, sid))
+			.limit(1);
+		await save(sid, 'user', entry.name, account?.id ?? null);
+		return;
+	}
+	const members = await directory.groupMembers(entry.dn);
+	const sids = members.map((m) => m.sid);
+	const ids: string[] = [];
+	for (let i = 0; i < sids.length; i += 500) {
+		const rows = await db
+			.select({ id: accounts.id })
+			.from(accounts)
+			.where(inArray(accounts.onPremSid, sids.slice(i, i + 500)));
+		ids.push(...rows.map((r) => r.id));
+	}
+	await save(sid, 'group', entry.name, null, ids, members.length - ids.length);
+}
+
 /** Alle SIDs, die in den gespeicherten Ordnerrechten eines Scans vorkommen. */
 export async function sidsOfScan(scanId: string): Promise<string[]> {
 	const rows = await getDb().execute(sql`
@@ -130,6 +181,10 @@ export interface ResolveStats {
 	unknown: number;
 	errors: number;
 	message?: string;
+	/** Woher Gruppen aufgelöst wurden */
+	source?: 'ldap' | 'graph';
+	/** Zahl der aus Entra geladenen, aus dem AD synchronisierten Benutzer */
+	entraUsers?: number;
 }
 
 /**
@@ -139,12 +194,23 @@ export interface ResolveStats {
 export async function resolvePrincipals(
 	scanId: string,
 	get: GraphGet,
-	maxAgeMs = 20 * 60 * 60 * 1000
+	maxAgeMs = 20 * 60 * 60 * 1000,
+	directory: Directory | null = null
 ): Promise<ResolveStats> {
 	const db = getDb();
 	const sids = await sidsOfScan(scanId);
 	const stats: ResolveStats = { total: sids.length, resolved: 0, unknown: 0, errors: 0 };
+	if (directory) stats.source = 'ldap';
 	if (sids.length === 0) return stats;
+	if (directory) {
+		try {
+			stats.entraUsers = await syncEntraUsers(get);
+		} catch (err) {
+			stats.errors++;
+			stats.message = err instanceof Error ? err.message : String(err);
+			return stats;
+		}
+	}
 	const known = await db.select().from(principals).where(inArray(principals.sid, sids));
 	const fresh = new Set(
 		known
@@ -158,8 +224,9 @@ export async function resolvePrincipals(
 		if (fresh.has(sid)) continue;
 		const cls = classifySid(sid);
 		try {
-			if (cls === 'domain') await resolveDomainSid(sid, get);
-			else await save(sid, cls.kind, cls.name);
+			if (cls !== 'domain') await save(sid, cls.kind, cls.name);
+			else if (directory) await resolveViaDirectory(sid, directory);
+			else await resolveDomainSid(sid, get);
 			stats.resolved++;
 		} catch (err) {
 			stats.errors++;
@@ -191,6 +258,8 @@ export interface AclView {
 	inherited: boolean;
 	/** Zahl der Personen (bei Gruppen die Mitglieder, auch verschachtelt) */
 	persons: number | null;
+	/** davon ohne Entra-Konto (nur bei Auflösung über das lokale AD) */
+	withoutEntra: number;
 }
 
 /** Ordner mit gespeicherten Rechten, mit aufgelösten Namen. */
@@ -256,7 +325,18 @@ export async function listFolderAcls(
 						type: e.type,
 						right: e.right,
 						inherited: e.inherited,
-						persons: kind === 'user' ? 1 : kind === 'group' ? (p?.members?.length ?? 0) : null
+						persons:
+							kind === 'user'
+								? 1
+								: kind === 'group'
+									? (p?.members?.length ?? 0) + (p?.unmatchedMembers ?? 0)
+									: null,
+						withoutEntra:
+							kind === 'group'
+								? (p?.unmatchedMembers ?? 0)
+								: kind === 'user' && !p?.accountId
+									? 1
+									: 0
 					};
 				})
 			};

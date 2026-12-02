@@ -13,12 +13,13 @@ fileshift unterstützt den Umzug der Abteilungs- und Transferlaufwerke nach Micr
 
 ## Welche Daten verarbeitet fileshift?
 
-| Daten                                                | Herkunft                    | Zweck                                                            |
-| ---------------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
-| Name, Anmeldename, Abteilung, Kennung im Verzeichnis | Entra ID / Active Directory | Anmeldung, Zuordnung von Rechten, Vorschläge für Team-Mitglieder |
-| Ordner- und Dateinamen, Größe, Änderungsdatum        | Laufwerke der NAS           | Analyse, Prüfung, Planung des Umzugs                             |
-| Bisherige Zugriffsrechte auf Ordner                  | Laufwerke der NAS           | Vorschläge, wer im neuen Team Zugriff bekommt                    |
-| Entscheidungen, Freigaben, Rückfragen                | Eingaben in fileshift       | Nachvollziehbarkeit des Umzugs                                   |
+| Daten                                                                      | Herkunft                    | Zweck                                                            |
+| -------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
+| Name, Anmeldename, Abteilung, Kennung im Verzeichnis                       | Entra ID / Active Directory | Anmeldung, Zuordnung von Rechten, Vorschläge für Team-Mitglieder |
+| Ordner- und Dateinamen, Größe, Änderungsdatum                              | Laufwerke der NAS           | Analyse, Prüfung, Planung des Umzugs                             |
+| Bisherige Zugriffsrechte auf Ordner                                        | Laufwerke der NAS           | Vorschläge, wer im neuen Team Zugriff bekommt                    |
+| Mitgliedschaften in den Gruppen, über die die Zugriffsrechte vergeben sind | Active Directory            | Vorschläge, wer im neuen Team Zugriff bekommt                    |
+| Entscheidungen, Freigaben, Rückfragen                                      | Eingaben in fileshift       | Nachvollziehbarkeit des Umzugs                                   |
 
 **Nicht** verarbeitet werden Dateiinhalte. Einzige Ausnahme: Bei Excel-Arbeitsmappen liest fileshift, ob sie auf Dateien in anderen Laufwerken verweisen. Gespeichert wird dabei nur der Pfad, auf den verwiesen wird, kein Inhalt der Tabellen.
 
