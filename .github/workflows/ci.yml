@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 5 * * *' # täglich: neu bekannte Sicherheitslücken auffallen lassen
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: fileshift
+          POSTGRES_PASSWORD: ci-nur-zum-testen
+          POSTGRES_DB: fileshift_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fileshift -d fileshift_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Abhängigkeiten installieren
+        run: npm ci
+      - name: Typen prüfen
+        run: npm run check
+      - name: Lint
+        run: npm run lint
+      - name: Formatierung prüfen
+        run: npm run format:check
+      - name: Tests
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://fileshift:ci-nur-zum-testen@localhost:5432/fileshift_test
+      - name: Bauen
+        run: npm run build
+      - name: Abhängigkeiten auf bekannte Sicherheitslücken prüfen
+        run: npm audit --audit-level=high
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Image bauen
+        run: docker build -t ghcr.io/extrempro/fileshift:ci .
+      - name: Worker startet (Type Stripping im Image)
+        run: docker run --rm --entrypoint node ghcr.io/extrempro/fileshift:ci --check src/worker/index.ts
+      - name: smbcacls vorhanden
+        run: docker run --rm --entrypoint sh ghcr.io/extrempro/fileshift:ci -c 'command -v smbcacls'
+      # Action und Trivy fest auf geprüfte Versionen (Lieferketten-Angriff im März 2026,
+      # CVE-2026-33634). Geprüft wird das eben gebaute Image aus dem lokalen Docker.
+      - name: Image auf Sicherheitslücken prüfen (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ghcr.io/extrempro/fileshift:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+        env:
+          TRIVY_IMAGE_SRC: docker

@@ -1,0 +1,168 @@
+@import '@fontsource-variable/inter';
+
+/* Farben: hell als Grundlage, dunkel bei data-theme="dunkel" oder System bei "auto".
+   Kontraste nach WCAG 2.2 AA geprüft (Text mind. 4.5:1). */
+:root {
+	--bg: #f6f7f9;
+	--surface: #ffffff;
+	--border: #eaecf0;
+	--border-strong: #d0d5dd;
+	--text: #1a1d23;
+	--text-muted: #475467;
+	--text-subtle: #667085;
+	--accent: #2457c5;
+	--accent-hover: #173e94;
+	--accent-text: #ffffff;
+	--accent-soft: #eef3fd;
+	--nav-bg: #1a1d23;
+	--nav-text: #d0d5dd;
+	--nav-active: #2a2f38;
+	--danger: #a3160c;
+	--danger-soft: #fee4e2;
+	--warn: #8a3a05;
+	--warn-soft: #fef0c7;
+	--ok: #05603a;
+	--ok-soft: #d1fadf;
+	--focus: #2457c5;
+	--radius: 12px;
+	color-scheme: light;
+}
+
+:root[data-theme='dunkel'] {
+	--bg: #111317;
+	--surface: #1a1d23;
+	--border: #2a2f38;
+	--border-strong: #3d4450;
+	--text: #f2f4f7;
+	--text-muted: #c4cad4;
+	--text-subtle: #a3abb8;
+	--accent: #7fa4f5;
+	--accent-hover: #a9c2f8;
+	--accent-text: #111317;
+	--accent-soft: #1d2a45;
+	--nav-bg: #0b0d10;
+	--nav-text: #c4cad4;
+	--nav-active: #22262e;
+	--danger: #fda29b;
+	--danger-soft: #4a1410;
+	--warn: #fec84b;
+	--warn-soft: #3d2a05;
+	--ok: #6ce9a6;
+	--ok-soft: #0b3a24;
+	--focus: #a9c2f8;
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root[data-theme='auto'] {
+		--bg: #111317;
+		--surface: #1a1d23;
+		--border: #2a2f38;
+		--border-strong: #3d4450;
+		--text: #f2f4f7;
+		--text-muted: #c4cad4;
+		--text-subtle: #a3abb8;
+		--accent: #7fa4f5;
+		--accent-hover: #a9c2f8;
+		--accent-text: #111317;
+		--accent-soft: #1d2a45;
+		--nav-bg: #0b0d10;
+		--nav-text: #c4cad4;
+		--nav-active: #22262e;
+		--danger: #fda29b;
+		--danger-soft: #4a1410;
+		--warn: #fec84b;
+		--warn-soft: #3d2a05;
+		--ok: #6ce9a6;
+		--ok-soft: #0b3a24;
+		--focus: #a9c2f8;
+		color-scheme: dark;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: 'Inter Variable', system-ui, sans-serif;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+a {
+	color: var(--accent);
+}
+a:hover {
+	color: var(--accent-hover);
+}
+
+:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+h1 {
+	font-size: 28px;
+	margin: 0;
+	line-height: 1.25;
+}
+h2 {
+	font-size: 18px;
+	margin: 0;
+}
+
+.muted {
+	color: var(--text-muted);
+}
+
+.card {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	padding: 20px;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 10px 16px;
+	border-radius: 8px;
+	border: 0;
+	background: var(--accent);
+	color: var(--accent-text);
+	font: 600 14px/1.2 inherit;
+	font-family: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+.btn:hover {
+	background: var(--accent-hover);
+	color: var(--accent-text);
+}
+.btn-secondary {
+	background: var(--surface);
+	color: var(--text);
+	border: 1px solid var(--border-strong);
+}
+.btn-secondary:hover {
+	background: var(--bg);
+	color: var(--text);
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}

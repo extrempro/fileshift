@@ -1,0 +1,417 @@
+/**
+ * Datenbankschema (docs/spec.md, Abschnitt 15).
+ *
+ * Wird von der Anwendung und vom Worker genutzt. Der Worker läuft direkt mit
+ * Node (Type Stripping), darum hier nur relative Importe mit Endung .ts und
+ * keine TypeScript-Syntax, die erst übersetzt werden müsste (z. B. enum).
+ */
+import { sql } from 'drizzle-orm';
+import {
+	bigint,
+	boolean,
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	primaryKey,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid
+} from 'drizzle-orm/pg-core';
+
+const id = () => uuid('id').primaryKey().defaultRandom();
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
+
+// ---------------------------------------------------------------------------
+// Anmeldung, Sitzungen, Einstellungen, Verlauf, Aufträge
+// ---------------------------------------------------------------------------
+
+/** Personen, die sich angemeldet haben oder einem Bereich zugewiesen sind (Entra). */
+export const accounts = pgTable(
+	'account',
+	{
+		id: id(),
+		/** Objekt-ID in Entra */
+		entraId: uuid('entra_id').notNull(),
+		userPrincipalName: text('user_principal_name').notNull(),
+		displayName: text('display_name').notNull(),
+		/** SID im lokalen AD (onPremisesSecurityIdentifier), null bei reinen Cloud-Konten */
+		onPremSid: text('on_prem_sid'),
+		onPremSamAccountName: text('on_prem_sam_account_name'),
+		department: text('department'),
+		enabled: boolean('enabled').notNull().default(true),
+		lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(t) => [
+		uniqueIndex('account_entra_id_idx').on(t.entraId),
+		index('account_on_prem_sid_idx').on(t.onPremSid)
+	]
+);
+
+/** Sitzungen. Im Cookie steht ein zufälliges Token, hier nur sein SHA-256. */
+export const sessions = pgTable(
+	'session',
+	{
+		id: text('id').primaryKey(),
+		accountId: uuid('account_id')
+			.notNull()
+			.references(() => accounts.id, { onDelete: 'cascade' }),
+		/** App-Rollen aus dem ID-Token zum Zeitpunkt der Anmeldung */
+		appRoles: text('app_roles')
+			.array()
+			.notNull()
+			.default(sql`'{}'::text[]`),
+		createdAt: createdAt(),
+		lastActiveAt: timestamp('last_active_at', { withTimezone: true }).notNull().defaultNow(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
+	},
+	(t) => [index('session_account_idx').on(t.accountId)]
+);
+
+export const settings = pgTable('setting', {
+	key: text('key').primaryKey(),
+	value: jsonb('value').notNull(),
+	updatedAt: updatedAt(),
+	updatedBy: uuid('updated_by').references(() => accounts.id, { onDelete: 'set null' })
+});
+
+/** Verlauf aller Änderungen: wer, wann, was, vorher/nachher. */
+export const auditLog = pgTable(
+	'audit_log',
+	{
+		id: id(),
+		at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+		/** null bei Aktionen des Systems (Worker) */
+		accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+		action: text('action').notNull(),
+		objectType: text('object_type'),
+		objectId: text('object_id'),
+		before: jsonb('before'),
+		after: jsonb('after')
+	},
+	(t) => [
+		index('audit_log_at_idx').on(t.at),
+		index('audit_log_object_idx').on(t.objectType, t.objectId)
+	]
+);
+
+/** Warteschlange für Hintergrundaufträge des Workers. */
+export const jobs = pgTable(
+	'job',
+	{
+		id: id(),
+		type: text('type').notNull(),
+		payload: jsonb('payload').notNull().default({}),
+		/** queued | running | done | failed */
+		status: text('status').notNull().default('queued'),
+		runAfter: timestamp('run_after', { withTimezone: true }).notNull().defaultNow(),
+		attempts: integer('attempts').notNull().default(0),
+		lockedAt: timestamp('locked_at', { withTimezone: true }),
+		finishedAt: timestamp('finished_at', { withTimezone: true }),
+		error: text('error'),
+		createdAt: createdAt(),
+		createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' })
+	},
+	(t) => [index('job_queue_idx').on(t.status, t.runAfter)]
+);
+
+// ---------------------------------------------------------------------------
+// Quellen und Scans
+// ---------------------------------------------------------------------------
+
+export const sources = pgTable('source', {
+	id: id(),
+	name: text('name').notNull(),
+	/** UNC-Pfad aus Sicht des Migrations-Agenten, z. B. \\nas-a\abteilungen */
+	uncPath: text('unc_path').notNull(),
+	/** Einhängepunkt im Container, z. B. /mnt/quellen/abteilungen */
+	containerPath: text('container_path').notNull(),
+	active: boolean('active').notNull().default(true),
+	createdAt: createdAt()
+});
+
+export const scans = pgTable('scan', {
+	id: id(),
+	startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+	finishedAt: timestamp('finished_at', { withTimezone: true }),
+	/** running | done | failed */
+	status: text('status').notNull().default('running'),
+	/** Kennzahlen (Dateien, Größe, Funde je Stufe) */
+	stats: jsonb('stats').notNull().default({}),
+	error: text('error')
+});
+
+export const folders = pgTable(
+	'folder',
+	{
+		id: id(),
+		scanId: uuid('scan_id')
+			.notNull()
+			.references(() => scans.id, { onDelete: 'cascade' }),
+		sourceId: uuid('source_id')
+			.notNull()
+			.references(() => sources.id, { onDelete: 'cascade' }),
+		/** relativ zur Quelle, mit / getrennt */
+		path: text('path').notNull(),
+		inode: bigint('inode', { mode: 'bigint' }),
+		depth: integer('depth').notNull(),
+		filesDirect: integer('files_direct').notNull().default(0),
+		filesTotal: integer('files_total').notNull().default(0),
+		foldersTotal: integer('folders_total').notNull().default(0),
+		bytesTotal: bigint('bytes_total', { mode: 'bigint' })
+			.notNull()
+			.default(sql`0`),
+		lastModifiedAt: timestamp('last_modified_at', { withTimezone: true }),
+		inactiveShare2y: integer('inactive_share_2y'),
+		inactiveShare5y: integer('inactive_share_5y'),
+		/** Berechtigungen, nur wo die Vererbung unterbrochen ist oder auf oberster Ebene */
+		acl: jsonb('acl'),
+		readable: boolean('readable').notNull().default(true)
+	},
+	(t) => [
+		uniqueIndex('folder_scan_path_idx').on(t.scanId, t.sourceId, t.path),
+		index('folder_inode_idx').on(t.sourceId, t.inode)
+	]
+);
+
+export const files = pgTable(
+	'file',
+	{
+		id: id(),
+		scanId: uuid('scan_id')
+			.notNull()
+			.references(() => scans.id, { onDelete: 'cascade' }),
+		sourceId: uuid('source_id')
+			.notNull()
+			.references(() => sources.id, { onDelete: 'cascade' }),
+		path: text('path').notNull(),
+		inode: bigint('inode', { mode: 'bigint' }),
+		bytes: bigint('bytes', { mode: 'bigint' }).notNull(),
+		modifiedAt: timestamp('modified_at', { withTimezone: true })
+	},
+	(t) => [
+		uniqueIndex('file_scan_path_idx').on(t.scanId, t.sourceId, t.path),
+		index('file_inode_idx').on(t.sourceId, t.inode)
+	]
+);
+
+export const findings = pgTable(
+	'finding',
+	{
+		id: id(),
+		scanId: uuid('scan_id')
+			.notNull()
+			.references(() => scans.id, { onDelete: 'cascade' }),
+		sourceId: uuid('source_id')
+			.notNull()
+			.references(() => sources.id, { onDelete: 'cascade' }),
+		path: text('path').notNull(),
+		rule: text('rule').notNull(),
+		/** blocker | warning | excluded */
+		severity: text('severity').notNull(),
+		details: jsonb('details').notNull().default({}),
+		areaId: uuid('area_id').references(() => areas.id, { onDelete: 'set null' }),
+		/** open | fixed | exception */
+		status: text('status').notNull().default('open'),
+		exceptionReason: text('exception_reason'),
+		exceptionBy: uuid('exception_by').references(() => accounts.id, { onDelete: 'set null' })
+	},
+	(t) => [
+		index('finding_scan_idx').on(t.scanId, t.severity),
+		index('finding_area_idx').on(t.areaId, t.status)
+	]
+);
+
+/** AD-Konten und -Gruppen aus den Berechtigungen der NAS. */
+export const principals = pgTable(
+	'principal',
+	{
+		sid: text('sid').primaryKey(),
+		name: text('name'),
+		/** user | group | unknown */
+		kind: text('kind').notNull().default('unknown'),
+		accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+		/** SIDs der direkten Mitglieder (nur bei Gruppen) */
+		members: text('members').array(),
+		resolvedAt: timestamp('resolved_at', { withTimezone: true })
+	},
+	(t) => [index('principal_account_idx').on(t.accountId)]
+);
+
+// ---------------------------------------------------------------------------
+// Planung: Wellen, Bereiche, Zuständigkeiten, Mapping
+// ---------------------------------------------------------------------------
+
+export const waves = pgTable('wave', {
+	id: id(),
+	name: text('name').notNull(),
+	cutoverDate: timestamp('cutover_date', { withTimezone: true }),
+	dueDate: timestamp('due_date', { withTimezone: true }),
+	/** planning | preparation | quiet | cutover | done */
+	phase: text('phase').notNull().default('planning'),
+	createdAt: createdAt()
+});
+
+export const areas = pgTable('area', {
+	id: id(),
+	name: text('name').notNull(),
+	shared: boolean('shared').notNull().default(false),
+	waveId: uuid('wave_id').references(() => waves.id, { onDelete: 'set null' }),
+	/** open | released */
+	releaseStatus: text('release_status').notNull().default('open'),
+	createdAt: createdAt(),
+	updatedAt: updatedAt()
+});
+
+export const areaRoles = pgTable(
+	'area_role',
+	{
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		accountId: uuid('account_id')
+			.notNull()
+			.references(() => accounts.id, { onDelete: 'cascade' }),
+		/** owner (verantwortlich) | deputy (Vertretung) */
+		role: text('role').notNull(),
+		releasedAt: timestamp('released_at', { withTimezone: true }),
+		invitedAt: timestamp('invited_at', { withTimezone: true })
+	},
+	(t) => [
+		primaryKey({ columns: [t.areaId, t.accountId] }),
+		index('area_role_account_idx').on(t.accountId)
+	]
+);
+
+export const mappings = pgTable(
+	'mapping',
+	{
+		id: id(),
+		sourceId: uuid('source_id')
+			.notNull()
+			.references(() => sources.id, { onDelete: 'cascade' }),
+		sourcePath: text('source_path').notNull(),
+		sourceInode: bigint('source_inode', { mode: 'bigint' }),
+		areaId: uuid('area_id').references(() => areas.id, { onDelete: 'set null' }),
+		/** team | archive | nas */
+		targetKind: text('target_kind').notNull().default('team'),
+		teamName: text('team_name'),
+		channelName: text('channel_name'),
+		/** standard | private | shared */
+		channelType: text('channel_type'),
+		targetFolder: text('target_folder'),
+		/** tatsächliche Site-URL nach der Anlage */
+		targetSiteUrl: text('target_site_url'),
+		waveId: uuid('wave_id').references(() => waves.id, { onDelete: 'set null' }),
+		/** draft | agreed | released | provisioned | migrated | done */
+		status: text('status').notNull().default('draft'),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(t) => [uniqueIndex('mapping_source_path_idx').on(t.sourceId, t.sourcePath)]
+);
+
+/** Personen je Team bzw. Kanal (Abschnitt 9, Bereichsansicht Schritt 3). */
+export const accessDecisions = pgTable(
+	'access_decision',
+	{
+		id: id(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		/** Team oder Kanal, auf den sich die Entscheidung bezieht */
+		space: text('space').notNull(),
+		accountId: uuid('account_id')
+			.notNull()
+			.references(() => accounts.id, { onDelete: 'cascade' }),
+		/** owner | member | reader */
+		role: text('role').notNull().default('member'),
+		/** pending | accept | reject */
+		decision: text('decision').notNull().default('pending'),
+		origin: jsonb('origin').notNull().default({}),
+		decidedBy: uuid('decided_by').references(() => accounts.id, { onDelete: 'set null' }),
+		decidedAt: timestamp('decided_at', { withTimezone: true })
+	},
+	(t) => [uniqueIndex('access_decision_idx').on(t.areaId, t.space, t.accountId)]
+);
+
+/** Entscheidungen zu Sonderfällen je Dateigruppe (Abschnitt 12). */
+export const specialDecisions = pgTable('special_decision', {
+	id: id(),
+	areaId: uuid('area_id')
+		.notNull()
+		.references(() => areas.id, { onDelete: 'cascade' }),
+	groupKey: text('group_key').notNull(),
+	/** pending | move | move_rework | other_target | keep_nas | delete */
+	decision: text('decision').notNull().default('pending'),
+	note: text('note'),
+	decidedBy: uuid('decided_by').references(() => accounts.id, { onDelete: 'set null' }),
+	decidedAt: timestamp('decided_at', { withTimezone: true })
+});
+
+/** Rechte auf der Sonderdaten-Freigabe je Bereich und Person. */
+export const shareRights = pgTable(
+	'share_right',
+	{
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		accountId: uuid('account_id')
+			.notNull()
+			.references(() => accounts.id, { onDelete: 'cascade' }),
+		/** read | change | none */
+		right: text('right').notNull(),
+		appliedAt: timestamp('applied_at', { withTimezone: true })
+	},
+	(t) => [primaryKey({ columns: [t.areaId, t.accountId] })]
+);
+
+/** Rückfragen und Änderungswünsche der Bereiche an die IT. */
+export const requests = pgTable(
+	'request',
+	{
+		id: id(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		/** change | help | access */
+		kind: text('kind').notNull(),
+		reference: text('reference'),
+		text: text('text').notNull(),
+		/** open | answered | closed */
+		status: text('status').notNull().default('open'),
+		answer: text('answer'),
+		createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('request_status_idx').on(t.status)]
+);
+
+/** Importierte Berichte und Fehler aus Migration Manager. */
+export const migrationReports = pgTable('migration_report', {
+	id: id(),
+	mappingId: uuid('mapping_id').references(() => mappings.id, { onDelete: 'set null' }),
+	importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
+	path: text('path'),
+	/** ok | transient | permanent */
+	result: text('result').notNull(),
+	message: text('message')
+});
+
+/** Bereinigungsliste fürs Ziel (Ruhephasen-Verstöße). */
+export const cleanupItems = pgTable('cleanup_item', {
+	id: id(),
+	mappingId: uuid('mapping_id')
+		.notNull()
+		.references(() => mappings.id, { onDelete: 'cascade' }),
+	targetPath: text('target_path').notNull(),
+	/** deleted | renamed | moved */
+	reason: text('reason').notNull(),
+	/** open | confirmed | removed */
+	status: text('status').notNull().default('open'),
+	confirmedBy: uuid('confirmed_by').references(() => accounts.id, { onDelete: 'set null' })
+});

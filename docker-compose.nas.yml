@@ -1,0 +1,26 @@
+# Freigaben der NAS per CIFS (SMB 3). Ergänzt docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d
+#
+# - Quellen nur lesend (ro), mit dem Lese-Dienstkonto.
+# - Sonderdaten lesen und schreiben, mit dem eigenen Dienstkonto.
+# Zugangsdaten nur in .env. Weitere Quellen nach demselben Muster ergänzen
+# und in fileshift unter Einstellungen → Quellen eintragen.
+services:
+  worker:
+    volumes:
+      - quelle-1:/mnt/quellen/quelle-1:ro
+      - sonderdaten:/mnt/sonderdaten
+
+volumes:
+  quelle-1:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: ${QUELLE_1_UNC:?QUELLE_1_UNC fehlt in .env}
+      o: ro,vers=3.0,uid=1000,gid=1000,file_mode=0440,dir_mode=0550,username=${NAS_READ_USER},password=${NAS_READ_PASSWORD},domain=${NAS_DOMAIN}
+  sonderdaten:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: ${SONDERDATEN_UNC:?SONDERDATEN_UNC fehlt in .env}
+      o: rw,vers=3.0,uid=1000,gid=1000,username=${NAS_SHARE_USER},password=${NAS_SHARE_PASSWORD},domain=${NAS_DOMAIN}

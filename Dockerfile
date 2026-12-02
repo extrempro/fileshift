@@ -1,0 +1,33 @@
+# --- Bauen ---
+FROM node:26-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+# --- Laufen (Anwendung und Worker aus demselben Image) ---
+FROM node:26-alpine
+LABEL org.opencontainers.image.source=https://github.com/extrempro/fileshift \
+	org.opencontainers.image.description="fileshift" \
+	org.opencontainers.image.licenses=MIT
+ENV NODE_ENV=production
+WORKDIR /app
+# samba-client: smbcacls/smbclient zum Auslesen der Berechtigungen (Scanner)
+# apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image älter ist.
+# npm wird zur Laufzeit nicht gebraucht: entfernen (weniger Angriffsfläche).
+RUN apk upgrade --no-cache && apk add --no-cache samba-client \
+	&& rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+COPY --from=build --chown=node:node /app/build ./build
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/package.json ./package.json
+# Migrationen, werden beim Start eingespielt
+COPY --from=build --chown=node:node /app/drizzle ./drizzle
+# Worker läuft direkt aus dem Quelltext (Node Type Stripping)
+COPY --from=build --chown=node:node /app/src/lib/server ./src/lib/server
+COPY --from=build --chown=node:node /app/src/worker ./src/worker
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+	CMD wget -qO- http://127.0.0.1:3000/health || exit 1
+CMD ["node", "build"]
