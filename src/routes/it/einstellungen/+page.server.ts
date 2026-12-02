@@ -3,13 +3,45 @@ import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { loadHelpTexts, saveHelpTexts } from '#lib/server/help-texts.ts';
 import { loadScanSettings, parseScanSettings, saveScanSettings } from '#lib/server/scan/config.ts';
+import { loadStorage, saveStorage } from '#lib/server/storage.ts';
+import { GB, parseStorageForm } from '#lib/storage.ts';
 
 export async function load({ locals }) {
-	const [settings, help] = await Promise.all([loadScanSettings(), loadHelpTexts()]);
-	return { settings, help, isAdmin: isItAdmin(locals.principal) };
+	const [settings, help, storage] = await Promise.all([
+		loadScanSettings(),
+		loadHelpTexts(),
+		loadStorage()
+	]);
+	return {
+		settings,
+		help,
+		storage: {
+			config: storage.config,
+			status: storage.status,
+			sample: storage.state.sample,
+			usedGb: storage.state.usedBytes === null ? null : storage.state.usedBytes / GB
+		},
+		isAdmin: isItAdmin(locals.principal)
+	};
 }
 
 export const actions = {
+	speicher: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const { config, usedGb, errors } = parseStorageForm(await request.formData());
+		if (Object.keys(errors).length > 0) return fail(400, { storageErrors: errors });
+		const change = await saveStorage(config, usedGb, locals.principal!.accountId);
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'einstellungen.speicher',
+			objectType: 'setting',
+			objectId: 'storage.config',
+			before: change.before,
+			after: { ...change.after, usedGb }
+		});
+		return { storageMessage: 'Die Angaben zum Speicher sind gespeichert.' };
+	},
+
 	hilfetexte: async ({ request, locals }) => {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
 		const form = await request.formData();

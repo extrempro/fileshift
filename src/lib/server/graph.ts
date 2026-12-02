@@ -142,3 +142,32 @@ export const graphClient: GraphClient = {
 	post: (path, body) => request('POST', path, body),
 	delete: (path) => request('DELETE', path)
 };
+
+/**
+ * Lädt einen Bericht als CSV. Graph antwortet mit einer Weiterleitung auf eine kurzlebige
+ * Adresse zum Herunterladen; dorthin geht die Anfrage ohne Anmeldung.
+ */
+export async function graphReportCsv(path: string): Promise<string> {
+	if (!path.startsWith('/reports/')) throw new Error('Unerwartete Graph-Adresse');
+	const res = await fetch(`${GRAPH}${path}`, {
+		headers: { Authorization: `Bearer ${await appToken()}` },
+		signal: AbortSignal.timeout(30_000),
+		redirect: 'manual'
+	});
+	if (res.status !== 302) {
+		throw new GraphError(res.status, '', `Graph antwortet mit ${res.status}`);
+	}
+	const location = res.headers.get('Location') ?? '';
+	let url: URL;
+	try {
+		url = new URL(location);
+	} catch {
+		throw new Error('Der Bericht ließ sich nicht herunterladen (keine Adresse).');
+	}
+	if (url.protocol !== 'https:') throw new Error('Der Bericht ließ sich nicht herunterladen.');
+	const file = await fetch(url, { signal: AbortSignal.timeout(30_000), redirect: 'error' });
+	if (!file.ok) throw new Error(`Der Bericht ließ sich nicht herunterladen (${file.status}).`);
+	const text = await file.text();
+	if (text.length > 2_000_000) throw new Error('Der Bericht ist unerwartet groß.');
+	return text;
+}

@@ -57,6 +57,19 @@
 			<span class="muted">
 				(mit {Math.round(VERSION_SURCHARGE * 100)} % Aufschlag für Versionen)
 			</span>
+			{#if w.storage.light === 'ok'}
+				<Chip kind="done" label="Platz reicht" />
+			{:else if w.storage.light === 'tight'}
+				<Chip
+					kind="wait"
+					label={`knapp: ${formatBytes(w.storage.missingBytes)} fehlen bis zur Reserve`}
+				/>
+			{:else if w.storage.light === 'short'}
+				<Chip
+					kind="stop"
+					label={`Platz reicht nicht: ${formatBytes(w.storage.missingBytes)} fehlen`}
+				/>
+			{/if}
 		</p>
 
 		<div class="scroll">

@@ -144,6 +144,74 @@
 	{/if}
 </form>
 
+<form method="POST" action="?/speicher" id="speicher">
+	<fieldset class="card" disabled={ro}>
+		<legend>Speicher in SharePoint</legend>
+		<p class="hint">
+			fileshift prüft vor dem Export einer Welle, ob der Platz reicht. Das Kontingent steht im
+			SharePoint Admin Center unter „Aktive Websites“ und muss hier eingetragen werden; Microsoft
+			liefert es nicht über die Schnittstelle.
+		</p>
+		{#if form?.storageMessage}<p class="note ok" role="status">{form.storageMessage}</p>{/if}
+		<label>
+			Gesamtkontingent (GB)
+			<input
+				type="text"
+				inputmode="decimal"
+				name="quotaGb"
+				value={data.storage.config.quotaGb ?? ''}
+				aria-invalid={form?.storageErrors?.quotaGb ? 'true' : undefined}
+			/>
+			{#if form?.storageErrors?.quotaGb}<span class="err">{form.storageErrors.quotaGb}</span>{/if}
+		</label>
+		<label>
+			Sicherheitsreserve (Prozent des Kontingents)
+			<input
+				type="number"
+				name="reservePercent"
+				min="0"
+				max="50"
+				value={data.storage.config.reservePercent}
+				aria-invalid={form?.storageErrors?.reservePercent ? 'true' : undefined}
+			/>
+			{#if form?.storageErrors?.reservePercent}
+				<span class="err">{form.storageErrors.reservePercent}</span>
+			{/if}
+		</label>
+		<label class="check">
+			<input type="checkbox" name="auto" value="1" checked={data.storage.config.auto} />
+			Belegten Speicher täglich aus dem Bericht von Microsoft lesen (braucht Reports.Read.All)
+		</label>
+		<p class="hint">
+			{#if data.storage.sample}
+				Aktueller Wert: {data.storage.usedGb?.toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB,
+				Stand {new Date(data.storage.sample.date).toLocaleDateString('de-DE')}
+				({data.storage.sample.source === 'report' ? 'aus dem Bericht' : 'von Hand'}).
+			{:else}
+				Noch kein Wert vorhanden.
+			{/if}
+			{#if data.storage.status.error}
+				<span class="err">Letzter Versuch, den Bericht zu lesen: {data.storage.status.error}</span>
+			{/if}
+		</p>
+		<label>
+			Belegt (GB) von Hand eintragen
+			<input
+				type="text"
+				inputmode="decimal"
+				name="usedGb"
+				aria-describedby="h-used"
+				aria-invalid={form?.storageErrors?.usedGb ? 'true' : undefined}
+			/>
+			<span class="hint" id="h-used">
+				Leer lassen, wenn der Bericht den Wert liefert. Ein Wert hier gilt als Stand von heute.
+			</span>
+			{#if form?.storageErrors?.usedGb}<span class="err">{form.storageErrors.usedGb}</span>{/if}
+		</label>
+		{#if data.isAdmin}<button class="btn" type="submit">Angaben speichern</button>{/if}
+	</fieldset>
+</form>
+
 <form method="POST" action="?/hilfetexte">
 	<fieldset class="card" disabled={ro}>
 		<legend>Texte für die Bereiche</legend>
@@ -186,7 +254,8 @@
 	fieldset .btn {
 		align-self: flex-start;
 	}
-	input[type='number'] {
+	input[type='number'],
+	input[inputmode='decimal'] {
 		max-width: 160px;
 	}
 	label.check input {

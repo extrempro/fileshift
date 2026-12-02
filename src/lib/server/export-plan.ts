@@ -7,7 +7,13 @@
  * steht deshalb in einer zweiten Liste: der Nacharbeit am Ziel.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { SPECIAL_DECISIONS, SPECIAL_RULES, type SpecialDecision } from '../findings.ts';
+import {
+	formatBytes,
+	SPECIAL_DECISIONS,
+	SPECIAL_RULES,
+	type SpecialDecision
+} from '../findings.ts';
+import { waveLight } from '../storage.ts';
 import { describeTargetPlain } from '../mapping.ts';
 import {
 	DEFAULT_LIBRARY,
@@ -25,6 +31,8 @@ import { areas, findings, mappings, sources, specialDecisions, waves } from './d
 import { latestScanId, toTarget } from './mappings.ts';
 import { csvCell } from './report.ts';
 import { getSetting, setSetting } from './settings.ts';
+import { loadStorage } from './storage.ts';
+import { waveForecasts } from './waves.ts';
 
 /** Entscheidungen aus Schritt 4, bei denen die Dateien nicht ans Ziel gehören. */
 const STAYS: string[] = ['keep_nas', 'delete', 'other_target'];
@@ -89,6 +97,8 @@ export interface WaveExport {
 	rows: ExportRow[];
 	skipped: SkippedRow[];
 	leftovers: Leftover[];
+	/** Reicht der Platz in SharePoint nicht, steht hier warum; sonst null */
+	storageProblem: string | null;
 	ready: boolean;
 }
 
@@ -110,7 +120,15 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 		.from(areas)
 		.where(eq(areas.waveId, waveId))
 		.orderBy(areas.name);
-	const empty = { wave, library, rows: [], skipped: [], leftovers: [], ready: false };
+	const empty = {
+		wave,
+		library,
+		rows: [],
+		skipped: [],
+		leftovers: [],
+		storageProblem: null,
+		ready: false
+	};
 	if (waveAreas.length === 0) return empty;
 	const areaIds = waveAreas.map((a) => a.id);
 	const areaById = new Map(waveAreas.map((a) => [a.id, a]));
@@ -275,13 +293,23 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 			)
 	);
 
+	// Speicher: Liegt freier Platz minus Bedarf der Welle unter der Reserve, wird nicht exportiert
+	const [forecasts, storage] = await Promise.all([waveForecasts(), loadStorage()]);
+	const need = Number(forecasts.get(wave.id) ?? 0n);
+	const light = waveLight(storage.state, need, wave.phase);
+	const storageProblem =
+		light.light === 'short' || light.light === 'tight'
+			? `Der Platz in SharePoint reicht nicht: Die Welle braucht etwa ${formatBytes(need)}, frei sind ${formatBytes(storage.state.freeBytes ?? 0)}. Bis zur Sicherheitsreserve fehlen ${formatBytes(light.missingBytes)}.`
+			: null;
+
 	return {
 		wave,
 		library,
 		rows,
 		skipped,
 		leftovers: unique,
-		ready: rows.length > 0 && rows.every((r) => r.problems.length === 0)
+		storageProblem,
+		ready: rows.length > 0 && rows.every((r) => r.problems.length === 0) && storageProblem === null
 	};
 }
 

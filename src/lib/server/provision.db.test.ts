@@ -518,4 +518,37 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 			'fileshift hat das noch nicht angelegt.'
 		);
 	});
+	it('nimmt Besitzer privater Kanäle vorab ins Team auf', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { upsertAccountFromLogin } = await import('./accounts.ts');
+		const { advanceTeam } = await import('./provision.ts');
+		const kai = (
+			await upsertAccountFromLogin({
+				entraId: '00000000-0000-4000-8000-000000000e09',
+				displayName: 'kai Beispiel',
+				userPrincipalName: 'kai@example.com'
+			})
+		).id;
+		await getDb()
+			.insert(s.accessDecisions)
+			.values({
+				areaId: ids.area,
+				space: `channel:${NAME}/Löhne`,
+				accountId: kai,
+				role: 'owner',
+				decision: 'accept'
+			});
+		graph.state.memberAnswer = 'ok';
+		const before = graph.state.posts.length;
+		const r = await advanceTeam(NAME, ids.ina, graph.client);
+		expect(r.ok).toBe(true);
+		expect(r.steps.join(' ')).toContain('vorab Mitglied des Teams');
+		const posts = graph.state.posts.slice(before);
+		expect(posts.map((p) => p.path)).toEqual([`/teams/${TEAM_ID}/members`]);
+		expect(posts[0].body).toMatchObject({ roles: [] });
+		// Beim nächsten Lauf nicht noch einmal
+		await advanceTeam(NAME, ids.ina, graph.client);
+		expect(graph.state.posts.length).toBe(before + 1);
+	});
 });

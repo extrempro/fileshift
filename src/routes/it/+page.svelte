@@ -7,6 +7,7 @@
 	import type { ChipKind } from '#lib/icons.ts';
 	import { formatDay } from '#lib/waves.ts';
 	let { data } = $props();
+	const st = $derived(data.storage);
 	const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 	const f = $derived(data.flow);
 
@@ -127,6 +128,61 @@
 			</span>
 		</a>
 	{/each}
+</section>
+
+<section class="card storage" aria-label="Speicher in SharePoint">
+	<div class="card-head">
+		<h2>Speicher in SharePoint</h2>
+		<a href={resolve('/it/einstellungen')}>Einstellen</a>
+	</div>
+	{#if st.quotaBytes === null}
+		<p class="muted">
+			Das Kontingent ist noch nicht eingetragen. Ohne diese Angabe prüft fileshift vor dem Export
+			nicht, ob der Platz reicht.
+		</p>
+	{:else if st.usedBytes === null || st.freeBytes === null}
+		<p class="muted">
+			Kontingent: {formatBytes(st.quotaBytes)}. Der belegte Speicher ist noch nicht bekannt{st.error
+				? `: ${st.error}`
+				: '; der Worker liest ihn einmal am Tag.'}
+		</p>
+	{:else}
+		{@const usedPct = Math.min(100, Math.round((st.usedBytes / st.quotaBytes) * 100))}
+		{@const after = st.freeBytes - st.plannedBytes}
+		<p>
+			<strong>{formatBytes(st.freeBytes)} frei</strong> von {formatBytes(st.quotaBytes)} ·
+			{usedPct} % belegt
+			{#if st.sample}
+				<span class="muted small">
+					· Stand {new Date(st.sample.date).toLocaleDateString('de-DE')}
+					({st.sample.source === 'report' ? 'Bericht von Microsoft' : 'von Hand'})
+				</span>
+			{/if}
+		</p>
+		<span
+			class="bar {usedPct >= 90 ? 'stop' : ''}"
+			role="img"
+			aria-label="{usedPct} Prozent belegt"
+		>
+			<span style:width="{usedPct}%"></span>
+		</span>
+		{#if st.plannedWaves > 0}
+			<p class="small">
+				{st.plannedWaves === 1
+					? 'Die geplante Welle braucht'
+					: `Die ${st.plannedWaves} geplanten Wellen brauchen zusammen`}
+				etwa {formatBytes(st.plannedBytes)}.
+				{#if st.reserveBytes !== null && after < st.reserveBytes}
+					<strong class="bad">
+						Das reicht nicht für alle: Es fehlen {formatBytes(st.reserveBytes - after)} bis zur Sicherheitsreserve.
+					</strong>
+				{:else}
+					<span class="good">Danach bleiben {formatBytes(after)} frei.</span>
+				{/if}
+			</p>
+		{/if}
+		{#if st.error}<p class="err small">Bericht von Microsoft: {st.error}</p>{/if}
+	{/if}
 </section>
 
 <section class="card flush">

@@ -55,6 +55,11 @@
 </header>
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
+{#if p.storageProblem}
+	<p class="note bad" role="status">
+		{p.storageProblem} Schaff Platz, erhöhe das Kontingent oder verkleinere die Welle.
+	</p>
+{/if}
 
 {#if p.rows.length === 0}
 	<p class="note warn">

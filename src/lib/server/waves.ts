@@ -5,18 +5,16 @@ import { areasOverview } from './area-release.ts';
 import { getDb } from './db/index.ts';
 import { areas, folders, mappings, waves } from './db/schema.ts';
 import { latestScanId } from './mappings.ts';
+import { waveLight } from '../storage.ts';
+import { loadStorage } from './storage.ts';
 
-/** Alle Wellen mit ihren Bereichen, Stand und Speicherbedarf. */
-export async function listWaves() {
+/** Geschätzter Speicherbedarf je Welle in Bytes, mit Aufschlag für Versionen. */
+export async function waveForecasts(): Promise<Map<string, bigint>> {
 	const db = getDb();
 	const scanId = await latestScanId();
-	const [waveRows, areaRows, overview, mappingRows] = await Promise.all([
-		db
-			.select()
-			.from(waves)
-			.orderBy(sql`${waves.cutoverDate} nulls last`, waves.name),
+	const [waveRows, areaRows, mappingRows] = await Promise.all([
+		db.select({ id: waves.id }).from(waves),
 		db.select({ id: areas.id, waveId: areas.waveId }).from(areas),
-		areasOverview(),
 		db
 			.select({
 				areaId: mappings.areaId,
@@ -36,20 +34,39 @@ export async function listWaves() {
 			)
 	]);
 	const waveOf = new Map(areaRows.map((a) => [a.id, a.waveId]));
-	const inWave = (waveId: string | null) =>
-		overview.filter((a) => (waveOf.get(a.id) ?? null) === waveId);
-	const forecast = (waveId: string) => {
+	const out = new Map<string, bigint>();
+	for (const w of waveRows) {
 		// Alle Zeilen einbeziehen, damit verschachtelte Ordner anderer Wellen abgezogen werden
 		const raw = forecastBytes(
 			mappingRows.map((m) => ({
 				sourceId: m.sourceId,
 				sourcePath: m.sourcePath,
 				bytes: m.bytes ?? null,
-				counts: m.targetKind !== 'nas' && !!m.areaId && waveOf.get(m.areaId) === waveId
+				counts: m.targetKind !== 'nas' && !!m.areaId && waveOf.get(m.areaId) === w.id
 			}))
 		);
-		return raw + (raw * BigInt(Math.round(VERSION_SURCHARGE * 100))) / 100n;
-	};
+		out.set(w.id, raw + (raw * BigInt(Math.round(VERSION_SURCHARGE * 100))) / 100n);
+	}
+	return out;
+}
+
+/** Alle Wellen mit ihren Bereichen, Stand und Speicherbedarf. */
+export async function listWaves() {
+	const db = getDb();
+	const [waveRows, areaRows, overview, forecasts, storage] = await Promise.all([
+		db
+			.select()
+			.from(waves)
+			.orderBy(sql`${waves.cutoverDate} nulls last`, waves.name),
+		db.select({ id: areas.id, waveId: areas.waveId }).from(areas),
+		areasOverview(),
+		waveForecasts(),
+		loadStorage()
+	]);
+	const waveOf = new Map(areaRows.map((a) => [a.id, a.waveId]));
+	const inWave = (waveId: string | null) =>
+		overview.filter((a) => (waveOf.get(a.id) ?? null) === waveId);
+	const forecast = (waveId: string) => forecasts.get(waveId) ?? 0n;
 	return {
 		waves: waveRows.map((w) => {
 			const own = inWave(w.id);
@@ -63,7 +80,9 @@ export async function listWaves() {
 				released: own.filter((a) => a.released).length,
 				blockers: own.reduce((n, a) => n + a.blockers, 0),
 				/** Geschätzter Speicherbedarf in SharePoint, mit Aufschlag für Versionen */
-				forecastBytes: forecast(w.id).toString()
+				forecastBytes: forecast(w.id).toString(),
+				/** Reicht der Platz in SharePoint? Nur vor der Erstkopie bewertet */
+				storage: waveLight(storage.state, Number(forecast(w.id)), w.phase)
 			};
 		}),
 		unassigned: inWave(null)

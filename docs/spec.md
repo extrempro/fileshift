@@ -337,6 +337,7 @@ Einzelheiten zu Schritt 5:
 - Der Ablauf ist ein Zustand je Team, der sich fortsetzen lässt und nichts doppelt anlegt: Team anlegen (privat, mit einer Besitzerin oder einem Besitzer) → warten, bis Microsoft 365 es eingerichtet hat → weitere Besitzer → Kanäle (private mit ihren Besitzern, geteilte zunächst mit einer Person) → Adressen der Dateiordner → Mapping-Zeilen auf „bereitgestellt“.
 - Die Adresse des Dateiordners je Kanal wird als Ziel der Mapping-Zeile gespeichert. fileshift liest sie über Graph, wenn die App `Files.Read.All` hat; sonst trägt die IT sie von Hand ein.
 - **Archive** legt fileshift ebenfalls je Archiv auf Knopfdruck an: eine private Microsoft-365-Gruppe (`Group.Create`) mit den Verantwortlichen als Besitzern, ohne Team. Ohne Besitzer mit aktivem Konto wird nichts angelegt. Die Kurzadresse der Gruppe entsteht aus dem Namen; ist sie vergeben, braucht das Archiv einen anderen Namen. Als Ziel der Mapping-Zeilen gilt die Adresse der Bibliothek (gelesen mit `Files.Read.All` oder von Hand eingetragen).
+- Besitzer eines privaten Kanals, die weder Besitzer des Teams noch Verantwortliche sind, werden vor dem Anlegen des Kanals Mitglied des Teams (Voraussetzung von Microsoft 365). Sie sehen die Standardkanäle des Teams damit schon vor dem Stichtag.
 - **Mitglieder freischalten:** je Team oder Archiv auf Knopfdruck mit Bestätigung, und erst, wenn die Welle aller beteiligten Bereiche auf „Stichtag“ oder „abgeschlossen“ steht. Eingetragen werden die Personen mit Entscheidung „Mitglied“: ins Team, in private und geteilte Kanäle, bei Archiven in die Gruppe. Wer nur in einem privaten Kanal Mitglied oder Besitzer ist, wird dafür auch Mitglied des Teams. Deaktivierte Konten werden ausgelassen. fileshift merkt sich je Person, was erledigt ist, und trägt niemanden doppelt ein.
 
 ---
@@ -405,12 +406,11 @@ Einzelheiten zu Schritt 5:
 
 Der Speicher im Tenant reicht nicht für alle Wellen auf einmal. fileshift überwacht ihn deshalb und verhindert, dass eine Welle das Kontingent sprengt.
 
-- **Daten:** Gesamtkontingent, belegter und freier Speicher des Tenants, täglich abgefragt. Die genaue Quelle (SharePoint-Admin-Schnittstelle bzw. Berichte über Graph) wird bei der Umsetzung festgelegt; fällt sie aus, kann der freie Platz in den Einstellungen von Hand eingetragen werden.
-- **Prognose pro Welle:** Summe der Größen aller Mapping-Zeilen der Welle, abzüglich ausgeschlossener Dateien und Sonderdaten, zuzüglich eines Aufschlags für Versionen (einstellbar, Standard 10 %).
-- **Sicherheitsreserve:** einstellbar (Standard 10 % des Kontingents). Liegt freier Platz minus Prognose unter der Reserve, ist der CSV-Export der Welle **gesperrt**, mit Hinweis, wie viel fehlt.
-- **Anzeige:** Kachel „Speicher“ in der Übersicht mit Verlauf und Prognose für alle geplanten Wellen; Ampel pro Welle in der Wellen-Ansicht.
-- **Warnungen:** E-Mail an die IT bei Unterschreiten von Schwellwerten (Standard 20 % und 10 % frei) sowie wenn der Verbrauch während einer laufenden Welle deutlich über der Prognose liegt.
-- **Hilfen zum Sparen:** Liste der größten Ordner je Welle und Hinweis auf Kandidaten für Sonderdaten oder Archiv.
+- **Daten:** Den belegten Speicher liest der Worker einmal am Tag aus dem Bericht „SharePoint-Speicher“ von Microsoft Graph (`Reports.Read.All`; jüngster Tag, Zeile für alle Arten von Sites, sonst deren Summe). Der Bericht hinkt einige Tage nach. Das Gesamtkontingent liefert Graph nicht; die IT trägt es in den Einstellungen ein. Der belegte Speicher lässt sich dort auch von Hand eintragen; ein jüngerer Wert von Hand gilt vor dem Bericht. Gespeichert wird je Tag ein Wert, höchstens 180 Tage.
+- **Prognose pro Welle:** Größe der zugeordneten Ordner der Welle ohne Doppelzählung und ohne Ordner, die auf der NAS bleiben, zuzüglich 10 % für Versionen. Einzelne ausgeschlossene Dateien und Entscheidungen aus Schritt 4 sind noch nicht abgezogen; die Prognose liegt damit eher zu hoch.
+- **Sicherheitsreserve:** einstellbar (Standard 10 % des Kontingents). Liegt freier Platz minus Prognose unter der Reserve, ist der CSV-Export der Welle **gesperrt**, mit Hinweis, wie viel fehlt. Bewertet wird nur vor der Erstkopie (Phasen Planung und Vorbereitung): Danach steckt die Welle schon im Verbrauch. Ohne Kontingent oder Messwert wird nicht gesperrt.
+- **Anzeige:** Karte „Speicher in SharePoint“ in der Übersicht (frei, belegt, Stand, Bedarf aller noch nicht kopierten Wellen zusammen); Ampel pro Welle in der Wellen-Ansicht.
+- **Noch offen:** Verlaufskurve, E-Mail-Warnungen bei Schwellwerten (hängen an der Entscheidung zum Mailversand) und die Liste der größten Ordner je Welle.
 
 ## 12. Sonderfälle und Sonderdaten-Freigabe
 
@@ -463,7 +463,7 @@ App-Registrierung `fileshift`, Anmeldung per Zertifikat. Vor der Umsetzung gegen
 | Mitglieder von Archiven (am Stichtag)               | `GroupMember.ReadWrite.All`                                                           |
 | Adressen der Dateiordner lesen (optional)           | `Files.Read.All`; ohne sie Eingabe von Hand                                           |
 | Nacharbeit und Bereinigungsliste am Ziel entfernen  | `Sites.Selected` mit Schreibrecht je Site (in Erprobung), sonst `Files.ReadWrite.All` |
-| Speicherverbrauch abfragen                          | `Reports.Read.All` bzw. SharePoint-Admin-Zugriff (bei Umsetzung festlegen)            |
+| Speicherverbrauch abfragen (optional)               | `Reports.Read.All`; ohne sie Eingabe von Hand                                         |
 | E-Mails versenden (Einladungen, Erinnerungen)       | `Mail.Send`, eingeschränkt auf ein Funktionspostfach per Exchange-Zugriffsrichtlinie  |
 
 Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`.

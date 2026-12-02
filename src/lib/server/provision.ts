@@ -14,7 +14,7 @@ import { DEFAULT_CHANNEL, siteSlug } from '../mapping.ts';
 import { getDb } from './db/index.ts';
 import { accounts, mappings, provisionedChannels, provisionedTeams } from './db/schema.ts';
 import { GraphError, graphClient, type GraphClient, type GraphGet } from './graph.ts';
-import { computePlan, type PlanChannel } from './provision-plan.ts';
+import { computePlan, memberKey, type PlanChannel } from './provision-plan.ts';
 
 const GRAPH_URL = 'https://graph.microsoft.com/v1.0';
 const lower = (s: string) => s.trim().toLowerCase();
@@ -244,6 +244,37 @@ export async function advanceTeam(
 				.set({ ownersAdded: [...added] })
 				.where(eq(provisionedTeams.id, row.id));
 			steps.push('Ein weiterer Besitzer ist eingetragen.');
+		}
+
+		// 3a. Besitzer privater Kanäle müssen im Team sein, bevor der Kanal entsteht
+		const inTeam = new Set(teamOwners);
+		const membersAdded = new Set(row.membersAdded);
+		for (const c of team.channels) {
+			if (c.type !== 'private') continue;
+			for (const id of c.ownerIds) {
+				if (inTeam.has(id) || !entraOf.has(id)) continue;
+				inTeam.add(id);
+				const key = memberKey({ space: 'team', accountId: id });
+				if (membersAdded.has(key)) continue;
+				try {
+					await client.post(`/teams/${row.groupId}/members`, {
+						...member(entraOf.get(id)!),
+						roles: []
+					});
+				} catch (err) {
+					if (!(err instanceof GraphError && err.status === 409)) {
+						return await saveError(explain(err, 'TeamMember.ReadWrite.All'));
+					}
+				}
+				membersAdded.add(key);
+				await db
+					.update(provisionedTeams)
+					.set({ membersAdded: [...membersAdded] })
+					.where(eq(provisionedTeams.id, row.id));
+				steps.push(
+					`Eine Person ist vorab Mitglied des Teams, weil sie den privaten Kanal „${c.name}“ besitzt.`
+				);
+			}
 		}
 
 		// 4. Kanäle

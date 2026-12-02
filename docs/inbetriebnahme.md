@@ -202,3 +202,16 @@ Dafür braucht die App Schreibzugriff auf die betroffenen Sites. Zwei Wege:
 
 fileshift entfernt nur in Sites, die es selbst angelegt hat, erst ab der Ruhephase der Welle, und
 nie dort, wo auch das Ziel einer anderen Zeile liegt.
+
+## 7. Speicher in SharePoint (ab Version 0.25.0)
+
+1. Unter **Einstellungen → Speicher in SharePoint** das Gesamtkontingent in GB eintragen. Es steht
+   im SharePoint Admin Center auf der Seite „Aktive Websites“.
+2. Für den belegten Speicher entweder der App die Berechtigung `Reports.Read.All` geben (der Worker
+   liest den Wert dann einmal am Tag) oder den Wert von Hand eintragen.
+3. **Einmal vergleichen:** Stimmt der Wert in fileshift ungefähr mit dem im Admin Center überein?
+   Der Bericht von Microsoft hinkt einige Tage nach. Weicht er stark ab, schalte das Lesen aus und
+   trag den Wert von Hand ein.
+
+Liegt freier Platz minus Bedarf einer Welle unter der Sicherheitsreserve, sperrt fileshift den
+Export dieser Welle und sagt, wie viel fehlt.

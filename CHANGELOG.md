@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.25.0 · 02.12.2026 · Speicher in SharePoint im Blick
+
+- Übersicht: neue Karte „Speicher in SharePoint“ mit freiem Platz, Stand und Bedarf der geplanten Wellen.
+- Wellen: Ampel je Welle, ob der Platz reicht. Reicht er nicht bis zur Sicherheitsreserve, ist der Export der Welle gesperrt.
+- Einstellungen: Kontingent und Reserve eintragen; den belegten Speicher liest fileshift täglich aus dem Bericht von Microsoft (`Reports.Read.All`) oder du trägst ihn von Hand ein.
+- Teams: Besitzer eines privaten Kanals werden vor dem Anlegen des Kanals Mitglied des Teams, weil Microsoft 365 das verlangt.
+
 ## 0.24.0 · 02.12.2026 · Nacharbeit am Ziel entfernen
 
 - Export-Seite der Welle: „Am Ziel nachsehen“ zeigt, was von der Nacharbeit in SharePoint liegt.

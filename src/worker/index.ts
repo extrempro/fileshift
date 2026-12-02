@@ -11,6 +11,7 @@ import { readPermissions } from '../lib/server/scan/permissions.ts';
 import { recheckArea } from '../lib/server/scan/recheck.ts';
 import { runScan } from '../lib/server/scan/scan.ts';
 import { enqueueDueScan } from '../lib/server/scan/queue.ts';
+import { refreshStorage } from '../lib/server/storage.ts';
 import { claimNext, fail, finish, requeueStale, touch, type JobHandler } from './jobs.ts';
 
 const handlers: Record<string, JobHandler> = {
@@ -43,6 +44,8 @@ async function housekeeping() {
 	await purgeExpiredSessions();
 	await requeueStale();
 	await heartbeat();
+	// Belegten Speicher in SharePoint einmal am Tag nachlesen; Fehler stehen in der Anzeige
+	await refreshStorage().catch((err) => console.error('Speicherbericht:', err));
 }
 
 async function loop() {

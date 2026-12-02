@@ -183,6 +183,16 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 				'General/Kasse.accdb'
 			]
 		]);
+		// Reicht der Platz in SharePoint nicht bis zur Reserve, ist der Export gesperrt
+		const { saveStorage } = await import('./storage.ts');
+		await saveStorage({ quotaGb: 100, reservePercent: 10, auto: false }, 95, ids.actor);
+		const tight = (await waveExport(ids.wave))!;
+		expect(tight.ready).toBe(false);
+		expect(tight.storageProblem).toContain('Der Platz in SharePoint reicht nicht');
+		await saveStorage({ quotaGb: 100, reservePercent: 10, auto: false }, 50, ids.actor);
+		expect((await waveExport(ids.wave))!.storageProblem).toBeNull();
+		await saveStorage({ quotaGb: null, reservePercent: 10, auto: false }, null, ids.actor);
+
 		const csv = leftoversCsv(plan);
 		expect(csv.startsWith('﻿"Bereich"')).toBe(true);
 		expect(csv).toContain('"Finanzen/Kasse.accdb";"Datei"');
