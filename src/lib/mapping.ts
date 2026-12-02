@@ -125,3 +125,37 @@ export function describeTarget(t: MappingTarget): string {
 	const channel = t.channelName || DEFAULT_CHANNEL;
 	return `${t.teamName} › ${channel}${t.targetFolder ? ` › ${t.targetFolder}` : ''}`;
 }
+
+/** Das Ziel in einfachen Worten, für die Bereichsansicht. */
+export function describeTargetPlain(t: MappingTarget): { place: string; note: string } {
+	const folder = t.targetFolder ? `, Ordner „${t.targetFolder}“` : '';
+	if (t.targetKind === 'nas') {
+		return {
+			place: 'Bleibt auf dem bisherigen Laufwerk',
+			note: 'Dieser Ordner zieht nicht um.'
+		};
+	}
+	if (t.targetKind === 'archive') {
+		return {
+			place: `Archiv „${t.teamName}“${folder}`,
+			note: 'Ein Ablageort zum Nachschlagen, ohne eigenes Team in Teams.'
+		};
+	}
+	const channel = t.channelName || DEFAULT_CHANNEL;
+	if (t.channelType === 'private') {
+		return {
+			place: `Team „${t.teamName}“, privater Kanal „${channel}“${folder}`,
+			note: 'Einen privaten Kanal sehen nur ausgewählte Personen aus dem Team.'
+		};
+	}
+	if (t.channelType === 'shared') {
+		return {
+			place: `Team „${t.teamName}“, geteilter Kanal „${channel}“${folder}`,
+			note: 'Ein geteilter Kanal kann auch Personen aus anderen Teams einbeziehen.'
+		};
+	}
+	return {
+		place: `Team „${t.teamName}“, Kanal „${channel}“${folder}`,
+		note: 'Alle Mitglieder des Teams sehen diesen Kanal.'
+	};
+}

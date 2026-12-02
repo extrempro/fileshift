@@ -200,9 +200,18 @@ export async function updateMapping(id: string, input: MappingInput) {
 	const db = getDb();
 	const [before] = await db.select().from(mappings).where(eq(mappings.id, id)).limit(1);
 	if (!before) return null;
+	const next = targetColumns(input);
+	// Ändert sich das Ziel, muss der Bereich es neu bestätigen
+	const targetChanged =
+		next.targetKind !== before.targetKind ||
+		next.teamName !== before.teamName ||
+		next.channelName !== before.channelName ||
+		next.channelType !== before.channelType ||
+		next.targetFolder !== before.targetFolder;
+	const status = targetChanged && before.status === 'agreed' ? 'draft' : before.status;
 	const [after] = await db
 		.update(mappings)
-		.set({ ...targetColumns(input), updatedAt: new Date() })
+		.set({ ...next, status, updatedAt: new Date() })
 		.where(eq(mappings.id, id))
 		.returning();
 	return { before, after };

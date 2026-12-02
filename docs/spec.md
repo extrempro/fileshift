@@ -261,6 +261,14 @@ Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben:
 4. **Alte Daten und Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, anderes Ziel, bleibt auf der NAS, löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
 5. **Freigeben** – nur möglich, wenn keine Blocker offen sind und alle Entscheidungen getroffen sind.
 
+Einzelheiten zu Schritt 1:
+
+- „Passt“ setzt die Mapping-Zeile auf „abgestimmt“; das lässt sich zurücknehmen, solange die Zeile nicht weiterverarbeitet ist. „Alles passt“ bestätigt alle offenen Zeilen ohne offenen Änderungswunsch.
+- „Änderung wünschen“ legt eine Rückfrage an die IT an; eine schon bestätigte Zeile gilt damit wieder als offen. Die Antwort der IT steht im Bereich bei der Zeile.
+- Ändert die IT das Ziel einer abgestimmten Zeile, muss der Bereich sie neu bestätigen.
+- Die IT bearbeitet Rückfragen unter „Rückfragen“ (antworten, erledigen); die Navigation zeigt die Zahl der offenen.
+- Die IT-Rollen geben keinen Zugang zur Bereichsansicht. Wer sie sehen will, braucht eine Zuweisung im Bereich.
+
 Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der Umsetzung angepasst).
 
 ---

@@ -1,0 +1,101 @@
+import { error, fail } from '@sveltejs/kit';
+import {
+	areaStructure,
+	confirmAll,
+	confirmMapping,
+	requestChange,
+	structureProgress,
+	unconfirmMapping
+} from '#lib/server/area-view.ts';
+import { canWorkInArea } from '#lib/server/auth/access.ts';
+import { audit } from '#lib/server/audit.ts';
+import { isUuid } from '#lib/server/report.ts';
+import { validateRequestText } from '#lib/server/requests.ts';
+
+export async function load({ params }) {
+	const rows = await areaStructure(params.id);
+	return { rows, progress: structureProgress(rows) };
+}
+
+/** Jede Aktion prüft die Zuweisung selbst, zusätzlich zur zentralen Prüfung. */
+function guard(locals: App.Locals, areaId: string): string {
+	if (!isUuid(areaId) || !canWorkInArea(locals.principal, areaId)) {
+		error(403, 'Kein Zugriff auf diesen Bereich.');
+	}
+	return locals.principal!.accountId;
+}
+
+export const actions = {
+	passt: async ({ request, params, locals }) => {
+		const actor = guard(locals, params.id);
+		const mappingId = (await request.formData()).get('mappingId');
+		if (!isUuid(mappingId)) error(400, 'Ungültige Zeile.');
+		const row = await confirmMapping(params.id, mappingId);
+		if (!row)
+			return fail(400, {
+				error: 'Diese Zeile lässt sich gerade nicht bestätigen. Lade die Seite neu.'
+			});
+		await audit({
+			accountId: actor,
+			action: 'struktur.bestaetigt',
+			objectType: 'mapping',
+			objectId: mappingId
+		});
+		return { message: `„${row.sourcePath}“ ist bestätigt.` };
+	},
+
+	allesPasst: async ({ params, locals }) => {
+		const actor = guard(locals, params.id);
+		const rows = await confirmAll(params.id);
+		for (const r of rows) {
+			await audit({
+				accountId: actor,
+				action: 'struktur.bestaetigt',
+				objectType: 'mapping',
+				objectId: r.id
+			});
+		}
+		return {
+			message:
+				rows.length === 0
+					? 'Es gab nichts mehr zu bestätigen.'
+					: `${rows.length} ${rows.length === 1 ? 'Ordner ist' : 'Ordner sind'} bestätigt.`
+		};
+	},
+
+	zuruecknehmen: async ({ request, params, locals }) => {
+		const actor = guard(locals, params.id);
+		const mappingId = (await request.formData()).get('mappingId');
+		if (!isUuid(mappingId)) error(400, 'Ungültige Zeile.');
+		const row = await unconfirmMapping(params.id, mappingId);
+		if (!row) return fail(400, { error: 'Die Bestätigung lässt sich nicht mehr zurücknehmen.' });
+		await audit({
+			accountId: actor,
+			action: 'struktur.bestaetigung_zurueckgenommen',
+			objectType: 'mapping',
+			objectId: mappingId
+		});
+		return { message: `Die Bestätigung für „${row.sourcePath}“ ist zurückgenommen.` };
+	},
+
+	wunsch: async ({ request, params, locals }) => {
+		const actor = guard(locals, params.id);
+		const form = await request.formData();
+		const mappingId = form.get('mappingId');
+		const text = String(form.get('text') ?? '');
+		if (!isUuid(mappingId)) error(400, 'Ungültige Zeile.');
+		const problem = validateRequestText(text);
+		if (problem)
+			return fail(400, { wishError: problem, wishFor: mappingId, wishText: text.slice(0, 2000) });
+		const row = await requestChange(params.id, mappingId, text, actor);
+		if (!row) return fail(400, { error: 'Für diese Zeile kann kein Wunsch mehr gemeldet werden.' });
+		await audit({
+			accountId: actor,
+			action: 'struktur.aenderung_gewuenscht',
+			objectType: 'mapping',
+			objectId: mappingId,
+			after: { requestId: row.id }
+		});
+		return { message: 'Dein Änderungswunsch ist bei der IT angekommen.' };
+	}
+};

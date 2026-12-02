@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	describeTarget,
+	describeTargetPlain,
 	longestTargetPath,
 	siteSlug,
 	targetPrefix,
@@ -86,5 +87,32 @@ describe('describeTarget', () => {
 			'Archiv „Archiv“'
 		);
 		expect(describeTarget(team({ targetKind: 'nas' }))).toBe('Bleibt auf der NAS');
+	});
+});
+
+describe('describeTargetPlain', () => {
+	const base = {
+		teamName: 'Finanzen',
+		channelName: '',
+		channelType: 'standard' as const,
+		targetFolder: ''
+	};
+	it('beschreibt das Ziel ohne Fachbegriffe', () => {
+		expect(describeTargetPlain({ ...base, targetKind: 'team' }).place).toBe(
+			'Team „Finanzen“, Kanal „Allgemein“'
+		);
+		expect(
+			describeTargetPlain({
+				...base,
+				targetKind: 'team',
+				channelType: 'private',
+				channelName: 'Löhne',
+				targetFolder: 'Alt'
+			}).place
+		).toBe('Team „Finanzen“, privater Kanal „Löhne“, Ordner „Alt“');
+		expect(describeTargetPlain({ ...base, targetKind: 'archive' }).place).toBe('Archiv „Finanzen“');
+		expect(describeTargetPlain({ ...base, targetKind: 'nas' }).place).toBe(
+			'Bleibt auf dem bisherigen Laufwerk'
+		);
 	});
 });

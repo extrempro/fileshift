@@ -1,5 +1,5 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { canSeeIt } from '#lib/server/auth/access.ts';
+import { canSeeIt, canWorkInArea } from '#lib/server/auth/access.ts';
 import { SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
 
 /** Beim Start ausstehende Migrationen einspielen (abschaltbar mit MIGRATE_ON_START=false). */
@@ -40,6 +40,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 		if (!canSeeIt(event.locals.principal)) {
 			return new Response('Kein Zugriff', { status: 403 });
+		}
+	}
+
+	// Bereichsansicht zentral schützen: Einen Bereich sieht und bearbeitet nur, wer
+	// ihm zugewiesen ist. Gilt auch für Formular-Aktionen und Downloads.
+	if (path === '/bereich' || path.startsWith('/bereich/')) {
+		if (!event.locals.principal) {
+			return new Response(null, {
+				status: 303,
+				headers: { Location: `/anmelden?ziel=${encodeURIComponent(path)}` }
+			});
+		}
+		const areaId = path.split('/')[2];
+		if (areaId && !canWorkInArea(event.locals.principal, areaId)) {
+			return new Response('Kein Zugriff auf diesen Bereich', { status: 403 });
 		}
 	}
 

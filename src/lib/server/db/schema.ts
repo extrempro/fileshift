@@ -391,10 +391,12 @@ export const requests = pgTable(
 		/** open | answered | closed */
 		status: text('status').notNull().default('open'),
 		answer: text('answer'),
+		answeredBy: uuid('answered_by').references(() => accounts.id, { onDelete: 'set null' }),
+		answeredAt: timestamp('answered_at', { withTimezone: true }),
 		createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
 		createdAt: createdAt()
 	},
-	(t) => [index('request_status_idx').on(t.status)]
+	(t) => [index('request_status_idx').on(t.status), index('request_area_idx').on(t.areaId)]
 );
 
 /** Importierte Berichte und Fehler aus Migration Manager. */

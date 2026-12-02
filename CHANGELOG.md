@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.10.0 · 02.12.2026 · Bereichsansicht: Struktur prüfen
+
+- Neu: Verantwortliche und Vertretungen sehen nach der Anmeldung ihren Bereich. Im ersten Schritt steht je Ordner, wohin er umzieht, in einfachen Worten.
+- Je Ordner: „Passt“ oder „Änderung wünschen“ mit einem kurzen Text. „Alles passt“ bestätigt den Rest in einem Schritt.
+- Neu für die IT: „Rückfragen“ sammelt die Änderungswünsche. Du antwortest dort; die Antwort steht im Bereich bei dem Ordner.
+- Ändert die IT das Ziel eines bestätigten Ordners, fragt fileshift den Bereich neu.
+
 ## 0.9.1 · 02.12.2026 · Mehrere Sammelordner
 
 - Behoben: Nach dem ersten aufgeteilten Ordner ließ sich kein weiterer aufteilen. fileshift meldete fälschlich „schon zugeordnet oder aufgeteilt“.

@@ -12,6 +12,7 @@
 		{ href: resolve('/it/vorschlaege'), label: 'Vorschläge' },
 		{ href: resolve('/it/mapping'), label: 'Mapping' },
 		{ href: resolve('/it/zustaendigkeiten'), label: 'Zuständigkeiten' },
+		{ href: resolve('/it/rueckfragen'), label: 'Rückfragen' },
 		{ href: resolve('/it/quellen'), label: 'Quellen' },
 		{ href: resolve('/it/einstellungen'), label: 'Einstellungen' }
 	];
@@ -30,6 +31,9 @@
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
 			<a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
 				{item.label}
+				{#if item.label === 'Rückfragen' && data.openRequests > 0}
+					<span class="count">{data.openRequests}<span class="visually-hidden"> offen</span></span>
+				{/if}
 			</a>
 		{/each}
 		<div class="foot">
@@ -91,6 +95,15 @@
 	nav a[aria-current='page'] {
 		background: var(--nav-active);
 		color: #fff;
+	}
+	.count {
+		float: right;
+		border: 1px solid currentColor;
+		color: #fff;
+		border-radius: 999px;
+		padding: 0 8px;
+		font-size: 12px;
+		line-height: 20px;
 	}
 	.foot {
 		margin-top: auto;
