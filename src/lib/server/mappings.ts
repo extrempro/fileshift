@@ -109,31 +109,36 @@ export async function getMapping(id: string): Promise<MappingView | null> {
 	return (await listMappings()).find((m) => m.id === id) ?? null;
 }
 
-/** Ordner der obersten Ebene aus dem letzten Scan, für die es noch kein Mapping gibt. */
+/**
+ * Bedingung für Ordner, die eine Zuordnung brauchen: oberste Ebene oder direkt
+ * unter einem Sammelordner, selbst kein Sammelordner und ohne Mapping-Zeile.
+ */
+export const needsMapping = sql`(
+	(${folders.depth} = 1 or exists (
+		select 1 from split_folder c where c.source_id = ${folders.sourceId}
+		and c.path = regexp_replace(${folders.path}, '/[^/]*$', '')))
+	and not exists (select 1 from split_folder c
+		where c.source_id = ${folders.sourceId} and c.path = ${folders.path})
+	and not exists (select 1 from mapping m
+		where m.source_id = ${folders.sourceId} and m.source_path = ${folders.path}))`;
+
+/** Ordner aus dem letzten Scan, die noch eine Zuordnung brauchen. */
 export async function unmappedTopFolders() {
 	const scanId = await latestScanId();
 	if (!scanId) return [];
-	const rows = await getDb().execute(sql`
-		select f.source_id, s.name as source_name, f.path, f.files_total, f.bytes_total
-		from folder f join source s on s.id = f.source_id
-		where f.scan_id = ${scanId} and f.depth = 1
-		and not exists (select 1 from mapping m where m.source_id = f.source_id and m.source_path = f.path)
-		order by s.name, f.path`);
-	return (
-		rows as unknown as {
-			source_id: string;
-			source_name: string;
-			path: string;
-			files_total: number;
-			bytes_total: string;
-		}[]
-	).map((r) => ({
-		sourceId: r.source_id,
-		sourceName: r.source_name,
-		path: r.path,
-		filesTotal: r.files_total,
-		bytesTotal: String(r.bytes_total)
-	}));
+	const rows = await getDb()
+		.select({
+			sourceId: folders.sourceId,
+			sourceName: sources.name,
+			path: folders.path,
+			filesTotal: folders.filesTotal,
+			bytesTotal: folders.bytesTotal
+		})
+		.from(folders)
+		.innerJoin(sources, eq(sources.id, folders.sourceId))
+		.where(and(eq(folders.scanId, scanId), needsMapping))
+		.orderBy(sources.name, folders.path);
+	return rows.map((r) => ({ ...r, bytesTotal: r.bytesTotal.toString() }));
 }
 
 /** Gibt es den Ordner im letzten Scan? Liefert seine Inode für die spätere Wiedererkennung. */

@@ -421,3 +421,19 @@ export const cleanupItems = pgTable('cleanup_item', {
 	status: text('status').notNull().default('open'),
 	confirmedBy: uuid('confirmed_by').references(() => accounts.id, { onDelete: 'set null' })
 });
+
+/**
+ * Sammelordner (z. B. „Abteilungen“): werden nicht selbst zugeordnet.
+ * Vorschläge und „nicht zugeordnet“ gelten für ihre Unterordner.
+ */
+export const splitFolders = pgTable(
+	'split_folder',
+	{
+		sourceId: uuid('source_id')
+			.notNull()
+			.references(() => sources.id, { onDelete: 'cascade' }),
+		path: text('path').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [primaryKey({ columns: [t.sourceId, t.path] })]
+);

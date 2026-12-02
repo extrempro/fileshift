@@ -225,7 +225,8 @@ fileshift erzeugt aus dem Scan einen Entwurf für Mapping und Zuständigkeiten. 
 
 Einzelheiten:
 
-- Vorschläge gibt es für jeden Ordner der obersten Ebene ohne Mapping-Zeile. Sie werden bei jedem Aufruf aus dem letzten Scan berechnet und nicht gespeichert. Übernehmen legt den Bereich und die Mapping-Zeilen an; danach ist alles wie von Hand angelegt änderbar.
+- **Sammelordner:** Ein Ordner, der nur andere bündelt (z. B. „Abteilungen“), lässt sich „aufteilen“. Er braucht dann selbst keine Zuordnung; Vorschläge und „nicht zugeordnet“ gelten für seine Unterordner, und das Team heißt wie der Unterordner. Das geht auch mehrfach hintereinander und lässt sich aufheben. Unterordner ohne eigene Rechte übernehmen die Rechte des Sammelordners. Dateien direkt im Sammelordner haben kein Ziel und werden gemeldet.
+- Vorschläge gibt es für jeden Ordner der obersten Ebene und jeden Unterordner eines Sammelordners ohne Mapping-Zeile. Sie werden bei jedem Aufruf aus dem letzten Scan berechnet und nicht gespeichert. Übernehmen legt den Bereich und die Mapping-Zeilen an; danach ist alles wie von Hand angelegt änderbar.
 - „Engere Berechtigung“ heißt: Der Unterordner hat eigene Rechte, und die Personen mit Zugriff sind eine echte Teilmenge der Personen auf dem Ordner der obersten Ebene. Unterordner mit Rechten für weitere Personen bekommen keinen Vorschlag, nur einen Hinweis.
 - Für den Vergleich zählen Personen, nicht Gruppen. Administratoren-Gruppen und System-Konten zählen nicht mit, Verweigern-Einträge werden nur als Hinweis gemeldet.
 - „Abteilung“ ist das Feld `department` aus Entra. Eine Abteilung zählt, wenn mindestens 2 Personen und 15 % der Berechtigten dazugehören. Bei 2–3 Abteilungen wird ein eigenes Team als gemeinsamer Bereich vorgeschlagen; bei mehr oder bei Zugriff für alle (Jeder, Authentifizierte Benutzer, Domänen-Benutzer) gibt es nur den Hinweis zum Aufräumen.

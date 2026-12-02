@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.9.0 · 02.12.2026 · Sammelordner aufteilen
+
+- Neu: Bündelt ein Ordner nur andere (zum Beispiel „Abteilungen“), kannst du ihn unter „Vorschläge“ aufteilen. Dann gibt es Vorschläge für seine Unterordner, und das Team heißt wie der Unterordner.
+- Aufgeteilte Ordner stehen unter „Sammelordner“ und lassen sich dort wieder zusammenführen. Liegen Dateien direkt im Sammelordner, weist fileshift darauf hin.
+- Wurden die Rechte der Unterordner noch nicht tief genug gelesen, steht das als Hinweis am Vorschlag.
+
 ## 0.8.0 · 02.12.2026 · Vorschläge
 
 - Neu: „Vorschläge“ zeigt für jeden noch nicht zugeordneten Ordner der obersten Ebene einen Entwurf aus dem letzten Scan und den Rechten: Team, Archiv-Site (über 90 % der Dateien seit 3 Jahren unverändert) oder nur einen Hinweis, wenn alle Zugriff haben.

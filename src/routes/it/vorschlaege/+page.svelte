@@ -36,13 +36,13 @@
 			: '. Eine verantwortliche Person fehlt noch'}.
 	</p>
 {/if}
+{#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
 
 {#if data.suggestions.length === 0}
 	<section class="card">
 		<p class="muted">
-			Keine offenen Vorschläge: Alle Ordner der obersten Ebene sind zugeordnet, oder es gibt noch
-			keinen Scan.
+			Keine offenen Vorschläge: Alle Ordner sind zugeordnet, oder es gibt noch keinen Scan.
 		</p>
 	</section>
 {:else}
@@ -128,6 +128,18 @@
 					</div>
 				</form>
 			{/if}
+			{#if s.splittable}
+				<form method="POST" action="?/aufteilen" class="split">
+					<input type="hidden" name="sourceId" value={s.sourceId} />
+					<input type="hidden" name="path" value={s.path} />
+					<button class="link" type="submit">
+						Aufteilen<span class="visually-hidden">: {s.path}</span>
+					</button>
+					<span class="muted small">
+						Nur ein Sammelordner? Dann gibt es stattdessen Vorschläge für seine Unterordner.
+					</span>
+				</form>
+			{/if}
 		{:else if s.channels.length > 0 || s.owners.length > 0}
 			<p class="muted small">
 				{#if s.channels.length > 0}
@@ -141,7 +153,80 @@
 	</section>
 {/each}
 
+{#if data.splits.length > 0}
+	<section class="card">
+		<h2>Sammelordner</h2>
+		<p class="muted small">
+			Diese Ordner werden nicht selbst zugeordnet. Jeder Unterordner braucht eine eigene Zuordnung.
+		</p>
+		<ul class="splits">
+			{#each data.splits as c (c.sourceId + '/' + c.path)}
+				<li>
+					<div>
+						<strong>{c.path}</strong>
+						<span class="muted small">· {c.sourceName}</span>
+						{#if c.missing}
+							<div class="flag">Fehlt im letzten Scan (umbenannt, verschoben oder gelöscht)</div>
+						{:else if c.filesDirect > 0}
+							<div class="flag">
+								{formatNumber(c.filesDirect)}
+								{c.filesDirect === 1 ? 'Datei liegt' : 'Dateien liegen'} direkt in diesem Ordner und
+								{c.filesDirect === 1 ? 'hat' : 'haben'} kein Ziel.
+							</div>
+						{/if}
+					</div>
+					{#if data.isAdmin}
+						<form method="POST" action="?/aufheben">
+							<input type="hidden" name="sourceId" value={c.sourceId} />
+							<input type="hidden" name="path" value={c.path} />
+							<button class="btn btn-secondary" type="submit">
+								Aufteilung aufheben<span class="visually-hidden">: {c.path}</span>
+							</button>
+						</form>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 <style>
+	.split {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 10px;
+		align-items: center;
+		margin-top: 12px;
+	}
+	.link {
+		background: none;
+		border: 0;
+		padding: 0;
+		min-height: 32px;
+		font: inherit;
+		font-size: 14px;
+		color: var(--accent, inherit);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.splits {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.splits li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		justify-content: space-between;
+		align-items: center;
+		border-top: 1px solid var(--border);
+		padding: 10px 0;
+	}
+	.flag {
+		color: var(--danger);
+		font-size: 13px;
+	}
 	.head {
 		margin-bottom: 20px;
 	}

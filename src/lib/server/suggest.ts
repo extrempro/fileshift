@@ -13,6 +13,10 @@ export interface SuggestFolder {
 	bytesTotal: string;
 	inactiveShare3y: number | null;
 	acl: FolderAcl | null;
+	/** Zahl der Ordner darunter */
+	subfolders?: number;
+	/** Hinweise aus dem Laden, z. B. zu nicht gelesenen Rechten */
+	notes?: string[];
 }
 
 export interface SuggestPrincipal {
@@ -52,6 +56,8 @@ export interface Suggestion {
 	path: string;
 	filesTotal: number;
 	bytesTotal: string;
+	/** Hat Unterordner und lässt sich aufteilen */
+	splittable: boolean;
 	kind: SuggestionKind;
 	/** Name des Teams bzw. der Archiv-Site */
 	teamName: string;
@@ -198,7 +204,7 @@ function departmentsOf(ids: Set<string>, accounts: Map<string, SuggestAccount>) 
 const isSubset = (a: Set<string>, b: Set<string>) => [...a].every((x) => b.has(x));
 
 /**
- * Baut je Ordner der obersten Ebene einen Vorschlag.
+ * Baut je Ordner einen Vorschlag (oberste Ebene oder direkt unter einem Sammelordner).
  * subfolders: Ordner darunter mit eigenen Rechten (Vererbung unterbrochen oder ergänzt).
  */
 export function buildSuggestions(
@@ -211,15 +217,17 @@ export function buildSuggestions(
 	const accounts = new Map(accountList.map((a) => [a.id, a]));
 
 	return tops.map((top): Suggestion => {
-		const hints: string[] = [];
+		const hints: string[] = [...(top.notes ?? [])];
 		const base = {
 			sourceId: top.sourceId,
 			sourceName: top.sourceName,
 			path: top.path,
 			filesTotal: top.filesTotal,
-			bytesTotal: top.bytesTotal
+			bytesTotal: top.bytesTotal,
+			splittable: (top.subfolders ?? 0) > 0
 		};
-		const teamName = teamNameFrom(top.path);
+		const folderName = top.path.split('/').pop() ?? top.path;
+		const teamName = teamNameFrom(folderName);
 		const old =
 			top.filesTotal > 0 && top.inactiveShare3y !== null && top.inactiveShare3y > ARCHIVE_SHARE;
 

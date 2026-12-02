@@ -134,4 +134,107 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 		const row = (await listMappings()).find((m) => m.sourcePath === 'Alt')!;
 		expect(row.target).toMatchObject({ targetKind: 'archive', teamName: 'Alt Archiv' });
 	});
+
+	it('Sammelordner aufteilen: Vorschläge für die Unterordner', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { folders, scans } = await import('./db/schema.ts');
+		const { desc } = await import('drizzle-orm');
+		const m = await import('./mappings.ts');
+		const { listSplitFolders, loadSuggestions, splitFolder, unsplitFolder, applySuggestion } =
+			await import('./suggestions.ts');
+		const db = getDb();
+		const [scan] = await db.select().from(scans).orderBy(desc(scans.startedAt)).limit(1);
+		const f = (path: string, extra: object) => ({
+			scanId: scan.id,
+			sourceId,
+			path,
+			depth: path.split('/').length,
+			filesTotal: 5,
+			inode: BigInt(1000 + path.length),
+			...extra
+		});
+		await db.insert(folders).values([
+			f('Abteilungen', {
+				foldersTotal: 4,
+				filesDirect: 2,
+				acl: acl(true, [`${D}-1001`, 'change'])
+			}),
+			// ohne eigene Rechte: erbt vom Sammelordner
+			f('Abteilungen/Einkauf', { foldersTotal: 1 }),
+			f('Abteilungen/Einkauf/Verträge', { acl: acl(true, [`${D}-1002`, 'change']) }),
+			f('Abteilungen/Personal', { acl: acl(true, [`${D}-2001`, 'full']) }),
+			f('Leer', {})
+		]);
+		const paths = async () => (await loadSuggestions()).map((s) => s.path);
+		expect(await paths()).toEqual(['Abteilungen', 'Leer', 'Transfer']);
+		expect((await loadSuggestions())[0].splittable).toBe(true);
+
+		expect(await splitFolder(sourceId, 'Gibt es nicht')).toBe('gone');
+		expect(await splitFolder(sourceId, 'Leer')).toBe('empty');
+		expect(await splitFolder(sourceId, 'Finanzen')).toBe('mapped');
+		expect(await splitFolder(sourceId, 'Abteilungen')).toBe('ok');
+		expect(await splitFolder(sourceId, 'Abteilungen')).toBe('mapped');
+
+		const list = await loadSuggestions();
+		expect(list.map((s) => s.path)).toEqual([
+			'Abteilungen/Einkauf',
+			'Abteilungen/Personal',
+			'Leer',
+			'Transfer'
+		]);
+		const einkauf = list[0];
+		// Name vom Unterordner, Rechte vom Sammelordner, Kanal aus dem Ordner darunter
+		expect(einkauf).toMatchObject({ kind: 'team', teamName: 'Einkauf', persons: 3 });
+		expect(einkauf.channels.map((c) => c.name)).toEqual(['Verträge']);
+		expect(list[1]).toMatchObject({ teamName: 'Personal', persons: 1 });
+		expect((await m.unmappedTopFolders()).map((x) => x.path)).toEqual([
+			'Abteilungen/Einkauf',
+			'Abteilungen/Personal',
+			'Leer',
+			'Transfer'
+		]);
+		expect(await listSplitFolders()).toEqual([
+			{ sourceId, sourceName: 'Abteilungen', path: 'Abteilungen', missing: false, filesDirect: 2 }
+		]);
+
+		const r = await applySuggestion(sourceId, 'Abteilungen/Einkauf', {
+			channelPaths: ['Abteilungen/Einkauf/Verträge'],
+			ownerId: null
+		});
+		expect(r).toMatchObject({ ok: true, areaName: 'Einkauf', mappings: 2 });
+
+		expect(await unsplitFolder(sourceId, 'Abteilungen')).toBe(true);
+		expect(await unsplitFolder(sourceId, 'Abteilungen')).toBe(false);
+		expect(await paths()).toEqual(['Abteilungen', 'Leer', 'Transfer']);
+	});
+
+	it('Hinweis, wenn die Rechte der Ebene nicht gelesen wurden', async () => {
+		const { setSetting } = await import('./settings.ts');
+		const { loadSuggestions, splitFolder } = await import('./suggestions.ts');
+		await splitFolder(sourceId, 'Abteilungen');
+		await setSetting('scan.acl', { depth: 1 }, null);
+		const personal = (await loadSuggestions()).find((s) => s.path === 'Abteilungen/Personal')!;
+		// eigene Rechte sind gespeichert: kein Hinweis
+		expect(personal.hints.some((h) => h.includes('nicht gelesen'))).toBe(false);
+		await setSetting('scan.acl', { depth: 2 }, null);
+		const again = (await loadSuggestions()).find((s) => s.path === 'Abteilungen/Personal')!;
+		expect(again.hints).toEqual([]);
+
+		// ohne eigene Rechte und tiefer als gelesen: Rechte des Sammelordners mit Hinweis
+		const { getDb } = await import('./db/index.ts');
+		const { folders, scans } = await import('./db/schema.ts');
+		const { desc } = await import('drizzle-orm');
+		const [scan] = await getDb().select().from(scans).orderBy(desc(scans.startedAt)).limit(1);
+		await getDb()
+			.insert(folders)
+			.values({ scanId: scan.id, sourceId, path: 'Abteilungen/Neu', depth: 2, foldersTotal: 3 });
+		const find = async () => (await loadSuggestions()).find((s) => s.path === 'Abteilungen/Neu')!;
+		await setSetting('scan.acl', { depth: 1 }, null);
+		expect((await find()).hints[0]).toContain('nicht gelesen');
+		expect((await find()).persons).toBe(3);
+		await setSetting('scan.acl', { depth: 2 }, null);
+		expect((await find()).hints[0]).toContain('nicht auf eigene Rechte geprüft');
+		await setSetting('scan.acl', { depth: 3 }, null);
+		expect((await find()).hints.filter((h) => h.includes('Ordnertiefe'))).toEqual([]);
+	});
 });

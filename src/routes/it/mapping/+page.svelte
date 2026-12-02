@@ -87,7 +87,8 @@
 <section class="card">
 	<h2>Noch nicht zugeordnet</h2>
 	<p class="muted small">
-		Ordner der obersten Ebene aus dem letzten Scan, für die es keine Zeile gibt. Unter
+		Ordner der obersten Ebene und Unterordner von Sammelordnern aus dem letzten Scan, für die es
+		keine Zeile gibt. Unter
 		<a href={resolve('/it/vorschlaege')}>Vorschläge</a> steht für jeden ein Entwurf aus den Rechten.
 	</p>
 	<div class="scroll">
@@ -117,7 +118,7 @@
 				{:else}
 					<tr>
 						<td colspan="4" class="muted">
-							Alle Ordner der obersten Ebene sind zugeordnet, oder es gibt noch keinen Scan.
+							Alle Ordner sind zugeordnet, oder es gibt noch keinen Scan.
 						</td>
 					</tr>
 				{/each}
