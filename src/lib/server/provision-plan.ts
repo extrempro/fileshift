@@ -1,0 +1,354 @@
+/**
+ * Plan für die Teams-Anlage (docs/spec.md, Abschnitt 10): was fileshift anlegen
+ * würde und was schon existiert. Hier wird nur gelesen und gerechnet; angelegt
+ * wird nichts.
+ */
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { spaceKey } from '../access.ts';
+import { DEFAULT_CHANNEL } from '../mapping.ts';
+import { DEFAULT_PATTERN, matchesPattern, validatePattern } from '../naming.ts';
+import { getDb } from './db/index.ts';
+import { accessDecisions, accounts, areaRoles, areas, mappings } from './db/schema.ts';
+import { graphGet, type GraphGet } from './graph.ts';
+import { getSetting, setSetting } from './settings.ts';
+
+export const PRIVATE_CHANNEL_LIMIT = 30;
+
+export interface PlanMapping {
+	areaId: string | null;
+	targetKind: string;
+	teamName: string | null;
+	channelName: string | null;
+	channelType: string | null;
+}
+
+export interface PlanArea {
+	id: string;
+	name: string;
+	released: boolean;
+	waveId: string | null;
+	/** Konto-IDs der Verantwortlichen */
+	owners: string[];
+}
+
+export interface PlanDecision {
+	areaId: string;
+	space: string;
+	accountId: string;
+	role: string;
+}
+
+export interface ExistingGroup {
+	id: string;
+	displayName: string;
+	isTeam: boolean;
+}
+
+export interface PlanChannel {
+	name: string;
+	type: 'standard' | 'private' | 'shared';
+	owners: number;
+	/** Mitglieder und Lesende, die am Stichtag freigeschaltet werden */
+	later: number;
+}
+
+export type PlanAction = 'create' | 'exists' | 'check' | 'blocked';
+
+export interface PlanTeam {
+	name: string;
+	kind: 'team' | 'archive';
+	areas: string[];
+	/** Konto-IDs der künftigen Besitzer */
+	owners: string[];
+	later: number;
+	channels: PlanChannel[];
+	/** Stand in Microsoft 365: null = nicht geprüft */
+	existing: ExistingGroup[] | null;
+	action: PlanAction;
+	problems: string[];
+	notes: string[];
+}
+
+const lower = (s: string) => s.trim().toLowerCase();
+
+/** Baut den Plan aus Mapping, Bereichen und den Entscheidungen aus Schritt 3. */
+export function buildPlan(input: {
+	mappings: PlanMapping[];
+	areas: PlanArea[];
+	decisions: PlanDecision[];
+	pattern: string;
+	/** Gruppen aus Microsoft 365 mit passendem Namen; null = nicht geprüft */
+	existing: ExistingGroup[] | null;
+}): PlanTeam[] {
+	const areaById = new Map(input.areas.map((a) => [a.id, a]));
+	const groups = new Map<string, { name: string; kind: 'team' | 'archive'; rows: PlanMapping[] }>();
+	for (const m of input.mappings) {
+		if (m.targetKind === 'nas' || !m.teamName || !m.areaId || !areaById.has(m.areaId)) continue;
+		const kind = m.targetKind === 'archive' ? 'archive' : 'team';
+		const key = `${kind}:${lower(m.teamName)}`;
+		const g = groups.get(key) ?? { name: m.teamName.trim(), kind, rows: [] };
+		g.rows.push(m);
+		groups.set(key, g);
+	}
+	const peopleIn = (areaIds: string[], space: string, roles: string[]) =>
+		new Set(
+			input.decisions
+				.filter((d) => areaIds.includes(d.areaId) && d.space === space && roles.includes(d.role))
+				.map((d) => d.accountId)
+		);
+
+	return [...groups.values()]
+		.map((g): PlanTeam => {
+			const areaIds = [...new Set(g.rows.map((m) => m.areaId!))];
+			const ownAreas = areaIds.map((id) => areaById.get(id)!);
+			const problems: string[] = [];
+			const notes: string[] = [];
+			const space = spaceKey(g.kind, g.name);
+
+			// Besitzer: laut Schritt 3, dazu die Verantwortlichen der Bereiche
+			const owners = peopleIn(areaIds, space, ['owner']);
+			for (const a of ownAreas) for (const o of a.owners) owners.add(o);
+			const later = peopleIn(areaIds, space, ['member', 'reader']);
+			for (const o of owners) later.delete(o);
+
+			const channels: PlanChannel[] = [];
+			if (g.kind === 'team') {
+				const seen = new Set<string>();
+				for (const m of g.rows) {
+					const type = (m.channelType ?? 'standard') as PlanChannel['type'];
+					const name = (m.channelName ?? '').trim() || DEFAULT_CHANNEL;
+					const key = lower(name);
+					if (seen.has(key)) continue;
+					seen.add(key);
+					if (type === 'standard') {
+						if (key !== lower(DEFAULT_CHANNEL)) channels.push({ name, type, owners: 0, later: 0 });
+						continue;
+					}
+					const cSpace = spaceKey(type, g.name, name);
+					const cOwners = peopleIn(areaIds, cSpace, ['owner']);
+					const cLater = peopleIn(areaIds, cSpace, ['member', 'reader']);
+					if (cOwners.size === 0) {
+						problems.push(
+							`Der ${type === 'private' ? 'private' : 'geteilte'} Kanal „${name}“ hat keinen Besitzer.`
+						);
+					}
+					channels.push({ name, type, owners: cOwners.size, later: cLater.size });
+				}
+				channels.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+				const privates = channels.filter((c) => c.type === 'private').length;
+				if (privates > PRIVATE_CHANNEL_LIMIT) {
+					problems.push(
+						`${privates} private Kanäle: Ein Team kann höchstens ${PRIVATE_CHANNEL_LIMIT} haben.`
+					);
+				}
+			}
+
+			const open = ownAreas.filter((a) => !a.released);
+			if (open.length > 0) {
+				problems.push(
+					`Noch nicht freigegeben: ${open.map((a) => a.name).join(', ')}. Angelegt wird erst nach der Freigabe.`
+				);
+			}
+			if (owners.size === 0)
+				problems.push('Es gibt keinen Besitzer. Ein Team braucht mindestens einen.');
+			if (g.kind === 'team' && !matchesPattern(input.pattern, g.name)) {
+				problems.push(`Der Name passt nicht zum Namensmuster „${input.pattern}“.`);
+			}
+			if (ownAreas.length > 1) {
+				notes.push(
+					'Mehrere Bereiche ziehen in dieses Team. Ihre Entscheidungen werden zusammengeführt.'
+				);
+			}
+			if (g.kind === 'archive') {
+				notes.push('Archiv: Microsoft-365-Gruppe mit Site, ohne Team.');
+			}
+
+			const existing =
+				input.existing === null
+					? null
+					: input.existing.filter((e) => lower(e.displayName) === lower(g.name));
+			let action: PlanAction = problems.length > 0 ? 'blocked' : 'create';
+			if (existing && existing.length > 1) {
+				action = 'blocked';
+				problems.push(
+					`In Microsoft 365 gibt es ${existing.length} Gruppen mit diesem Namen. Bitte von Hand klären.`
+				);
+			} else if (existing && existing.length === 1) {
+				const hit = existing[0];
+				if (g.kind === 'team' && hit.isTeam) {
+					if (action !== 'blocked') action = 'exists';
+					notes.push(
+						'Ein Team mit diesem Namen gibt es schon. Prüfe, ob es das richtige ist; es würde nicht neu angelegt.'
+					);
+				} else if (g.kind === 'archive' && !hit.isTeam) {
+					if (action !== 'blocked') action = 'exists';
+					notes.push(
+						'Eine Gruppe mit diesem Namen gibt es schon. Prüfe, ob sie die richtige ist; sie würde nicht neu angelegt.'
+					);
+				} else {
+					action = 'blocked';
+					problems.push(
+						hit.isTeam
+							? 'Es gibt schon ein Team mit diesem Namen, geplant ist aber ein Archiv ohne Team.'
+							: 'Es gibt schon eine Gruppe mit diesem Namen, aber ohne Team. Bitte von Hand klären.'
+					);
+				}
+			} else if (existing === null && action === 'create') {
+				action = 'check';
+			}
+			return {
+				name: g.name,
+				kind: g.kind,
+				areas: ownAreas.map((a) => a.name).sort((a, b) => a.localeCompare(b, 'de')),
+				owners: [...owners],
+				later: later.size,
+				channels,
+				existing,
+				action,
+				problems,
+				notes
+			};
+		})
+		.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+/** Namensmuster aus den Einstellungen. */
+export async function loadPattern(): Promise<string> {
+	const stored = await getSetting<{ pattern?: unknown } | null>('teams.naming', null);
+	const pattern = typeof stored?.pattern === 'string' ? stored.pattern : DEFAULT_PATTERN;
+	return validatePattern(pattern) === null ? pattern.trim() : DEFAULT_PATTERN;
+}
+
+export async function savePattern(pattern: string, accountId: string) {
+	const before = await loadPattern();
+	await setSetting('teams.naming', { pattern: pattern.trim() }, accountId);
+	return { before, after: pattern.trim() };
+}
+
+interface GraphGroup {
+	id: string;
+	displayName?: string | null;
+	resourceProvisioningOptions?: string[] | null;
+}
+
+/** Sucht in Microsoft 365 Gruppen mit genau diesen Namen (nur lesend). */
+export async function findGroupsByName(
+	names: string[],
+	get: GraphGet = graphGet
+): Promise<ExistingGroup[]> {
+	const out: ExistingGroup[] = [];
+	for (const name of [...new Set(names.map((n) => n.trim()))].slice(0, 200)) {
+		const filter = `displayName eq '${name.replaceAll("'", "''")}'`;
+		const page = await get(
+			`/groups?$filter=${encodeURIComponent(filter)}&$select=id,displayName,resourceProvisioningOptions&$top=10`
+		);
+		for (const g of (page.value ?? []) as GraphGroup[]) {
+			out.push({
+				id: g.id,
+				displayName: g.displayName ?? name,
+				isTeam: (g.resourceProvisioningOptions ?? []).includes('Team')
+			});
+		}
+	}
+	return out;
+}
+
+/**
+ * Lädt den Plan, auf Wunsch nur für eine Welle. Mit check wird in Microsoft 365
+ * nachgesehen, was schon existiert; schlägt das fehl, bleibt der Plan ungeprüft.
+ */
+export async function loadPlan(opts: { waveId: string | null; check: boolean; get?: GraphGet }) {
+	const db = getDb();
+	const [areaRows, ownerRows, mappingRows, pattern] = await Promise.all([
+		db
+			.select({
+				id: areas.id,
+				name: areas.name,
+				releaseStatus: areas.releaseStatus,
+				waveId: areas.waveId
+			})
+			.from(areas),
+		db
+			.select({ areaId: areaRoles.areaId, accountId: areaRoles.accountId })
+			.from(areaRoles)
+			.where(eq(areaRoles.role, 'owner')),
+		db
+			.select({
+				areaId: mappings.areaId,
+				targetKind: mappings.targetKind,
+				teamName: mappings.teamName,
+				channelName: mappings.channelName,
+				channelType: mappings.channelType
+			})
+			.from(mappings)
+			.where(sql`${mappings.targetKind} <> 'nas'`),
+		loadPattern()
+	]);
+	const planAreas: PlanArea[] = areaRows
+		.filter((a) => opts.waveId === null || a.waveId === opts.waveId)
+		.map((a) => ({
+			id: a.id,
+			name: a.name,
+			released: a.releaseStatus === 'released',
+			waveId: a.waveId,
+			owners: ownerRows.filter((o) => o.areaId === a.id).map((o) => o.accountId)
+		}));
+	const areaIds = planAreas.map((a) => a.id);
+	const decisions = areaIds.length
+		? await db
+				.select({
+					areaId: accessDecisions.areaId,
+					space: accessDecisions.space,
+					accountId: accessDecisions.accountId,
+					role: accessDecisions.role
+				})
+				.from(accessDecisions)
+				.where(
+					and(inArray(accessDecisions.areaId, areaIds), eq(accessDecisions.decision, 'accept'))
+				)
+		: [];
+
+	let existing: ExistingGroup[] | null = null;
+	let checkError: string | null = null;
+	if (opts.check) {
+		const names = buildPlan({
+			mappings: mappingRows,
+			areas: planAreas,
+			decisions,
+			pattern,
+			existing: null
+		}).map((t) => t.name);
+		try {
+			existing = await findGroupsByName(names, opts.get);
+		} catch (err) {
+			checkError = err instanceof Error ? err.message : String(err);
+		}
+	}
+	const teams = buildPlan({
+		mappings: mappingRows,
+		areas: planAreas,
+		decisions,
+		pattern,
+		existing
+	});
+	const ownerIds = [...new Set(teams.flatMap((t) => t.owners))];
+	const names = ownerIds.length
+		? await db
+				.select({ id: accounts.id, displayName: accounts.displayName })
+				.from(accounts)
+				.where(inArray(accounts.id, ownerIds))
+		: [];
+	const nameOf = new Map(names.map((n) => [n.id, n.displayName]));
+	return {
+		pattern,
+		checked: existing !== null,
+		checkError,
+		teams: teams.map((t) => ({
+			...t,
+			owners: t.owners
+				.map((id) => nameOf.get(id) ?? 'unbekannt')
+				.sort((a, b) => a.localeCompare(b, 'de')),
+			existing: t.existing?.length ?? null
+		}))
+	};
+}

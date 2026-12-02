@@ -5,6 +5,7 @@ import { getDb } from './db/index.ts';
 import { accounts, folders, principals, sources, splitFolders } from './db/schema.ts';
 import { createMapping, findScannedFolder, latestScanId, needsMapping } from './mappings.ts';
 import { aclDepth, type FolderAcl } from './scan/acl.ts';
+import { loadPattern } from './provision-plan.ts';
 import { getSetting } from './settings.ts';
 import { buildSuggestions, type SuggestFolder, type Suggestion } from './suggest.ts';
 
@@ -143,7 +144,7 @@ export async function loadSuggestions(): Promise<Suggestion[]> {
 			})
 			.from(accounts)
 	]);
-	return buildSuggestions(tops, subs, principalRows, accountRows);
+	return buildSuggestions(tops, subs, principalRows, accountRows, await loadPattern());
 }
 
 export interface ApplyChoice {

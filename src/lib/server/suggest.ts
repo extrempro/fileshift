@@ -3,6 +3,7 @@
  * (docs/spec.md, Abschnitt 8). Reine Funktionen: Die Daten kommen von außen.
  * Alles ist Vorschlag; übernommen wird nur, was die IT bestätigt.
  */
+import { DEFAULT_PATTERN, applyPattern } from '../naming.ts';
 import type { FolderAcl } from './scan/acl.ts';
 
 export interface SuggestFolder {
@@ -211,7 +212,9 @@ export function buildSuggestions(
 	tops: SuggestFolder[],
 	subfolders: SuggestFolder[],
 	principals: SuggestPrincipal[],
-	accountList: SuggestAccount[]
+	accountList: SuggestAccount[],
+	/** Namensmuster für Teams, z. B. „ABT-{name}“ */
+	pattern: string = DEFAULT_PATTERN
 ): Suggestion[] {
 	const bySid = new Map(principals.map((p) => [p.sid, p]));
 	const accounts = new Map(accountList.map((a) => [a.id, a]));
@@ -227,7 +230,9 @@ export function buildSuggestions(
 			splittable: (top.subfolders ?? 0) > 0
 		};
 		const folderName = top.path.split('/').pop() ?? top.path;
-		const teamName = teamNameFrom(folderName);
+		const plainName = teamNameFrom(folderName);
+		// Teams folgen dem Namensmuster, Archive behalten den Ordnernamen
+		const teamName = applyPattern(pattern, plainName);
 		const old =
 			top.filesTotal > 0 && top.inactiveShare3y !== null && top.inactiveShare3y > ARCHIVE_SHARE;
 
@@ -239,7 +244,7 @@ export function buildSuggestions(
 			return {
 				...base,
 				kind: old ? 'archive' : 'team',
-				teamName: old ? `${teamName} Archiv`.slice(0, 120) : teamName,
+				teamName: old ? `${plainName} Archiv`.slice(0, 120) : teamName,
 				shared: false,
 				persons: null,
 				departments: [],
@@ -298,7 +303,7 @@ export function buildSuggestions(
 			return {
 				...base,
 				kind: 'archive',
-				teamName: `${teamName} Archiv`.slice(0, 120),
+				teamName: `${plainName} Archiv`.slice(0, 120),
 				shared: false,
 				persons: access.all.size,
 				departments,

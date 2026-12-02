@@ -17,6 +17,7 @@
 			label: 'Zuständigkeiten'
 		},
 		{ path: '/it/wellen', href: resolve('/it/wellen'), label: 'Wellen' },
+		{ path: '/it/teams', href: resolve('/it/teams'), label: 'Teams' },
 		{ path: '/it/rueckfragen', href: resolve('/it/rueckfragen'), label: 'Rückfragen' },
 		{ path: '/it/quellen', href: resolve('/it/quellen'), label: 'Quellen' },
 		{ path: '/it/einstellungen', href: resolve('/it/einstellungen'), label: 'Einstellungen' }

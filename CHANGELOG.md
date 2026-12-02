@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.16.0 · 02.12.2026 · Teams: Vorschau
+
+- Neu: „Teams“ zeigt, welche Teams, Kanäle und Archive fileshift aus dem Mapping anlegen würde, mit Besitzern und der Zahl der Personen, die erst am Stichtag dazukommen. Angelegt wird hier noch nichts.
+- „Gegen Microsoft 365 prüfen“ sieht nach, ob es Teams oder Gruppen mit diesen Namen schon gibt. Das liest nur.
+- Neu: Namensmuster für Teams, zum Beispiel `ABT-{name}`. Vorschläge bilden die Namen danach, und die Vorschau meldet Abweichungen.
+- Die Vorschau sagt je Team, was dem Anlegen noch im Weg steht: fehlende Freigabe, fehlender Besitzer, Name, gleichnamige Gruppe.
+
 ## 0.15.0 · 02.12.2026 · Wellen
 
 - Neu: Unter „Wellen“ fasst du Bereiche zusammen, die am selben Tag umziehen, mit Stichtag und Frist für die Freigabe.

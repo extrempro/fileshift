@@ -140,6 +140,15 @@ describe('Vorschläge', () => {
 		expect(s.owners.map((o) => o.accountId)).toEqual(['b1', 'b2', 'b3']);
 	});
 
+	it('Teams folgen dem Namensmuster, Archive nicht', () => {
+		const tops = [
+			folder('Finanzen', acl([`${D}-1001`, 'change'])),
+			folder('Altprojekte', acl([`${D}-1001`, 'change']), { inactiveShare3y: 95 })
+		];
+		const list = buildSuggestions(tops, [], principals, accounts, 'ABT-{name}');
+		expect(list.map((s) => s.teamName)).toEqual(['ABT-Finanzen', 'Altprojekte Archiv']);
+	});
+
 	it('Ordner für alle: nur Hinweis, kein fertiger Vorschlag', () => {
 		for (const sid of ['S-1-1-0', 'S-1-5-11', `${D}-513`]) {
 			const s = one([folder('Transfer', acl([sid, 'change'], [`${D}-1001`, 'full']))]);
