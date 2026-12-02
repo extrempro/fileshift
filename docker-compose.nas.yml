@@ -21,4 +21,4 @@ volumes:
       type: cifs
       device: ${QUELLE_1_UNC:?QUELLE_1_UNC fehlt in .env}
       # Löst Docker den Servernamen nicht auf: vorne addr=<IP der NAS>, ergänzen
-      o: ro,vers=3.0,uid=1000,gid=1000,file_mode=0440,dir_mode=0550,username=${NAS_READ_USER},password=${NAS_READ_PASSWORD},domain=${NAS_DOMAIN:-}
+      o: ro,vers=${NAS_SMB_VERSION:-3.1.1},uid=1000,gid=1000,file_mode=0440,dir_mode=0550,username=${NAS_READ_USER},password=${NAS_READ_PASSWORD},domain=${NAS_DOMAIN:-}

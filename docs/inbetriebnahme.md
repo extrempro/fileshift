@@ -75,11 +75,12 @@ Personen über Microsoft Graph zu. Fehlt eines von beiden, läuft der Scan trotz
 
 ### Wenn das Einhängen scheitert
 
-| Meldung                         | Ursache und Abhilfe                                                               |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| Servername wird nicht aufgelöst | in `docker-compose.nas.yml` in der Zeile `o:` vorne `addr=<IP der NAS>,` ergänzen |
-| `permission denied`             | Konto, Kennwort oder Domäne stimmen nicht, oder die Freigabe-Berechtigung fehlt   |
-| `no such device`                | dem Docker-Host fehlt CIFS: `sudo modprobe cifs`, ggf. `cifs-utils` installieren  |
+| Meldung                         | Ursache und Abhilfe                                                                                                                                                                                                                                                          |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Servername wird nicht aufgelöst | in `docker-compose.nas.yml` in der Zeile `o:` vorne `addr=<IP der NAS>,` ergänzen                                                                                                                                                                                            |
+| `permission denied`             | Konto, Kennwort oder Domäne stimmen nicht, oder die Freigabe-Berechtigung fehlt                                                                                                                                                                                              |
+| `no such device`                | dem Docker-Host fehlt CIFS: `sudo modprobe cifs`, ggf. `cifs-utils` installieren                                                                                                                                                                                             |
+| `host is down`                  | Port 445 nicht erreichbar (Firewall), oder die SMB-Version passt nicht: Die NAS nimmt die angefragte Version nicht an. `NAS_SMB_VERSION` in `.env` ändern (Standard `3.1.1`, sonst `3.0` oder `2.1`) und die Einstellung der NAS unter Dateidienste → SMB → Erweitert prüfen |
 
 Docker merkt sich die Mount-Einstellungen im Volume. Nach einer Änderung an `.env` oder den Optionen das
 Volume neu anlegen lassen (die Datenbank liegt in einem anderen Volume und bleibt erhalten):
