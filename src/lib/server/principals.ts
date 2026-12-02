@@ -134,7 +134,7 @@ export interface ResolveStats {
 
 /**
  * Löst die SIDs eines Scans auf. Bereits aufgelöste werden nach `maxAgeMs`
- * erneut abgefragt (Mitglieder von Gruppen ändern sich).
+ * erneut abgefragt (Mitglieder von Gruppen ändern sich), nicht gefundene bei jedem Lauf.
  */
 export async function resolvePrincipals(
 	scanId: string,
@@ -148,6 +148,9 @@ export async function resolvePrincipals(
 	const known = await db.select().from(principals).where(inArray(principals.sid, sids));
 	const fresh = new Set(
 		known
+			// Nicht gefundene Kennungen bei jedem Scan neu abfragen: Sie können inzwischen
+			// nach Entra synchronisiert worden sein.
+			.filter((p) => p.kind !== 'unknown')
 			.filter((p) => p.resolvedAt && Date.now() - p.resolvedAt.getTime() < maxAgeMs)
 			.map((p) => p.sid)
 	);

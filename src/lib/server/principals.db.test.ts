@@ -179,10 +179,14 @@ describe.skipIf(!testDbUrl)('Berechtigungen und Kennungen', () => {
 		]);
 		expect(by(`${D}-2001`).accountId).toBe(accs.find((a) => a.displayName === 'Ina Beispiel')!.id);
 
-		// Frisch aufgelöste Kennungen werden nicht erneut abgefragt
+		// Frisch aufgelöste Kennungen werden nicht erneut abgefragt, nicht gefundene schon
+		// (hier eine: je eine Suche nach Benutzer und nach Gruppe)
 		const before = calls.length;
 		await p.resolvePrincipals(scanId, fakeGraph(calls));
-		expect(calls.length).toBe(before);
+		expect(calls.length).toBe(before + 2);
+		expect(calls.slice(before).every((c) => decodeURIComponent(c).includes(`'${D}-9999'`))).toBe(
+			true
+		);
 	});
 
 	it('Ansicht: Namen, Personenzahl, nicht zugeordnete Kennungen', async () => {

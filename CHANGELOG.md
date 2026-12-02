@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.4.3 · 02.12.2026 · Nicht gefundene Kennungen werden neu abgefragt
+
+- Kennungen aus den Ordnerrechten, die fileshift in Entra nicht gefunden hat, werden jetzt bei jedem Scan erneut gesucht. Werden Gruppen nachträglich nach Entra synchronisiert, erscheinen ihre Namen und Mitglieder nach dem nächsten Scan.
+
 ## 0.4.2 · 02.12.2026 · Klarere Anzeige bei den Quellen
 
 - Der Status einer Quelle heißt jetzt „aktiv“ statt „wird gescannt“. Die alte Bezeichnung klang, als liefe gerade ein Scan.

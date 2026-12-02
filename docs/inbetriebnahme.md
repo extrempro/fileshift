@@ -69,6 +69,11 @@ docker compose up -d
    (z. B. `/mnt/quellen/quelle-1`). Erlaubt sind nur Pfade unter `/mnt/quellen/`.
 6. Im **Prüfbericht** „Scan starten“. Danach läuft der Scan täglich (Uhrzeit unter **Einstellungen**, Zeitzone `TZ`).
 
+**Voraussetzung für die Zuordnung:** Die Gruppen und Personen aus den Ordnerrechten müssen aus dem
+lokalen AD nach Entra synchronisiert sein. Gruppen, die es nur im lokalen AD gibt, findet fileshift
+nicht; sie erscheinen in der Ansicht **Berechtigungen** nur mit ihrer Kennung (SID) und in der Liste
+„Nicht zugeordnete Kennungen“. Nach einer Änderung an der Synchronisation genügt ein neuer Scan.
+
 Der Scan liest auch die Berechtigungen der Ordner (`smbcacls`, mit `NAS_READ_USER`) und ordnet Gruppen und
 Personen über Microsoft Graph zu. Fehlt eines von beiden, läuft der Scan trotzdem; die Ansicht
 **Berechtigungen** zeigt dann einen Hinweis mit dem Grund.
