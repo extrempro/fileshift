@@ -10,6 +10,7 @@ import {
 } from '../mapping.ts';
 import { getDb } from './db/index.ts';
 import { areas, folders, mappings, scans, sources } from './db/schema.ts';
+import { reopenArea } from './release-state.ts';
 import { isUuid } from './report.ts';
 
 type MappingRow = typeof mappings.$inferSelect;
@@ -193,6 +194,8 @@ export async function createMapping(
 		.insert(mappings)
 		.values({ sourceId, sourcePath, sourceInode: inode, ...targetColumns(input) })
 		.returning();
+	// Ein neuer Ordner im Bereich ist noch nicht abgestimmt: Freigabe aufheben
+	if (row.areaId) await reopenArea(row.areaId);
 	return row;
 }
 
@@ -201,19 +204,29 @@ export async function updateMapping(id: string, input: MappingInput) {
 	const [before] = await db.select().from(mappings).where(eq(mappings.id, id)).limit(1);
 	if (!before) return null;
 	const next = targetColumns(input);
-	// Ändert sich das Ziel, muss der Bereich es neu bestätigen
+	// Ändert sich das Ziel oder der Bereich, muss neu bestätigt werden
 	const targetChanged =
 		next.targetKind !== before.targetKind ||
 		next.teamName !== before.teamName ||
 		next.channelName !== before.channelName ||
 		next.channelType !== before.channelType ||
 		next.targetFolder !== before.targetFolder;
-	const status = targetChanged && before.status === 'agreed' ? 'draft' : before.status;
+	const areaChanged = next.areaId !== before.areaId;
+	const status =
+		(targetChanged || areaChanged) && (before.status === 'agreed' || before.status === 'released')
+			? 'draft'
+			: before.status;
 	const [after] = await db
 		.update(mappings)
 		.set({ ...next, status, updatedAt: new Date() })
 		.where(eq(mappings.id, id))
 		.returning();
+	// Geändertes Ziel oder anderer Bereich: Die betroffenen Bereiche müssen neu freigeben
+	if (targetChanged || areaChanged) {
+		for (const areaId of new Set([before.areaId, next.areaId])) {
+			if (areaId) await reopenArea(areaId);
+		}
+	}
 	return { before, after };
 }
 

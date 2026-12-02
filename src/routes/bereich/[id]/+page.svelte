@@ -17,133 +17,143 @@
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
 
-{#if data.rows.length === 0}
-	<section class="card">
-		<p>Für diesen Bereich hat die IT noch keine Ordner eingetragen. Schau später wieder vorbei.</p>
-	</section>
-{:else}
-	<div class="progress">
-		<p>
-			<strong>{data.progress.agreed} von {data.progress.total}</strong>
-			{data.progress.total === 1 ? 'Ordner' : 'Ordnern'} bestätigt{data.progress.done
-				? '. Dieser Schritt ist fertig.'
-				: '.'}
-		</p>
-		<progress max={data.progress.total} value={data.progress.agreed}>
-			{data.progress.agreed} von {data.progress.total}
-		</progress>
-		{#if open > 1}
-			<form method="POST" action="?/allesPasst">
-				<button class="btn btn-secondary" type="submit">
-					Alle {open} offenen Ordner passen
-				</button>
-			</form>
-		{/if}
-	</div>
-
-	{#each data.rows as r (r.id)}
-		{@const t = describeTargetPlain(r.target)}
-		<section class="card row" class:done={r.agreed}>
-			<div class="pair">
-				<div>
-					<p class="label">Bisher</p>
-					<p class="path">{r.sourcePath}</p>
-					<p class="muted small">
-						Laufwerk „{r.sourceName}“
-						{#if r.filesTotal !== null && r.bytesTotal !== null}
-							· {formatNumber(r.filesTotal)} Dateien · {formatBytes(r.bytesTotal)}
-						{/if}
-					</p>
-				</div>
-				<div class="arrow" aria-hidden="true">→</div>
-				<div>
-					<p class="label">Neu</p>
-					<p class="path">{t.place}</p>
-					<p class="muted small">{t.note}</p>
-				</div>
-			</div>
-
-			{#if r.missing}
-				<p class="flag">
-					Diesen Ordner gibt es auf dem Laufwerk nicht mehr unter diesem Namen. Die IT prüft das.
-				</p>
+<fieldset class="lockable" disabled={data.locked}>
+	{#if data.rows.length === 0}
+		<section class="card">
+			<p>
+				Für diesen Bereich hat die IT noch keine Ordner eingetragen. Schau später wieder vorbei.
+			</p>
+		</section>
+	{:else}
+		<div class="progress">
+			<p>
+				<strong>{data.progress.agreed} von {data.progress.total}</strong>
+				{data.progress.total === 1 ? 'Ordner' : 'Ordnern'} bestätigt{data.progress.done
+					? '. Dieser Schritt ist fertig.'
+					: '.'}
+			</p>
+			<progress max={data.progress.total} value={data.progress.agreed}>
+				{data.progress.agreed} von {data.progress.total}
+			</progress>
+			{#if open > 1}
+				<form method="POST" action="?/allesPasst">
+					<button class="btn btn-secondary" type="submit">
+						Alle {open} offenen Ordner passen
+					</button>
+				</form>
 			{/if}
+		</div>
 
-			{#each r.wishes as w (w.id)}
-				<div class="wish">
-					<p class="label">
-						Dein Änderungswunsch vom {date(w.createdAt)} · {w.status === 'open'
-							? 'die IT hat noch nicht geantwortet'
-							: 'beantwortet'}
+		{#each data.rows as r (r.id)}
+			{@const t = describeTargetPlain(r.target)}
+			<section class="card row" class:done={r.agreed}>
+				<div class="pair">
+					<div>
+						<p class="label">Bisher</p>
+						<p class="path">{r.sourcePath}</p>
+						<p class="muted small">
+							Laufwerk „{r.sourceName}“
+							{#if r.filesTotal !== null && r.bytesTotal !== null}
+								· {formatNumber(r.filesTotal)} Dateien · {formatBytes(r.bytesTotal)}
+							{/if}
+						</p>
+					</div>
+					<div class="arrow" aria-hidden="true">→</div>
+					<div>
+						<p class="label">Neu</p>
+						<p class="path">{t.place}</p>
+						<p class="muted small">{t.note}</p>
+					</div>
+				</div>
+
+				{#if r.missing}
+					<p class="flag">
+						Diesen Ordner gibt es auf dem Laufwerk nicht mehr unter diesem Namen. Die IT prüft das.
 					</p>
-					<p class="text">{w.text}</p>
-					{#if w.answer}
-						<p class="label">Antwort der IT</p>
-						<p class="text">{w.answer}</p>
+				{/if}
+
+				{#each r.wishes as w (w.id)}
+					<div class="wish">
+						<p class="label">
+							Dein Änderungswunsch vom {date(w.createdAt)} · {w.status === 'open'
+								? 'die IT hat noch nicht geantwortet'
+								: 'beantwortet'}
+						</p>
+						<p class="text">{w.text}</p>
+						{#if w.answer}
+							<p class="label">Antwort der IT</p>
+							<p class="text">{w.answer}</p>
+						{/if}
+					</div>
+				{/each}
+
+				<div class="actions">
+					{#if r.locked}
+						<span class="state ok">Bestätigt und in Arbeit</span>
+					{:else if r.agreed}
+						<span class="state ok">✓ Passt</span>
+						<form method="POST" action="?/zuruecknehmen">
+							<input type="hidden" name="mappingId" value={r.id} />
+							<button class="link" type="submit">
+								Doch nicht<span class="visually-hidden">: {r.sourcePath}</span>
+							</button>
+						</form>
+					{:else}
+						<form method="POST" action="?/passt">
+							<input type="hidden" name="mappingId" value={r.id} />
+							<button class="btn" type="submit">
+								Passt<span class="visually-hidden">: {r.sourcePath}</span>
+							</button>
+						</form>
+					{/if}
+					{#if !r.locked}
+						<details open={form?.wishFor === r.id}>
+							<summary>
+								{r.wishes.length > 0 ? 'Weiteren Wunsch melden' : 'Änderung wünschen'}<span
+									class="visually-hidden"
+								>
+									: {r.sourcePath}
+								</span>
+							</summary>
+							<form method="POST" action="?/wunsch" class="wishform">
+								<input type="hidden" name="mappingId" value={r.id} />
+								<label>
+									Was soll anders sein?
+									<textarea
+										name="text"
+										rows="3"
+										maxlength="2000"
+										required
+										aria-invalid={form?.wishFor === r.id ? 'true' : undefined}
+										aria-describedby={form?.wishFor === r.id ? `e-${r.id}` : `h-${r.id}`}
+										>{form?.wishFor === r.id ? form.wishText : ''}</textarea
+									>
+								</label>
+								{#if form?.wishFor === r.id}
+									<p class="err" id="e-{r.id}" role="alert">{form.wishError}</p>
+								{:else}
+									<p class="muted small" id="h-{r.id}">
+										Zum Beispiel: anderer Name, eigener Kanal für einen Unterordner, gehört zu einer
+										anderen Abteilung.
+									</p>
+								{/if}
+								<div><button class="btn btn-secondary" type="submit">An die IT senden</button></div>
+							</form>
+						</details>
 					{/if}
 				</div>
-			{/each}
-
-			<div class="actions">
-				{#if r.locked}
-					<span class="state ok">Bestätigt und in Arbeit</span>
-				{:else if r.agreed}
-					<span class="state ok">✓ Passt</span>
-					<form method="POST" action="?/zuruecknehmen">
-						<input type="hidden" name="mappingId" value={r.id} />
-						<button class="link" type="submit">
-							Doch nicht<span class="visually-hidden">: {r.sourcePath}</span>
-						</button>
-					</form>
-				{:else}
-					<form method="POST" action="?/passt">
-						<input type="hidden" name="mappingId" value={r.id} />
-						<button class="btn" type="submit">
-							Passt<span class="visually-hidden">: {r.sourcePath}</span>
-						</button>
-					</form>
-				{/if}
-				{#if !r.locked}
-					<details open={form?.wishFor === r.id}>
-						<summary>
-							{r.wishes.length > 0 ? 'Weiteren Wunsch melden' : 'Änderung wünschen'}<span
-								class="visually-hidden"
-							>
-								: {r.sourcePath}
-							</span>
-						</summary>
-						<form method="POST" action="?/wunsch" class="wishform">
-							<input type="hidden" name="mappingId" value={r.id} />
-							<label>
-								Was soll anders sein?
-								<textarea
-									name="text"
-									rows="3"
-									maxlength="2000"
-									required
-									aria-invalid={form?.wishFor === r.id ? 'true' : undefined}
-									aria-describedby={form?.wishFor === r.id ? `e-${r.id}` : `h-${r.id}`}
-									>{form?.wishFor === r.id ? form.wishText : ''}</textarea
-								>
-							</label>
-							{#if form?.wishFor === r.id}
-								<p class="err" id="e-{r.id}" role="alert">{form.wishError}</p>
-							{:else}
-								<p class="muted small" id="h-{r.id}">
-									Zum Beispiel: anderer Name, eigener Kanal für einen Unterordner, gehört zu einer
-									anderen Abteilung.
-								</p>
-							{/if}
-							<div><button class="btn btn-secondary" type="submit">An die IT senden</button></div>
-						</form>
-					</details>
-				{/if}
-			</div>
-		</section>
-	{/each}
-{/if}
+			</section>
+		{/each}
+	{/if}
+</fieldset>
 
 <style>
+	.lockable {
+		border: 0;
+		padding: 0;
+		margin: 0;
+		min-width: 0;
+	}
 	h2 {
 		margin: 0 0 6px;
 	}

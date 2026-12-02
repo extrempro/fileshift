@@ -8,6 +8,7 @@ import {
 } from '#lib/server/area-access.ts';
 import { searchAccounts } from '#lib/server/areas.ts';
 import { canWorkInArea } from '#lib/server/auth/access.ts';
+import { requireOpenArea } from '#lib/server/area-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -29,6 +30,7 @@ const spaceOf = (form: FormData) => String(form.get('space') ?? '').slice(0, 300
 export const actions = {
 	speichern: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const form = await request.formData();
 		const space = spaceOf(form);
 		const choices = new Map<string, string>();
@@ -59,6 +61,7 @@ export const actions = {
 
 	vorschlaege: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const space = spaceOf(await request.formData());
 		const changes = await acceptSuggested(params.id, space, actor);
 		if (!changes) error(400, 'Diesen Ort gibt es in deinem Bereich nicht.');
@@ -82,6 +85,7 @@ export const actions = {
 
 	hinzufuegen: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const form = await request.formData();
 		const space = spaceOf(form);
 		const query = String(form.get('person') ?? '').trim();

@@ -8,6 +8,7 @@ import {
 	unconfirmMapping
 } from '#lib/server/area-view.ts';
 import { canWorkInArea } from '#lib/server/auth/access.ts';
+import { requireOpenArea } from '#lib/server/area-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { validateRequestText } from '#lib/server/requests.ts';
@@ -28,6 +29,7 @@ function guard(locals: App.Locals, areaId: string): string {
 export const actions = {
 	passt: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const mappingId = (await request.formData()).get('mappingId');
 		if (!isUuid(mappingId)) error(400, 'Ungültige Zeile.');
 		const row = await confirmMapping(params.id, mappingId);
@@ -46,6 +48,7 @@ export const actions = {
 
 	allesPasst: async ({ params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const rows = await confirmAll(params.id);
 		for (const r of rows) {
 			await audit({
@@ -65,6 +68,7 @@ export const actions = {
 
 	zuruecknehmen: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const mappingId = (await request.formData()).get('mappingId');
 		if (!isUuid(mappingId)) error(400, 'Ungültige Zeile.');
 		const row = await unconfirmMapping(params.id, mappingId);
@@ -80,6 +84,7 @@ export const actions = {
 
 	wunsch: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const form = await request.formData();
 		const mappingId = form.get('mappingId');
 		const text = String(form.get('text') ?? '');

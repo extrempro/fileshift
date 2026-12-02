@@ -28,7 +28,11 @@
 			route: '/bereich/[id]/sonderfaelle',
 			href: resolve('/bereich/[id]/sonderfaelle', { id: data.area.id })
 		},
-		{ label: 'Freigeben', route: null, href: null }
+		{
+			label: 'Freigeben',
+			route: '/bereich/[id]/freigeben',
+			href: resolve('/bereich/[id]/freigeben', { id: data.area.id })
+		}
 	]);
 </script>
 
@@ -72,9 +76,26 @@
 	</ol>
 </nav>
 
+{#if data.locked}
+	<p class="lock" role="status">
+		{data.released
+			? 'Dieser Bereich ist freigegeben.'
+			: 'Für diesen Bereich liegt schon eine Freigabe vor; es fehlen noch weitere.'}
+		Die Entscheidungen sind gesperrt. Zum Ändern nimmt eine verantwortliche Person die Freigabe unter
+		„Freigeben“ zurück.
+	</p>
+{/if}
+
 {@render children()}
 
 <style>
+	.lock {
+		border: 1px solid var(--ok);
+		color: var(--ok);
+		border-radius: 8px;
+		padding: 10px 14px;
+		margin: 0 0 20px;
+	}
 	.areahead {
 		display: flex;
 		flex-wrap: wrap;

@@ -6,6 +6,7 @@ import {
 	saveSpecialDecision
 } from '#lib/server/area-special.ts';
 import { canWorkInArea } from '#lib/server/auth/access.ts';
+import { requireOpenArea } from '#lib/server/area-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -24,6 +25,7 @@ function guard(locals: App.Locals, areaId: string): string {
 export const actions = {
 	entscheiden: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const form = await request.formData();
 		const key = String(form.get('key') ?? '').slice(0, 100);
 		const decision = String(form.get('decision') ?? '');
@@ -53,6 +55,7 @@ export const actions = {
 
 	vorschlaege: async ({ params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const done = await acceptSpecialSuggestions(params.id, actor);
 		if (done.length > 0) {
 			await audit({
@@ -74,6 +77,7 @@ export const actions = {
 
 	rechte: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
+		await requireOpenArea(params.id);
 		const form = await request.formData();
 		const choices = new Map<string, string>();
 		for (const [name, value] of form) {

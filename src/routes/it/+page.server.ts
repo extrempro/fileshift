@@ -1,4 +1,5 @@
 import { count, eq } from 'drizzle-orm';
+import { areasOverview } from '#lib/server/area-release.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { areas, sources } from '#lib/server/db/schema.ts';
 import { kpis, scanState } from '#lib/server/report.ts';
@@ -13,6 +14,7 @@ export async function load() {
 		scanStatus()
 	]);
 	return {
+		areas: await areasOverview(),
 		counts: { sources: s.n, areas: a.n },
 		status: pending,
 		scan: state.latest

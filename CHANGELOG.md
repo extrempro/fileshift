@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.14.0 · 02.12.2026 · Bereichsansicht: Freigeben
+
+- Neu: Schritt 5 zeigt den Stand der vier Schritte davor. Sind alle fertig, gibt die verantwortliche Person den Bereich frei. Die Vertretung kann alles vorbereiten, aber nicht freigeben.
+- In gemeinsamen Bereichen gibt jede verantwortliche Person für sich frei; der Bereich gilt erst danach als freigegeben.
+- Nach einer Freigabe sind die Entscheidungen gesperrt. Wer verantwortlich ist, kann die Freigabe zurücknehmen, solange die IT noch nichts angelegt hat.
+- Ändert die IT das Ziel eines Ordners oder kommt ein Ordner dazu, ist die Freigabe aufgehoben.
+- Neu für die IT: Die Übersicht zeigt je Bereich, wie weit die fünf Schritte sind.
+
 ## 0.13.0 · 02.12.2026 · Bereichsansicht: Alte Daten und Sonderfälle
 
 - Neu: Schritt 4 zeigt Dateien, die nicht gut nach Teams passen (sehr große Dateien, Access, PST, OneNote, CAD, Programme), und Ordner, die seit über drei Jahren fast unverändert sind.

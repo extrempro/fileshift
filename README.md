@@ -9,7 +9,7 @@ Fachliche Grundlage: [`docs/spec.md`](docs/spec.md).
 - Etappe 1 (Grundgerüst): Anmeldung über Entra ID mit Zertifikat, Rollen, Datenbankschema, Worker, Docker und CI.
 - Etappe 2: Quellen, Scanner mit Prüfregeln, Prüfbericht mit Filtern, Ausnahmen und CSV-Export, Berechtigungen der Ordner mit Zuordnung über das lokale AD (LDAPS) und Microsoft Graph, Excel-Verknüpfungen, Einstellungen.
 - Etappe 3 (ohne Einladungen): Bereiche mit Verantwortlichen und Vertretung, Mapping der Ordner auf Teams, Kanäle oder Archiv mit Anzeige des längsten Zielpfads, Vorschläge für Teams, private Kanäle und Verantwortliche aus den Rechten. Einladungen folgen.
-- Etappe 4 (Schritte 1 bis 4): Bereichsansicht für Verantwortliche und Vertretung mit den Schritten „Struktur prüfen“, „Dateien bereinigen“, „Zugriff bestätigen“ und „Alte Daten und Sonderfälle“, Rückfragen an die IT.
+- Etappe 4 (ohne Einladungen): Bereichsansicht für Verantwortliche und Vertretung mit den Schritten „Struktur prüfen“, „Dateien bereinigen“, „Zugriff bestätigen“, „Alte Daten und Sonderfälle“ und „Freigeben“, Stand aller Bereiche in der Übersicht, Rückfragen an die IT.
 
 Die weiteren Etappen stehen in der Spezifikation, Abschnitt 16.
 

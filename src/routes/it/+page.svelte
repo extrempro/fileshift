@@ -55,7 +55,81 @@
 	</div>
 {/if}
 
+{#if data.areas.length > 0}
+	<section class="card areas">
+		<h2>Bereiche</h2>
+		<div class="scroll">
+			<table>
+				<thead>
+					<tr>
+						<th>Bereich</th>
+						<th>1 Struktur</th>
+						<th>2 Dateien</th>
+						<th>3 Zugriff</th>
+						<th>4 Sonderfälle</th>
+						<th>5 Freigabe</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.areas as a (a.id)}
+						<tr>
+							<td>
+								<a href={resolve('/it/zustaendigkeiten/[id]', { id: a.id })}>
+									<strong>{a.name}</strong>
+								</a>
+								{#if a.shared}<div class="muted small">gemeinsam</div>{/if}
+							</td>
+							{#each a.steps as s (s.nr)}
+								<td class:okcell={s.ok}>
+									<span aria-hidden="true">{s.ok ? '✓' : '○'}</span>
+									<span class="visually-hidden">{s.ok ? 'fertig' : 'offen'}:</span>
+									<span class="small">{s.detail}</span>
+								</td>
+							{/each}
+							<td class:okcell={a.released}>
+								{#if a.owners === 0}
+									<span class="bad small">niemand verantwortlich</span>
+								{:else if a.released}
+									✓ <span class="small">freigegeben</span>
+								{:else}
+									<span class="small">{a.ownersReleased} von {a.owners} freigegeben</span>
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	</section>
+{/if}
+
 <style>
+	.areas {
+		margin-top: 24px;
+	}
+	.scroll {
+		overflow-x: auto;
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 14px;
+		min-width: 860px;
+	}
+	th {
+		text-align: left;
+		padding: 8px 10px;
+		font-size: 12px;
+		color: var(--text-muted);
+	}
+	td {
+		border-top: 1px solid var(--border);
+		padding: 9px 10px;
+		vertical-align: top;
+	}
+	.okcell {
+		color: var(--ok);
+	}
 	.head {
 		margin-bottom: 24px;
 	}

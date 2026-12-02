@@ -2,6 +2,7 @@
 import { and, eq, ilike, or, sql } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { accounts, areaRoles, areas, mappings } from './db/schema.ts';
+import { recomputeRelease } from './release-state.ts';
 
 export type AreaRole = 'owner' | 'deputy';
 
@@ -176,7 +177,7 @@ export async function assignRole(
 	role: AreaRole
 ): Promise<AssignResult | null> {
 	const db = getDb();
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		const [area] = await tx.select().from(areas).where(eq(areas.id, areaId)).limit(1);
 		const [account] = await tx
 			.select({ id: accounts.id, enabled: accounts.enabled })
@@ -201,9 +202,16 @@ export async function assignRole(
 		await tx
 			.insert(areaRoles)
 			.values({ areaId, accountId, role })
-			.onConflictDoUpdate({ target: [areaRoles.areaId, areaRoles.accountId], set: { role } });
+			// Wer die Rolle wechselt, hat in der neuen Rolle noch nichts freigegeben
+			.onConflictDoUpdate({
+				target: [areaRoles.areaId, areaRoles.accountId],
+				set: { role, releasedAt: null }
+			});
 		return { replaced };
 	});
+	// Andere Verantwortliche: Der Stand der Freigabe kann sich ändern
+	if (result) await recomputeRelease(areaId);
+	return result;
 }
 
 export async function removeRole(areaId: string, accountId: string) {
@@ -211,6 +219,7 @@ export async function removeRole(areaId: string, accountId: string) {
 		.delete(areaRoles)
 		.where(and(eq(areaRoles.areaId, areaId), eq(areaRoles.accountId, accountId)))
 		.returning();
+	if (row) await recomputeRelease(areaId);
 	return row ?? null;
 }
 

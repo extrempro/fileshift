@@ -295,6 +295,14 @@ Einzelheiten zu Schritt 4:
 - Der Schritt ist fertig, wenn jede Gruppe entschieden ist und, falls etwas auf der NAS bleibt, für jede mögliche Person ein Recht gewählt ist.
 - Hier werden nur Entscheidungen gespeichert. Angewendet werden sie beim Export (Etappe 5) und beim Verschieben auf die Sonderdaten-Freigabe (Etappe 6).
 
+Einzelheiten zu Schritt 5:
+
+- Freigeben geht, wenn alle Ordner bestätigt sind, kein Blocker offen ist (auch keine nicht lesbaren Einträge), der Zugriff entschieden ist und die Sonderfälle entschieden sind. Dateien über 250 GB zählen nicht als offen, sobald über sie entschieden ist.
+- Freigeben und Zurücknehmen kann nur, wer verantwortlich ist. Jede verantwortliche Person gibt für sich frei; der Bereich gilt als freigegeben, wenn alle freigegeben haben. Die Mapping-Zeilen wechseln dann auf „freigegeben“.
+- Sobald eine Freigabe vorliegt, sind die Entscheidungen der Schritte 1, 3 und 4 gesperrt, bis sie zurückgenommen wird. Zurücknehmen geht, solange die IT noch nichts angelegt hat.
+- Ändert die IT das Ziel oder den Bereich einer Zeile oder kommt eine Zeile dazu, sind alle Freigaben des Bereichs aufgehoben. Kommt eine verantwortliche Person dazu, fehlt deren Freigabe.
+- Die Übersicht der IT zeigt je Bereich den Stand der fünf Schritte.
+
 Ansprache: „du“ (der klickbare Entwurf nutzt noch „Sie“ und wird bei der Umsetzung angepasst).
 
 ---
