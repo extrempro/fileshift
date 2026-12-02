@@ -6,7 +6,11 @@ Fachliche Grundlage: [`docs/spec.md`](docs/spec.md).
 
 ## Stand
 
-Etappe 1 (Grundgerüst): Anmeldung über Entra ID mit Zertifikat, Rollen, Datenbankschema, Worker mit Warteschlange, Docker und CI. Die Funktionen folgen in den Etappen 2–6 (siehe Spezifikation, Abschnitt 16).
+- Etappe 1 (Grundgerüst): Anmeldung über Entra ID mit Zertifikat, Rollen, Datenbankschema, Worker, Docker und CI.
+- Etappe 2, erster Teil: Quellen, Scanner mit Prüfregeln, Prüfbericht mit Filtern, Ausnahmen und CSV-Export.
+- Offen aus Etappe 2: Berechtigungen der Ordner auslesen und Personen zuordnen, Excel-Verknüpfungen erkennen.
+
+Die weiteren Etappen stehen in der Spezifikation, Abschnitt 16.
 
 ## Technik
 

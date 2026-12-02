@@ -24,7 +24,7 @@ COPY --from=build --chown=node:node /app/package.json ./package.json
 # Migrationen, werden beim Start eingespielt
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 # Worker läuft direkt aus dem Quelltext (Node Type Stripping)
-COPY --from=build --chown=node:node /app/src/lib/server ./src/lib/server
+COPY --from=build --chown=node:node /app/src/lib ./src/lib
 COPY --from=build --chown=node:node /app/src/worker ./src/worker
 USER node
 EXPOSE 3000

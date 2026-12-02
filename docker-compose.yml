@@ -17,6 +17,7 @@ x-app-env: &app-env
   ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
   ENTRA_CERT_FILE: /run/secrets/entra_cert
   ENTRA_KEY_FILE: /run/secrets/entra_key
+  TZ: ${TZ:-Europe/Berlin}
 
 services:
   app:

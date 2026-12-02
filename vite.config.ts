@@ -27,6 +27,8 @@ export default defineConfig({
 		})
 	],
 	test: {
-		include: ['src/**/*.test.ts']
+		include: ['src/**/*.test.ts'],
+		// Die Datenbanktests teilen sich eine Datenbank und setzen sie zurück
+		fileParallelism: false
 	}
 });

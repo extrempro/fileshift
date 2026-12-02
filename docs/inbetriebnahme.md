@@ -41,6 +41,16 @@ docker compose up -d
 - Migrationen spielt die Anwendung beim Start ein.
 - Zustand: `GET /health` antwortet `{"status":"ok"}`, wenn Anwendung und Datenbank erreichbar sind.
 
-## 3. Freigaben der NAS (ab Etappe 2)
+## 3. Freigaben der NAS und erster Scan
 
-Mit `docker-compose.nas.yml` werden die Quellen nur lesend und die Sonderdaten-Freigabe lesend und schreibend eingebunden. Dienstkonten und Rechte: Spezifikation, Abschnitt 4.
+1. In `.env` die Freigaben und die Dienstkonten eintragen (Abschnitt „Nur mit docker-compose.nas.yml“).
+2. Mit beiden Dateien starten: `docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d`.
+   Die Quellen werden nur lesend eingebunden (`ro`), die Sonderdaten-Freigabe lesend und schreibend.
+   Weitere Quellen nach dem Muster von `quelle-1` in `docker-compose.nas.yml` ergänzen.
+3. In fileshift unter **Quellen** jede Freigabe eintragen: Name, UNC-Pfad (so, wie ihn später der
+   Migrations-Agent sieht) und Pfad im Container (z. B. `/mnt/quellen/quelle-1`).
+   Erlaubt sind nur Pfade unter `/mnt/quellen/`.
+4. Im **Prüfbericht** „Scan starten“. Danach läuft der Scan täglich um 2 Uhr (Zeitzone `TZ`).
+
+Dienstkonten und Rechte: Spezifikation, Abschnitt 4. Meldet der Prüfbericht „Nicht lesbar“, fehlen dem
+Lese-Dienstkonto an dieser Stelle Rechte.

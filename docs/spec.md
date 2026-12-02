@@ -157,6 +157,7 @@ Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe der Welle), **Wa
 - Über 400 Zeichen: **Blocker**.
 - Lokaler Sync-Pfad über einem einstellbaren Wert (Standard 255, Annahme `C:\Users\<20 Zeichen>\firma-a\<Team> - <Kanal>\`): **Warnung**.
 - Wird das Mapping geändert, werden die Pfadlängen sofort neu berechnet.
+- Solange es für einen Ordner kein Mapping gibt, rechnet der Scan mit angenommenen Präfixlängen (Standard je 60 Zeichen für Ziel und lokalen Sync, einstellbar). Solche Funde sind als vorläufig gekennzeichnet.
 
 ### Namen und Zeichen (Blocker)
 
@@ -173,6 +174,8 @@ Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe der Welle), **Wa
 - über einem einstellbaren Schwellwert (Standard 10 GB): **Warnung** „sehr groß“
 
 ### Automatisch ausgeschlossen
+
+Ausgeschlossene Dateien werden je Ordner und Regel zu einem Fund mit Anzahl zusammengefasst; Systemordner der NAS werden nicht durchsucht.
 
 - Synology: `@eaDir`, `#recycle`, `@SynoResource`, `.SynologyWorkingDirectory`
 - Windows: `Thumbs.db`, `desktop.ini`, `~$*`, `*.tmp`

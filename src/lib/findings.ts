@@ -1,0 +1,180 @@
+/**
+ * Beschriftungen und Erklärungen zu den Prüfregeln, für Oberfläche und Export.
+ * Keine Server-Abhängigkeiten.
+ */
+
+export type Category = 'len' | 'name' | 'size' | 'type' | 'access' | 'auto';
+
+export const CATEGORIES: { id: Category; label: string }[] = [
+	{ id: 'len', label: 'Pfadlänge' },
+	{ id: 'name', label: 'Zeichen & Namen' },
+	{ id: 'size', label: 'Dateigröße' },
+	{ id: 'type', label: 'Dateitypen' },
+	{ id: 'access', label: 'Nicht lesbar' },
+	{ id: 'auto', label: 'Ausgeschlossen' }
+];
+
+export interface RuleInfo {
+	category: Category;
+	label: string;
+	problem: string;
+	fix: string;
+}
+
+export const RULES: Record<string, RuleInfo> = {
+	path_length: {
+		category: 'len',
+		label: 'Pfad zu lang',
+		problem: 'Der Pfad wird am Ziel länger als 400 Zeichen. SharePoint lehnt die Datei ab.',
+		fix: 'Ordnerebenen zusammenfassen oder lange Ordnernamen kürzen – oder im Mapping einen flacheren Zielort wählen.'
+	},
+	local_path_length: {
+		category: 'len',
+		label: 'Lokaler Sync-Pfad lang',
+		problem:
+			'Wird die Bibliothek mit OneDrive synchronisiert, wird der Pfad auf dem PC sehr lang. Office-Programme können die Datei dann evtl. nicht öffnen.',
+		fix: 'Ordnernamen kürzen oder flacher ablegen. Kein Hindernis für den Umzug.'
+	},
+	invalid_char: {
+		category: 'name',
+		label: 'Unzulässiges Zeichen',
+		problem:
+			'Der Name enthält ein Zeichen, das in SharePoint nicht erlaubt ist (" * : < > ? / \\ |).',
+		fix: 'Umbenennen und das Zeichen ersetzen, zum Beispiel durch einen Bindestrich.'
+	},
+	leading_trailing_space: {
+		category: 'name',
+		label: 'Leerzeichen am Anfang oder Ende',
+		problem: 'Der Name beginnt oder endet mit einem Leerzeichen.',
+		fix: 'Umbenennen und das Leerzeichen entfernen.'
+	},
+	reserved_name: {
+		category: 'name',
+		label: 'Reservierter Name',
+		problem: 'Der Name ist in SharePoint reserviert und wird abgelehnt.',
+		fix: 'Umbenennen, zum Beispiel mit einem Zusatz.'
+	},
+	nfd_name: {
+		category: 'name',
+		label: 'Mac-Schreibweise',
+		problem:
+			'Der Name nutzt die Mac-Schreibweise für Umlaute oder Akzente (zerlegte Zeichen). Das kann Duplikate oder Fehler erzeugen.',
+		fix: 'Umbenennen (Namen neu eintippen) oder beim Export automatisch umwandeln lassen.'
+	},
+	too_large: {
+		category: 'size',
+		label: 'Datei zu groß',
+		problem: 'Die Datei ist größer als 250 GB und kann nicht nach SharePoint migriert werden.',
+		fix: 'Auf der NAS belassen (Sonderdaten) oder löschen.'
+	},
+	very_large: {
+		category: 'size',
+		label: 'Sehr große Datei',
+		problem:
+			'Sehr große Dateien lassen sich schlecht synchronisieren und belegen viel Speicher im Tenant.',
+		fix: 'Mit dem Bereich klären, ob die Datei in Teams gebraucht wird.'
+	},
+	type_access: {
+		category: 'type',
+		label: 'Access-Datenbank',
+		problem:
+			'Access-Datenbanken lassen sich aus SharePoint heraus nicht sinnvoll von mehreren Personen nutzen.',
+		fix: 'Mit dem Bereich klären: auf der NAS lassen oder in eine Liste bzw. App überführen.'
+	},
+	type_pst: {
+		category: 'type',
+		label: 'Outlook-Datendatei',
+		problem: 'PST-Dateien gehören nicht in SharePoint.',
+		fix: 'In das Postfach-Archiv importieren oder auf der NAS belassen.'
+	},
+	type_onenote: {
+		category: 'type',
+		label: 'OneNote-Abschnitt',
+		problem:
+			'OneNote-Notizbücher als Ordner funktionieren nach einer einfachen Kopie nicht zuverlässig.',
+		fix: 'Notizbuch getrennt umziehen (in OneNote öffnen und neu ablegen).'
+	},
+	type_cad: {
+		category: 'type',
+		label: 'CAD-Datei',
+		problem:
+			'CAD-Dateien verweisen oft auf andere Dateien. Solche Verweise werden nicht umgeschrieben.',
+		fix: 'Mit dem Bereich prüfen, ob die Projekte externe Referenzen nutzen.'
+	},
+	type_executable: {
+		category: 'type',
+		label: 'Programm oder Skript',
+		problem: 'Programme und Skripte lassen sich aus SharePoint heraus nicht wie gewohnt starten.',
+		fix: 'Einzeln prüfen: archivieren, auf der NAS belassen oder löschen.'
+	},
+	unreadable: {
+		category: 'access',
+		label: 'Nicht lesbar',
+		problem:
+			'Das Dienstkonto kann den Ordner oder die Datei nicht lesen. Der Inhalt fehlt im Scan und würde auch nicht migriert.',
+		fix: 'Dem Lese-Dienstkonto auf der NAS Leserechte geben.'
+	},
+	excluded_system_dir: {
+		category: 'auto',
+		label: 'Systemordner der NAS',
+		problem: 'Systemordner der Synology (Vorschaubilder, Papierkorb). Für SharePoint ohne Nutzen.',
+		fix: 'Wird automatisch nicht migriert.'
+	},
+	excluded_windows: {
+		category: 'auto',
+		label: 'Windows-Systemdateien',
+		problem: 'Systemdateien von Windows (Thumbs.db, desktop.ini).',
+		fix: 'Werden automatisch nicht migriert.'
+	},
+	excluded_mac: {
+		category: 'auto',
+		label: 'Mac-Systemdateien',
+		problem: 'Systemdateien von macOS (.DS_Store, ._-Dateien).',
+		fix: 'Werden automatisch nicht migriert.'
+	},
+	excluded_temp: {
+		category: 'auto',
+		label: 'Temporäre Dateien',
+		problem: 'Temporäre Dateien (~$…, .tmp).',
+		fix: 'Werden automatisch nicht migriert.'
+	},
+	excluded_shortcut: {
+		category: 'auto',
+		label: 'Verknüpfungen',
+		problem: 'Verknüpfungen (.lnk) zeigen nach dem Umzug ins Leere.',
+		fix: 'Werden automatisch nicht migriert. In Teams stattdessen einen Link anheften.'
+	}
+};
+
+export const SEVERITY_LABEL: Record<string, string> = {
+	blocker: 'Blocker',
+	warning: 'Warnung',
+	excluded: 'Ausgeschlossen'
+};
+
+export function ruleInfo(rule: string): RuleInfo {
+	return RULES[rule] ?? { category: 'name', label: rule, problem: '', fix: '' };
+}
+
+export function rulesOfCategory(category: string): string[] {
+	return Object.entries(RULES)
+		.filter(([, info]) => info.category === category)
+		.map(([rule]) => rule);
+}
+
+/** Größe in lesbarer Form, z. B. „3,4 TB“. */
+export function formatBytes(bytes: number | string | bigint): string {
+	let n = Number(bytes);
+	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+	let i = 0;
+	while (n >= 1024 && i < units.length - 1) {
+		n /= 1024;
+		i++;
+	}
+	const digits = i === 0 || n >= 100 ? 0 : 1;
+	return `${n.toLocaleString('de-DE', { maximumFractionDigits: digits })} ${units[i]}`;
+}
+
+export function formatNumber(n: number): string {
+	return n.toLocaleString('de-DE');
+}

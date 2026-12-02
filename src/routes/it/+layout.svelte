@@ -5,7 +5,11 @@
 	let { data, children } = $props();
 
 	// Nur fertige Bereiche erscheinen in der Navigation.
-	const nav = [{ href: resolve('/it'), label: 'Übersicht' }];
+	const nav = [
+		{ href: resolve('/it'), label: 'Übersicht' },
+		{ href: resolve('/it/pruefbericht'), label: 'Prüfbericht' },
+		{ href: resolve('/it/quellen'), label: 'Quellen' }
+	];
 </script>
 
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>

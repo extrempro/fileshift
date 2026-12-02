@@ -4,25 +4,16 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const url = process.env.TEST_DATABASE_URL;
+import { closeTestDb, resetTestDb, testDbUrl } from './test-db.ts';
 
-describe.skipIf(!url)('Datenbank', () => {
+describe.skipIf(!testDbUrl)('Datenbank', () => {
 	beforeAll(async () => {
-		process.env.DATABASE_URL = url;
-		const { getDb } = await import('./index.ts');
-		const { sql } = await import('drizzle-orm');
-		await getDb().execute(sql`drop schema if exists public cascade`);
-		await getDb().execute(sql`drop schema if exists drizzle cascade`);
-		await getDb().execute(sql`create schema public`);
+		await resetTestDb();
 		const { runMigrations } = await import('./migrate.ts');
-		await runMigrations();
 		await runMigrations(); // zweimal: muss ohne Fehler durchlaufen
 	});
 
-	afterAll(async () => {
-		const { closeDb } = await import('./index.ts');
-		await closeDb();
-	});
+	afterAll(closeTestDb);
 
 	it('legt Konto und Sitzung an und prüft sie', async () => {
 		const { upsertAccountFromLogin } = await import('../accounts.ts');

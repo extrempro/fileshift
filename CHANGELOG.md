@@ -8,6 +8,17 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.2.0 · 02.12.2026 · Scanner und Prüfbericht
+
+- Neu: Quellen. Die IT-Verwaltung trägt ein, welche Freigaben gescannt werden.
+- Neu: Scan der Laufwerke, täglich um 2 Uhr und auf Knopfdruck. fileshift liest dabei nur und ändert nichts.
+- Neu: Prüfbericht mit allen Funden: zu lange Pfade, unzulässige Zeichen und Namen, zu große Dateien, problematische Dateitypen, nicht lesbare Ordner und automatisch ausgeschlossene Systemdateien.
+- Filter nach Kategorie, Quelle, Ordner, Stufe und Pfad; Details mit Erklärung und Vorschlag zu jedem Fund.
+- Export der gefilterten Liste als CSV, zum Beispiel je Abteilung.
+- Funde lassen sich mit Begründung als Ausnahme markieren. Ausnahmen bleiben beim nächsten Scan erhalten.
+- Der Prüfbericht zeigt, was sich seit dem vorherigen Scan geändert hat.
+- Die Übersicht zeigt die Kennzahlen des letzten Scans.
+
 ## 0.1.0 · 02.12.2026 · Grundgerüst
 
 - Anmeldung mit dem Microsoft-Konto (Entra ID).

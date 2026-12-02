@@ -1,4 +1,5 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { canSeeIt } from '#lib/server/auth/access.ts';
 import { SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
 
 /** Beim Start ausstehende Migrationen einspielen (abschaltbar mit MIGRATE_ON_START=false). */
@@ -24,6 +25,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 			event.locals.sessionId = result.sessionId;
 		} else {
 			event.cookies.delete(SESSION_COOKIE, { path: '/' });
+		}
+	}
+
+	// IT-Bereich zentral schützen: gilt auch für Endpunkte und Formular-Aktionen,
+	// für die die Prüfung im Layout nicht greift.
+	const path = event.url.pathname;
+	if (path === '/it' || path.startsWith('/it/')) {
+		if (!event.locals.principal) {
+			return new Response(null, {
+				status: 303,
+				headers: { Location: `/anmelden?ziel=${encodeURIComponent(path)}` }
+			});
+		}
+		if (!canSeeIt(event.locals.principal)) {
+			return new Response('Kein Zugriff', { status: 403 });
 		}
 	}
 

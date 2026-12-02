@@ -13,7 +13,12 @@ export interface ClaimedJob {
 	attempts: number;
 }
 
-export type JobHandler = (payload: unknown) => Promise<void>;
+export interface JobContext {
+	/** Zeigt an, dass der Auftrag noch läuft (lange Aufträge regelmäßig aufrufen). */
+	touch: () => Promise<void>;
+}
+
+export type JobHandler = (payload: unknown, ctx: JobContext) => Promise<void>;
 
 export const MAX_ATTEMPTS = 3;
 
@@ -56,6 +61,13 @@ export async function fail(job: ClaimedJob, err: unknown) {
 			sql`update job set status = 'failed', finished_at = now(), error = ${message} where id = ${job.id}`
 		);
 	}
+}
+
+/** Laufenden Auftrag als lebendig melden, damit requeueStale ihn nicht neu einreiht. */
+export async function touch(id: string) {
+	await getDb().execute(
+		sql`update job set locked_at = now() where id = ${id} and status = 'running'`
+	);
 }
 
 /** Aufträge, die beim Absturz eines Workers hängen geblieben sind, wieder einreihen. */
