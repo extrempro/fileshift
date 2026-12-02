@@ -165,12 +165,12 @@ export async function sharePeople(areaId: string): Promise<SharePerson[]> {
 		db.select().from(shareRights).where(eq(shareRights.areaId, areaId))
 	]);
 	const fixed = new Set(roles.map((r) => r.accountId));
-	// höchste Rolle aus Schritt 3: nur lesen → Lesen, sonst Ändern
+	// Vorschlag aus dem bisherigen Recht: Wer nur lesen konnte, bekommt Lesen, sonst Ändern
 	const suggested = new Map<string, ShareRight>();
 	for (const s of spaces) {
 		for (const p of s.people) {
 			if (p.choice === '' || p.choice === 'none') continue;
-			const right: ShareRight = p.choice === 'reader' ? 'read' : 'change';
+			const right: ShareRight = p.readOnlyBefore ? 'read' : 'change';
 			if (suggested.get(p.accountId) !== 'change') suggested.set(p.accountId, right);
 		}
 	}

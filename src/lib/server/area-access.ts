@@ -42,6 +42,8 @@ export interface AccessPerson {
 	/** Vom Bereich hinzugefügt oder früher berechtigt, heute nicht mehr in den Rechten */
 	extra: 'added' | 'former' | null;
 	otherDepartment: boolean;
+	/** Konnte bisher nur lesen: Als Mitglied darf die Person künftig auch ändern */
+	readOnlyBefore: boolean;
 	suggested: AccessRole | 'none';
 	/** Entscheidung des Bereichs: Rolle, „kein Zugriff“ oder noch offen */
 	choice: AccessChoice;
@@ -220,7 +222,8 @@ export async function areaAccess(areaId: string): Promise<AccessSpace[]> {
 					d?.decision === 'accept'
 						? roles.includes(d.role as AccessRole)
 							? (d.role as AccessRole)
-							: 'member'
+							: // Rolle, die es hier nicht (mehr) gibt: neu entscheiden
+								''
 						: d?.decision === 'reject'
 							? 'none'
 							: '';
@@ -232,6 +235,7 @@ export async function areaAccess(areaId: string): Promise<AccessSpace[]> {
 					origins: c?.origins ?? [],
 					extra: c ? null : added ? 'added' : 'former',
 					otherDepartment: !!major && !!account.department && account.department.trim() !== major,
+					readOnlyBefore: c?.right === 'read',
 					suggested: suggestRole(c?.right ?? 'change', {
 						enabled: account.enabled,
 						isAreaOwner: areaOwners.has(id),

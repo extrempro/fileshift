@@ -73,7 +73,9 @@ export function suggestRole(
 ): AccessRole | 'none' {
 	if (!opts.enabled) return 'none';
 	if (opts.isAreaOwner && opts.ownerAllowed) return 'owner';
-	return right === 'read' ? 'reader' : 'member';
+	// Wer bisher nur lesen konnte, wird als Mitglied vorgeschlagen; die Ansicht weist darauf hin
+	void right;
+	return 'member';
 }
 
 /** Abteilung der Mehrheit (über die Hälfte der Personen mit Abteilung), sonst null. */

@@ -153,20 +153,20 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Zugriff bestätigen', () => {
 			TEAM,
 			new Map([
 				[ids.ina, 'owner'],
-				[ids.lea, 'reader'],
+				[ids.lea, 'member'],
 				[ids.tom, 'none'],
-				[ids.max, 'chef'], // unbekannte Rolle
+				[ids.max, 'reader'], // gibt es nicht mehr
 				[ids.neu, 'owner'] // steht in diesem Raum nicht zur Wahl
 			]),
 			ids.ina
 		);
 		expect(changes).toEqual([
 			{ accountId: ids.ina, from: '', to: 'owner' },
-			{ accountId: ids.lea, from: '', to: 'reader' },
+			{ accountId: ids.lea, from: '', to: 'member' },
 			{ accountId: ids.tom, from: '', to: 'none' }
 		]);
 		const team = (await areaAccess(ids.area))[0];
-		expect(team.people.map((p) => p.choice)).toEqual(['', 'owner', 'reader', '', 'none']);
+		expect(team.people.map((p) => p.choice)).toEqual(['', 'owner', 'member', '', 'none']);
 		expect(team).toMatchObject({ pending: 2, owners: 1 });
 		// zurück auf offen; unverändert zählt nicht als Änderung
 		expect(
@@ -179,7 +179,7 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Zugriff bestätigen', () => {
 				]),
 				ids.ina
 			)
-		).toEqual([{ accountId: ids.lea, from: 'reader', to: '' }]);
+		).toEqual([{ accountId: ids.lea, from: 'member', to: '' }]);
 	});
 
 	it('Vorschläge übernehmen; Person hinzufügen und wieder entfernen', async () => {

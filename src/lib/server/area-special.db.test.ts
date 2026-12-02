@@ -86,7 +86,7 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 				f('Finanzen/a:b.txt', 'invalid_char'),
 				f('Einkauf/post.pst', 'type_pst')
 			]);
-		// Schritt 3: max Mitglied, lea nur lesen, tom kein Zugriff, cloud Mitglied
+		// Schritt 3: max und lea Mitglied, tom kein Zugriff, cloud Mitglied
 		const decided = (accountId: string, role: string, decision = 'accept') => ({
 			areaId: ids.area,
 			space: 'team:Finanzen',
@@ -98,7 +98,7 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 			.insert(accessDecisions)
 			.values([
 				decided(ids.max, 'member'),
-				decided(ids.lea, 'reader'),
+				decided(ids.lea, 'member'),
 				decided(ids.tom, 'member', 'reject'),
 				decided(ids.cloud, 'member')
 			]);
@@ -154,7 +154,7 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 		).toEqual([
 			['cloud', false, false, 'change', ''],
 			['ina', true, true, 'change', 'change'],
-			['lea', false, true, 'read', ''],
+			['lea', false, true, 'change', ''],
 			['max', false, true, 'change', '']
 		]);
 		expect(v.progress).toMatchObject({ pendingGroups: 0, pendingRights: 2, done: false });

@@ -46,7 +46,7 @@ describe('buildPlan', () => {
 			decisions: [
 				decide('fin', 'team:Finanzen', 'a1', 'owner'),
 				decide('fin', 'team:Finanzen', 'a2', 'member'),
-				decide('fin', 'team:Finanzen', 'a3', 'reader'),
+				decide('fin', 'team:Finanzen', 'a3', 'member'),
 				decide('fin', 'team:Finanzen', 'fin-chef', 'member'),
 				decide('fin', 'channel:Finanzen/Löhne', 'a1', 'owner'),
 				decide('fin', 'channel:Finanzen/Löhne', 'a2', 'member')

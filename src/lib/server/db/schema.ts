@@ -334,7 +334,7 @@ export const accessDecisions = pgTable(
 		accountId: uuid('account_id')
 			.notNull()
 			.references(() => accounts.id, { onDelete: 'cascade' }),
-		/** owner | member | reader */
+		/** owner | member */
 		role: text('role').notNull().default('member'),
 		/** pending | accept | reject */
 		decision: text('decision').notNull().default('pending'),

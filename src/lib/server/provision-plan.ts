@@ -58,7 +58,7 @@ export interface PlanChannel {
 	owners: number;
 	/** Konto-IDs der Besitzer (nur private und geteilte Kanäle) */
 	ownerIds: string[];
-	/** Mitglieder und Lesende, die am Stichtag freigeschaltet werden */
+	/** Mitglieder, die am Stichtag freigeschaltet werden */
 	later: number;
 }
 
@@ -120,7 +120,7 @@ export function buildPlan(input: {
 			// Besitzer: laut Schritt 3, dazu die Verantwortlichen der Bereiche
 			const owners = peopleIn(areaIds, space, ['owner']);
 			for (const a of ownAreas) for (const o of a.owners) owners.add(o);
-			const later = peopleIn(areaIds, space, ['member', 'reader']);
+			const later = peopleIn(areaIds, space, ['member']);
 			for (const o of owners) later.delete(o);
 
 			const channels: PlanChannel[] = [];
@@ -139,7 +139,7 @@ export function buildPlan(input: {
 					}
 					const cSpace = spaceKey(type, g.name, name);
 					const cOwners = peopleIn(areaIds, cSpace, ['owner']);
-					const cLater = peopleIn(areaIds, cSpace, ['member', 'reader']);
+					const cLater = peopleIn(areaIds, cSpace, ['member']);
 					if (cOwners.size === 0) {
 						problems.push(
 							`Der ${type === 'private' ? 'private' : 'geteilte'} Kanal „${name}“ hat keinen Besitzer.`

@@ -270,7 +270,7 @@ Erklärungen für die Verantwortlichen:
 
 1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
 2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So behebst du es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
-3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, Hinweisen aus Entra (andere Abteilung, Konto deaktiviert), Rolle (Besitzer, Mitglied, nur lesen) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
+3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, Hinweisen aus Entra (andere Abteilung, Konto deaktiviert), Rolle (Besitzer oder Mitglied) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
 4. **Alte Daten und Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, anderes Ziel, bleibt auf der NAS, löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
 5. **Freigeben** – nur möglich, wenn keine Blocker offen sind und alle Entscheidungen getroffen sind.
 
@@ -296,7 +296,8 @@ Einzelheiten zu Schritt 3:
 
 - Ein „Raum“ ist ein Team (alle Zeilen mit Standardkanal), ein privater oder geteilter Kanal oder eine Archiv-Site. Entschieden wird je Raum und Person.
 - Die Personen kommen aus den Rechten der Ordner, die in den Raum umziehen: direkt eingetragene Konten und Mitglieder der Gruppen. Hat ein Ordner keine eigenen Rechte, gelten die des nächsten Ordners darüber. Administratoren-Gruppen zählen nicht.
-- Vorschlag je Person: Verantwortliche des Bereichs werden Besitzer, Lesen wird „nur lesen“, sonst Mitglied; deaktivierte Konten „kein Zugriff“. Nichts gilt, bevor der Bereich es speichert oder die Vorschläge übernimmt.
+- Zur Wahl stehen Besitzer, Mitglied und kein Zugriff. „Nur lesen“ gibt es nicht: Teams kennt nur Besitzer und Mitglieder, und Mitglieder dürfen ändern. Wer bisher nur lesen konnte, ist entsprechend markiert.
+- Vorschlag je Person: Verantwortliche des Bereichs werden Besitzer, alle anderen Mitglied; deaktivierte Konten „kein Zugriff“. Nichts gilt, bevor der Bereich es speichert oder die Vorschläge übernimmt.
 - Hinweise: Konto deaktiviert, andere Abteilung als die Mehrheit, bisher Zugriff für alle, berechtigte Konten ohne Konto in Microsoft 365, fehlender Besitzer, Unterordner mit eigenen Rechten.
 - Der Bereich kann Personen hinzufügen (Suche nach Namen über aktive Konten, höchstens 8 Treffer) und wieder entfernen.
 - Der Schritt ist fertig, wenn niemand mehr offen ist und jedes Team und jeder Kanal mindestens einen Besitzer hat. Ein Archiv hat keine Besitzer aus dem Bereich.
@@ -543,6 +544,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
 | Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
 | Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
+| „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen             |
 | Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
 
 ### Offen

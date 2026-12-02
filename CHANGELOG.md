@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.22.0 · 02.12.2026 · „Nur lesen“ entfällt
+
+- Schritt 3: Zur Wahl stehen nur noch Besitzer, Mitglied und kein Zugriff. Teams kennt kein „nur lesen“.
+- Wer bisher nur lesen konnte, ist markiert, damit die Verantwortlichen bewusst entscheiden.
+- Frühere Entscheidungen „nur lesen“ sind wieder offen; hatte ein Bereich damit schon freigegeben, ist die Freigabe aufgehoben.
+- Für Dateien, die auf dem Laufwerk bleiben, gibt es weiterhin „Lesen“ und „Ändern“.
+
 ## 0.21.0 · 02.12.2026 · Archive anlegen
 
 - Teams: Archive lassen sich jetzt wie Teams je Archiv anlegen. Ein Archiv ist eine Gruppe mit Site, ohne Team.

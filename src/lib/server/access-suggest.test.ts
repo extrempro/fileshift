@@ -67,7 +67,8 @@ describe('Vorschlag und Abteilung', () => {
 		const base = { enabled: true, isAreaOwner: false, ownerAllowed: true };
 		expect(suggestRole('full', base)).toBe('member');
 		expect(suggestRole('change', base)).toBe('member');
-		expect(suggestRole('read', base)).toBe('reader');
+		// „Nur lesen“ gibt es in Teams nicht
+		expect(suggestRole('read', base)).toBe('member');
 		expect(suggestRole('read', { ...base, isAreaOwner: true })).toBe('owner');
 		expect(suggestRole('full', { ...base, isAreaOwner: true, ownerAllowed: false })).toBe('member');
 		expect(suggestRole('full', { ...base, enabled: false, isAreaOwner: true })).toBe('none');
@@ -84,6 +85,7 @@ describe('Vorschlag und Abteilung', () => {
 		expect(spaceTitle('shared', 'Finanzen', 'Projekt')).toBe(
 			'Geteilter Kanal „Projekt“ im Team „Finanzen“'
 		);
-		expect(rolesFor('archive')).toEqual(['member', 'reader']);
+		expect(rolesFor('archive')).toEqual(['member']);
+		expect(rolesFor('team')).toEqual(['owner', 'member']);
 	});
 });

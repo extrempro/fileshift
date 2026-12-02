@@ -16,8 +16,9 @@
 		<h2>3. Zugriff bestätigen</h2>
 		<p class="lead">
 			Wer soll am neuen Ort Zugriff haben? Die Listen zeigen, wer bisher auf die Ordner zugreifen
-			konnte. Entscheide für jede Person: Besitzer, Mitglied, nur lesen oder kein Zugriff. In Teams
-			gilt das für alles im Team oder Kanal; Rechte auf einzelne Unterordner gibt es dort nicht.
+			konnte. Entscheide für jede Person: Besitzer, Mitglied oder kein Zugriff. Mitglieder dürfen
+			lesen und ändern; „nur lesen“ gibt es in Teams nicht. In Teams gilt das für alles im Team oder
+			Kanal; Rechte auf einzelne Unterordner gibt es dort nicht.
 		</p>
 	</div>
 </header>
@@ -128,6 +129,11 @@
 												<div class="flag">Konto ist deaktiviert</div>
 											{:else if person.otherDepartment}
 												<div class="flag soft">andere Abteilung als die meisten hier</div>
+											{/if}
+											{#if person.enabled && person.readOnlyBefore}
+												<div class="flag soft">
+													konnte bisher nur lesen; als Mitglied darf die Person auch ändern
+												</div>
 											{/if}
 										</td>
 										<td class="small">
