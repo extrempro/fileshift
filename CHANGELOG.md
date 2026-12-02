@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.9.1 · 02.12.2026 · Mehrere Sammelordner
+
+- Behoben: Nach dem ersten aufgeteilten Ordner ließ sich kein weiterer aufteilen. fileshift meldete fälschlich „schon zugeordnet oder aufgeteilt“.
+
 ## 0.9.0 · 02.12.2026 · Sammelordner aufteilen
 
 - Neu: Bündelt ein Ordner nur andere (zum Beispiel „Abteilungen“), kannst du ihn unter „Vorschläge“ aufteilen. Dann gibt es Vorschläge für seine Unterordner, und das Team heißt wie der Unterordner.

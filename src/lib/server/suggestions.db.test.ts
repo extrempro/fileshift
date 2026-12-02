@@ -163,10 +163,12 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 			f('Abteilungen/Einkauf', { foldersTotal: 1 }),
 			f('Abteilungen/Einkauf/Verträge', { acl: acl(true, [`${D}-1002`, 'change']) }),
 			f('Abteilungen/Personal', { acl: acl(true, [`${D}-2001`, 'full']) }),
-			f('Leer', {})
+			f('Leer', {}),
+			f('Projekte', { foldersTotal: 1 }),
+			f('Projekte/Umbau', {})
 		]);
 		const paths = async () => (await loadSuggestions()).map((s) => s.path);
-		expect(await paths()).toEqual(['Abteilungen', 'Leer', 'Transfer']);
+		expect(await paths()).toEqual(['Abteilungen', 'Leer', 'Projekte', 'Transfer']);
 		expect((await loadSuggestions())[0].splittable).toBe(true);
 
 		expect(await splitFolder(sourceId, 'Gibt es nicht')).toBe('gone');
@@ -174,12 +176,16 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 		expect(await splitFolder(sourceId, 'Finanzen')).toBe('mapped');
 		expect(await splitFolder(sourceId, 'Abteilungen')).toBe('ok');
 		expect(await splitFolder(sourceId, 'Abteilungen')).toBe('mapped');
+		// ein zweiter Sammelordner neben dem ersten
+		expect(await splitFolder(sourceId, 'Projekte')).toBe('ok');
+		expect(await unsplitFolder(sourceId, 'Projekte')).toBe(true);
 
 		const list = await loadSuggestions();
 		expect(list.map((s) => s.path)).toEqual([
 			'Abteilungen/Einkauf',
 			'Abteilungen/Personal',
 			'Leer',
+			'Projekte',
 			'Transfer'
 		]);
 		const einkauf = list[0];
@@ -191,6 +197,7 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 			'Abteilungen/Einkauf',
 			'Abteilungen/Personal',
 			'Leer',
+			'Projekte',
 			'Transfer'
 		]);
 		expect(await listSplitFolders()).toEqual([
@@ -205,7 +212,7 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 
 		expect(await unsplitFolder(sourceId, 'Abteilungen')).toBe(true);
 		expect(await unsplitFolder(sourceId, 'Abteilungen')).toBe(false);
-		expect(await paths()).toEqual(['Abteilungen', 'Leer', 'Transfer']);
+		expect(await paths()).toEqual(['Abteilungen', 'Leer', 'Projekte', 'Transfer']);
 	});
 
 	it('Hinweis, wenn die Rechte der Ebene nicht gelesen wurden', async () => {

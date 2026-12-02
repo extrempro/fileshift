@@ -50,7 +50,7 @@ export async function loadSuggestions(): Promise<Suggestion[]> {
 					gt(folders.depth, 1),
 					isNotNull(folders.acl),
 					sql`(${folders.acl}->>'explicit')::boolean`,
-					sql`not exists (select 1 from mapping m where m.source_id = ${folders.sourceId} and m.source_path = ${folders.path})`
+					sql`not exists (select 1 from mapping m where m.source_id = "folder"."source_id" and m.source_path = "folder"."path")`
 				)
 			),
 		// Rechte der Sammelordner: gelten für Unterordner ohne eigene Rechte

@@ -112,15 +112,17 @@ export async function getMapping(id: string): Promise<MappingView | null> {
 /**
  * Bedingung für Ordner, die eine Zuordnung brauchen: oberste Ebene oder direkt
  * unter einem Sammelordner, selbst kein Sammelordner und ohne Mapping-Zeile.
+ * Die Spalten stehen mit Tabellennamen da: Ohne Join lässt Drizzle ihn weg, und
+ * in den Unterabfragen träfe „path“ dann die Spalte der inneren Tabelle.
  */
 export const needsMapping = sql`(
-	(${folders.depth} = 1 or exists (
-		select 1 from split_folder c where c.source_id = ${folders.sourceId}
-		and c.path = regexp_replace(${folders.path}, '/[^/]*$', '')))
+	("folder"."depth" = 1 or exists (
+		select 1 from split_folder c where c.source_id = "folder"."source_id"
+		and c.path = regexp_replace("folder"."path", '/[^/]*$', '')))
 	and not exists (select 1 from split_folder c
-		where c.source_id = ${folders.sourceId} and c.path = ${folders.path})
+		where c.source_id = "folder"."source_id" and c.path = "folder"."path")
 	and not exists (select 1 from mapping m
-		where m.source_id = ${folders.sourceId} and m.source_path = ${folders.path}))`;
+		where m.source_id = "folder"."source_id" and m.source_path = "folder"."path"))`;
 
 /** Ordner aus dem letzten Scan, die noch eine Zuordnung brauchen. */
 export async function unmappedTopFolders() {
