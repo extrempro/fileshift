@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { pendingSourceDeletions } from '#lib/server/source-delete.ts';
 import {
 	createSource,
 	listSources,
@@ -11,8 +12,9 @@ import {
 } from '#lib/server/sources.ts';
 
 export async function load({ locals }) {
+	const [list, deleting] = await Promise.all([listSources(), pendingSourceDeletions()]);
 	return {
-		sources: await listSources(),
+		sources: list.map((s) => ({ ...s, deleting: deleting.has(s.id) })),
 		root: sourcesRoot(),
 		isAdmin: isItAdmin(locals.principal)
 	};

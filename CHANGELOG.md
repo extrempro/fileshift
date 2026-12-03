@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.29.0 · 03.12.2026 · Quelle löschen; besserer Teamname beim Zuordnen von Hand
+
+- Quellen: Eine Quelle lässt sich jetzt löschen. Die Seite zeigt vorher, was mit weggeht, und verlangt den Namen zur Bestätigung. Auf dem Laufwerk wird nichts geändert.
+- Löschen ist gesperrt, sobald für einen Ordner der Quelle ein Team oder Kanal angelegt ist.
+- Mapping, „Ordner zuordnen“: Der vorgeschlagene Teamname ist jetzt der Name des Ordners selbst und nicht mehr der des Sammelordners darüber. Liegt der Ordner in einem schon zugeordneten Ordner, wird dessen Team vorgeschlagen.
+
 ## 0.28.0 · 03.12.2026 · Echtzeitsuche nach Personen in Entra
 
 - Zuständigkeiten und Schritt 3 der Bereichsansicht: Das Feld für Personen sucht schon beim Tippen in Entra.

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
 	let { data, form } = $props();
 </script>
@@ -34,16 +35,26 @@
 						<td class="mono">{s.uncPath}</td>
 						<td class="mono">{s.containerPath}</td>
 						<td>
-							<Chip kind={s.active ? 'done' : 'open'} label={s.active ? 'aktiv' : 'pausiert'} />
+							{#if s.deleting}
+								<Chip kind="work" label="wird gelöscht" />
+							{:else}
+								<Chip kind={s.active ? 'done' : 'open'} label={s.active ? 'aktiv' : 'pausiert'} />
+							{/if}
 						</td>
 						<td class="right">
-							{#if data.isAdmin}
-								<form method="POST" action="?/aktiv">
+							{#if data.isAdmin && !s.deleting}
+								<form method="POST" action="?/aktiv" class="row-actions">
 									<input type="hidden" name="id" value={s.id} />
 									<input type="hidden" name="aktiv" value={s.active ? '0' : '1'} />
 									<button class="btn btn-secondary" type="submit">
 										{s.active ? 'Pausieren' : 'Aktivieren'}
 									</button>
+									<a
+										class="btn btn-quiet"
+										href={resolve('/it/quellen/[id]/loeschen', { id: s.id })}
+									>
+										Löschen<span class="visually-hidden">: {s.name}</span>
+									</a>
 								</form>
 							{/if}
 						</td>
@@ -109,6 +120,11 @@
 {/if}
 
 <style>
+	.row-actions {
+		display: flex;
+		gap: 8px;
+		justify-content: flex-end;
+	}
 	.mono,
 	code {
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

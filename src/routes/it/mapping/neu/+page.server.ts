@@ -6,9 +6,12 @@ import {
 	createMapping,
 	findScannedFolder,
 	mappingExists,
+	mappingsOfSource,
 	parseMappingForm
 } from '#lib/server/mappings.ts';
+import { loadPattern } from '#lib/server/provision-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { manualTeamName } from '#lib/server/suggest.ts';
 import { listSources } from '#lib/server/sources.ts';
 
 /** Quelle und Ordner aus der Adresse; der Ordner muss im letzten Scan vorkommen. */
@@ -40,8 +43,8 @@ export async function load({ url, locals }) {
 			: null,
 		exists: t.exists,
 		areas: await areaOptions(),
-		// Vorschlag: Team heißt wie der oberste Ordner
-		suggestedTeam: t.path.split('/')[0]
+		// Vorschlag: das Team des zugeordneten Ordners darüber, sonst der Name des Ordners selbst
+		suggestedTeam: manualTeamName(t.path, await mappingsOfSource(t.source.id), await loadPattern())
 	};
 }
 

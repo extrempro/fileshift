@@ -11,6 +11,7 @@ import { readPermissions } from '../lib/server/scan/permissions.ts';
 import { recheckArea } from '../lib/server/scan/recheck.ts';
 import { runScan } from '../lib/server/scan/scan.ts';
 import { enqueueDueScan } from '../lib/server/scan/queue.ts';
+import { deleteSourceNow } from '../lib/server/source-delete.ts';
 import { refreshStorage } from '../lib/server/storage.ts';
 import { claimNext, fail, finish, requeueStale, touch, type JobHandler } from './jobs.ts';
 
@@ -20,6 +21,12 @@ const handlers: Record<string, JobHandler> = {
 	/** Vollständiger Scan aller aktiven Quellen */
 	scan: async (_payload, ctx) => {
 		await runScan({ touch: ctx.touch, afterWalk: readPermissions });
+	},
+	/** Quelle mit allem löschen, was fileshift dazu gespeichert hat */
+	delete_source: async (payload) => {
+		const p = (payload ?? {}) as { sourceId?: unknown; accountId?: unknown };
+		if (typeof p.sourceId !== 'string') throw new Error('Löschen ohne Quelle');
+		await deleteSourceNow(p.sourceId, typeof p.accountId === 'string' ? p.accountId : null);
 	},
 	/** Nachprüfung der Namen und Pfadlängen in den Ordnern eines Bereichs */
 	recheck: async (payload, ctx) => {

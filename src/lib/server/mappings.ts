@@ -270,3 +270,15 @@ export async function parseMappingForm(form: FormData) {
 	}
 	return { input, errors };
 }
+
+/** Ziele der Zeilen einer Quelle: für Vorschläge beim Zuordnen von Hand. */
+export function mappingsOfSource(sourceId: string) {
+	return getDb()
+		.select({
+			sourcePath: mappings.sourcePath,
+			targetKind: mappings.targetKind,
+			teamName: mappings.teamName
+		})
+		.from(mappings)
+		.where(eq(mappings.sourceId, sourceId));
+}

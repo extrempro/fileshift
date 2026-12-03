@@ -6,6 +6,7 @@ import {
 	teamNameFrom,
 	type SuggestAccount,
 	type SuggestFolder,
+	manualTeamName,
 	type SuggestPrincipal
 } from './suggest.ts';
 
@@ -185,5 +186,29 @@ describe('Vorschläge', () => {
 		// Verweigern zählt nicht als Zugriff
 		expect(s.persons).toBe(6);
 		expect(s.owners.map((o) => o.accountId)).toEqual(['a1', 'a2', 'a3', 'a4', 'a5']);
+	});
+});
+
+describe('manualTeamName', () => {
+	const row = (sourcePath: string, teamName: string | null, targetKind = 'team') => ({
+		sourcePath,
+		targetKind,
+		teamName
+	});
+	it('nimmt den Namen des Ordners selbst, nicht den des Sammelordners', () => {
+		expect(manualTeamName('Sammlung/Einkauf', [], '{name}')).toBe('Einkauf');
+		expect(manualTeamName('Einkauf', [], 'ABT-{name}')).toBe('ABT-Einkauf');
+	});
+	it('nimmt das Team des tiefsten zugeordneten Ordners darüber', () => {
+		const rows = [
+			row('Sammlung/Einkauf', 'Einkauf'),
+			row('Sammlung/Einkauf/Alt', 'Einkauf Archiv', 'archive')
+		];
+		expect(manualTeamName('Sammlung/Einkauf/Verträge', rows, 'ABT-{name}')).toBe('Einkauf');
+		expect(manualTeamName('Sammlung/Einkauf/Alt/2019', rows, '{name}')).toBe('Einkauf Archiv');
+	});
+	it('übergeht Ordner, die auf der NAS bleiben, und ähnliche Namen', () => {
+		const rows = [row('Sammlung/Einkauf', null, 'nas'), row('Sammlung/Ein', 'Ein')];
+		expect(manualTeamName('Sammlung/Einkauf/Verträge', rows, '{name}')).toBe('Verträge');
 	});
 });

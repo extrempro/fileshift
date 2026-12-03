@@ -130,6 +130,25 @@ export function teamNameFrom(folderName: string): string {
 	return /[A-Za-z0-9]/.test(name.normalize('NFKD')) ? name : `Team ${name}`.trim();
 }
 
+/**
+ * Vorschlag für den Teamnamen beim Zuordnen von Hand: Liegt der Ordner in einem schon
+ * zugeordneten Ordner, gehört er in dessen Team. Sonst heißt das Team wie der Ordner selbst,
+ * nicht wie ein Sammelordner darüber.
+ */
+export function manualTeamName(
+	path: string,
+	rows: { sourcePath: string; targetKind: string; teamName: string | null }[],
+	pattern: string
+): string {
+	let parent: (typeof rows)[number] | null = null;
+	for (const r of rows) {
+		if (r.targetKind === 'nas' || !r.teamName || !path.startsWith(r.sourcePath + '/')) continue;
+		if (!parent || r.sourcePath.length > parent.sourcePath.length) parent = r;
+	}
+	if (parent?.teamName) return parent.teamName;
+	return applyPattern(pattern, teamNameFrom(path.split('/').pop() ?? path));
+}
+
 function unique(name: string, taken: Set<string>): string {
 	let candidate = name;
 	for (let i = 2; taken.has(candidate.toLowerCase()); i++) {
