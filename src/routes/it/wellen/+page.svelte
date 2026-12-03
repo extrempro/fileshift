@@ -50,6 +50,9 @@
 			<a class="btn btn-secondary" href={resolve('/it/wellen/[id]/berichte', { id: w.id })}>
 				Berichte und Abgleich
 			</a>
+			<a class="btn btn-secondary" href={resolve('/it/wellen/[id]/ablage', { id: w.id })}>
+				Neue Ablage – Schritt für Schritt
+			</a>
 		</p>
 		<p class="small">
 			{w.areas.length}

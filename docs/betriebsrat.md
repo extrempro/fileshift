@@ -1,6 +1,6 @@
 # fileshift – Unterlage für den Betriebsrat
 
-Stand: 02.12.2026 · Diese Unterlage beschreibt, welche Daten fileshift verarbeitet und wofür.
+Stand: 03.12.2026 · Diese Unterlage beschreibt, welche Daten fileshift verarbeitet und wofür.
 
 ## Wozu dient fileshift?
 
@@ -21,6 +21,8 @@ fileshift unterstützt den Umzug der Abteilungs- und Transferlaufwerke nach Micr
 | Mitgliedschaften in den Gruppen, über die die Zugriffsrechte vergeben sind | Active Directory             | Vorschläge, wer im neuen Team Zugriff bekommt                                    |
 | Zuständigkeiten: wer für welchen Bereich verantwortlich ist oder vertritt  | Eingaben der IT in fileshift | Die richtigen Personen entscheiden über ihre Ordner                              |
 | Entscheidungen, Freigaben, Rückfragen                                      | Eingaben in fileshift        | Nachvollziehbarkeit des Umzugs                                                   |
+
+Für Dateien, die nicht nach Teams umziehen, schreibt fileshift ein Skript für die NAS. Es enthält die Anmeldenamen der Personen, die laut Entscheidung des Bereichs Zugriff bekommen, und legt im Ordner des Bereichs eine Liesmich-Datei mit den Namen der Verantwortlichen ab. Das Skript sieht nur die IT-Verwaltung.
 
 **Nicht** verarbeitet werden Dateiinhalte. Einzige Ausnahme: Bei Excel-Arbeitsmappen liest fileshift, ob sie auf Dateien in anderen Laufwerken verweisen. Gespeichert wird dabei nur der Pfad, auf den verwiesen wird, kein Inhalt der Tabellen.
 

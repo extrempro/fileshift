@@ -527,3 +527,25 @@ export const provisionedChannels = pgTable(
 	},
 	(t) => [uniqueIndex('provisioned_channel_idx').on(t.teamId, t.nameKey)]
 );
+
+/**
+ * Verschieben in die neue Ablage außerhalb von Teams, je Welle: Die IT führt ein Skript
+ * auf der NAS aus, fileshift führt durch die Schritte und hält das Skript fest.
+ */
+export const shareMoves = pgTable('share_move', {
+	waveId: uuid('wave_id')
+		.primaryKey()
+		.references(() => waves.id, { onDelete: 'cascade' }),
+	snapshotAt: timestamp('snapshot_at', { withTimezone: true }),
+	/** Das festgehaltene Skript mit Kennung, Zahl der Einträge und der Rechte */
+	script: text('script'),
+	token: text('token'),
+	itemCount: integer('item_count'),
+	rightCount: integer('right_count'),
+	probeAt: timestamp('probe_at', { withTimezone: true }),
+	runAt: timestamp('run_at', { withTimezone: true }),
+	checkAt: timestamp('check_at', { withTimezone: true }),
+	doneAt: timestamp('done_at', { withTimezone: true }),
+	updatedBy: uuid('updated_by').references(() => accounts.id, { onDelete: 'set null' }),
+	updatedAt: updatedAt()
+});

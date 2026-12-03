@@ -3,6 +3,8 @@
 	const v = $derived(form?.values ?? data.settings);
 	const errors = $derived((form?.errors ?? {}) as Record<string, string>);
 	const ro = $derived(!data.isAdmin);
+	const nas = $derived({ ...data.nas, ...(form?.nasValues ?? {}) });
+	const nasErrors = $derived((form?.nasErrors ?? {}) as Record<string, string>);
 </script>
 
 <svelte:head><title>Einstellungen · fileshift</title></svelte:head>
@@ -253,6 +255,72 @@
 			>
 		</label>
 		{#if !ro}<div><button class="btn" type="submit">Texte speichern</button></div>{/if}
+	</fieldset>
+</form>
+
+<form method="POST" action="?/ablage" id="ablage">
+	<fieldset class="card" disabled={ro}>
+		<legend>Neue Ablage auf der NAS</legend>
+		<p class="hint">
+			Für das Skript, das Dateien in die neue Ablage außerhalb von Teams verschiebt. fileshift führt
+			es nicht selbst aus; du startest es per SSH auf der NAS. Die Angaben stehen nur in deiner
+			Datenbank.
+		</p>
+		{#if form?.nasMessage}<p class="note ok" role="status">{form.nasMessage}</p>{/if}
+		<label>
+			Volume der NAS
+			<input
+				name="volume"
+				maxlength="20"
+				value={nas.volume}
+				placeholder="/volume1"
+				aria-invalid={nasErrors.volume ? 'true' : undefined}
+				aria-describedby="h-volume"
+			/>
+			<span class="hint" id="h-volume">
+				Quellen und neue Ablage liegen auf demselben Volume. Aus dem UNC-Pfad einer Quelle wird so
+				ihr Pfad auf der NAS, zum Beispiel /volume1/abteilungen.
+			</span>
+			{#if nasErrors.volume}<span class="err" role="alert">{nasErrors.volume}</span>{/if}
+		</label>
+		<label>
+			Name der Freigabe für die neue Ablage
+			<input
+				name="share"
+				maxlength="80"
+				value={nas.share}
+				placeholder="sonderdaten"
+				aria-invalid={nasErrors.share ? 'true' : undefined}
+			/>
+			{#if nasErrors.share}<span class="err" role="alert">{nasErrors.share}</span>{/if}
+		</label>
+		<label>
+			So schreibt die NAS Konten der Domäne
+			<select name="accountFormat" value={nas.accountFormat} aria-describedby="h-format">
+				<option value="">bitte wählen</option>
+				<option value="backslash">DOMÄNE\name</option>
+				<option value="at">name@domäne</option>
+			</select>
+			<span class="hint" id="h-format">
+				Nachsehen auf der NAS mit <code>sudo synoacltool -get "/volume1/…/ein Ordner"</code>: So,
+				wie die Konten dort stehen.
+			</span>
+			{#if nasErrors.accountFormat}<span class="err" role="alert">
+					{nasErrors.accountFormat}
+				</span>{/if}
+		</label>
+		<label>
+			Name der Domäne, wie er dort steht
+			<input
+				name="domain"
+				maxlength="64"
+				value={nas.domain}
+				placeholder="FIRMA-A"
+				aria-invalid={nasErrors.domain ? 'true' : undefined}
+			/>
+			{#if nasErrors.domain}<span class="err" role="alert">{nasErrors.domain}</span>{/if}
+		</label>
+		{#if !ro}<div><button class="btn" type="submit">Angaben speichern</button></div>{/if}
 	</fieldset>
 </form>
 

@@ -119,13 +119,26 @@ Nötig, wenn die Gruppen aus den Ordnerrechten nicht nach Entra synchronisiert w
 Die Graph-Berechtigung `User.Read.All` bleibt nötig: Darüber ordnet fileshift die Personen den
 Entra-Konten zu. Scheitert die Verbindung zum Verzeichnis, zeigt die Ansicht den Grund.
 
-### Sonderdaten-Freigabe (später)
+### Neue Ablage außerhalb von Teams (ab Version 0.32.0)
 
-Die Freigabe für Dateien, die nicht nach Teams umziehen, wird erst in einer späteren Etappe gebraucht.
-Sie steht in `docker-compose.sonderdaten.yml` und braucht `SONDERDATEN_UNC`, `NAS_SHARE_USER` und
-`NAS_SHARE_PASSWORD` in `.env`.
+Dateien, die nicht nach Teams umziehen, kommen in eine eigene Freigabe auf der NAS, auf demselben
+Volume wie die Quellen. fileshift braucht darauf **keinen Zugriff**: Es schreibt ein Skript, das du
+per SSH auf der NAS ausführst. Die Seite „Neue Ablage – Schritt für Schritt“ (unter „Wellen“) führt
+dich durch.
 
-Dienstkonten und Rechte: Spezifikation, Abschnitt 4.
+Einmalig vorzubereiten:
+
+1. In DSM eine Freigabe für die neue Ablage anlegen, zum Beispiel `sonderdaten`.
+2. SSH in DSM einschalten (Systemsteuerung › Terminal & SNMP); anmelden kann sich nur, wer zur
+   Gruppe der Administratoren gehört.
+3. Auf der NAS nachsehen, wie Konten der Domäne geschrieben werden:
+   `sudo synoacltool -get "/volume1/abteilungen/ein-ordner"` – entweder `FIRMA-A\ina.beispiel`
+   oder `ina.beispiel@example.com`.
+4. In fileshift unter Einstellungen › „Neue Ablage auf der NAS“ eintragen: Volume (`/volume1`),
+   Name der Freigabe, Schreibweise der Konten, Name der Domäne.
+
+Die Datei `docker-compose.sonderdaten.yml` und die Variablen `SONDERDATEN_UNC`, `NAS_SHARE_USER`
+und `NAS_SHARE_PASSWORD` werden dafür nicht gebraucht.
 
 ## 4. Teams anlegen (ab Version 0.17.0)
 

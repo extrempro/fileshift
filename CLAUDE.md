@@ -18,7 +18,7 @@ die jeder lesen darf: keine Hostnamen, IP-Adressen, Tenant-IDs, Zugangsdaten, Fi
 
 - Fachliche Grundlage ist [`docs/spec.md`](docs/spec.md). Weicht eine Anforderung davon ab oder fehlt etwas: fragen und die Spec mit anpassen.
 - Oberfläche und Texte auf Deutsch, Anrede immer „du“.
-- fileshift schreibt nie in die alten Freigaben. Schreibzugriff gibt es nur auf die Sonderdaten-Freigabe.
+- fileshift schreibt nie auf die NAS, weder in die alten Freigaben noch in die neue Ablage. Verschieben und Rechte dort erledigt ein Skript, das die IT-Verwaltung selbst ausführt.
 
 ## Konventionen
 

@@ -104,7 +104,6 @@ Regeln:
 | Konto                          | Art               | Rechte                                                                                                                                                           |
 | ------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `svc-fileshift-read`           | AD-Dienstkonto    | lesend auf alle Abteilungs- und Transferfreigaben (Scanner); wird auch vom Migration-Manager-Agenten genutzt oder es gibt ein zweites, gleich berechtigtes Konto |
-| `svc-fileshift-share`          | AD-Dienstkonto    | lesen/schreiben und Berechtigungen ändern **nur** auf `\\nas-a\sonderdaten`                                                                                      |
 | App-Registrierung `fileshift`  | Entra, Zertifikat | siehe Abschnitt 13                                                                                                                                               |
 | IT-Konto für Migration Manager | Entra             | SharePoint-Administrator, nur für den CSV-Upload und die Aufgaben in Migration Manager                                                                           |
 
@@ -438,13 +437,20 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
 - Eine zentrale Freigabe `\\nas-a\sonderdaten` auf **demselben Volume** wie die Quellen.
 - Ablage: `/<Bereich>/<Originalpfad>`.
 - Pro Bereich eine `_LIESMICH.txt`: warum die Dateien dort liegen, wer entschieden hat, Prüfdatum (Standard: nach 12 Monaten).
-- **Rechte legen die Verantwortlichen fest** (je Person: lesen, ändern, kein Zugriff). Bis zur Entscheidung haben nur verantwortliche Person und Vertretung Zugriff. fileshift setzt die Rechte mit `svc-fileshift-share` als AD-Berechtigungen auf dem Bereichsordner.
-- Übertragung am Stichtag durch **Verschieben** innerhalb des Volumes (ohne zusätzlichen Platz):
-  1. Snapshot der Quell-Freigabe
-  2. fileshift erzeugt ein Verschiebe-Skript (Liste der Pfade, Zielpfade, Prüfsumme der Liste)
-  3. die IT führt das Skript auf der NAS aus
-  4. fileshift prüft das Ergebnis per Scan und setzt die Rechte
-- fileshift selbst schreibt dadurch nie in die alten Freigaben.
+- **Rechte legen die Verantwortlichen fest** (je Person: lesen, ändern, kein Zugriff); verantwortliche Person und Vertretung dürfen immer ändern. Gesetzt werden die Rechte vom Verschiebe-Skript mit `synoacltool` auf dem Bereichsordner. fileshift hat dafür kein Dienstkonto und keinen Schreibzugriff auf die NAS.
+- Ablage genau: `/<Bereich>/<Name der Quelle>/<Originalpfad>`. Verschoben werden die Dateien der Gruppen, für die der Bereich die neue Ablage gewählt hat, und alte Ordner als Ganzes.
+- Übertragung am Stichtag durch **Verschieben** auf der NAS. fileshift erzeugt dafür ein Skript; die IT-Verwaltung führt es per SSH aus. Die Seite „Neue Ablage – Schritt für Schritt“ je Welle führt durch sieben Schritte; offen ist immer nur der nächste:
+  1. **Vorab prüfen**: Einstellungen zur NAS vollständig, Bereiche freigegeben, alle Personen mit Recht haben ein Konto im lokalen AD, keine Namen mit Steuerzeichen. Die Seite zeigt die erwarteten Pfade der Quellen auf der NAS zum Gegenprüfen.
+  2. **Snapshot**: Die IT bestätigt Schnappschüsse der Quell-Freigaben und der neuen Ablage.
+  3. **Skript**: fileshift hält das Skript fest (Kennung aus dem Inhalt, SHA-256 zum Vergleich auf der NAS). Ändert sich die Liste vor dem Verschieben, muss es neu erzeugt und der Probelauf wiederholt werden; nach dem Verschieben gilt das festgehaltene Skript weiter.
+  4. **Probelauf** (`probe`): ändert nichts, zählt und zeigt die Rechte.
+  5. **Verschieben** (`run`): legt Bereichsordner an, setzt Rechte, schreibt `_LIESMICH.txt`, verschiebt. Überschreibt nichts am Ziel; ein erneuter Lauf überspringt, was schon verschoben ist.
+  6. **Ergebnis prüfen** (`check`): alles am Ziel, nichts mehr in der Quelle, Rechte vorhanden.
+  7. **Abschluss**: Stichprobe mit einem Konto des Bereichs, Hinweis zu den Schnappschüssen; fileshift vermerkt die Rechte als gesetzt.
+- Jeder Lauf endet mit einer Zeile `ERGEBNIS <Aufruf> <Kennung> <in Ordnung> <fehlt> <Ziel belegt> <Fehler> <Rechte>`. Die IT trägt sie ein; nur ein Ergebnis, das zur Kennung und zur erwarteten Zahl passt, schließt den Schritt ab.
+- Einstellungen „Neue Ablage auf der NAS“: Volume (z. B. `/volume1`), Name der Freigabe, Schreibweise der Domänenkonten (`DOMÄNE\name` oder `name@domäne`) und Name der Domäne. Der Pfad einer Quelle auf der NAS ergibt sich aus dem Volume und ihrem UNC-Pfad.
+- fileshift selbst schreibt nie auf die NAS, weder in die alten Freigaben noch in die neue Ablage. Das Ergebnis der Läufe kennt fileshift nur aus der eingetragenen Zeile; der nächste Scan zeigt zusätzlich, dass die Dateien in der Quelle fehlen.
+- Noch offen: Ganze Ordner mit Ziel „Bleibt auf der NAS“ (Zuordnung durch die IT) sind nicht Teil des Skripts.
 
 ### Fehler aus Migrationsläufen und Abgleich
 
@@ -492,7 +498,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 ### Sicherheit
 
 - Nachweis nach OWASP ASVS 5.0 Level 2 (`docs/sicherheit.md`).
-- Quellen nur lesend eingebunden; Schreibzugriff nur auf die Sonderdaten-Freigabe.
+- Quellen nur lesend eingebunden; fileshift hat keinen Schreibzugriff auf die NAS. Verschieben und Rechte in der neuen Ablage erledigt ein Skript, das die IT-Verwaltung ausführt.
 - Zugriff auf Bereiche serverseitig geprüft (Zuweisung), zusätzlich Row-Level-Security in PostgreSQL.
 - Verlauf aller Änderungen an Mapping, Zuständigkeiten, Entscheidungen, Freigaben und Einstellungen (wer, wann, was, vorher/nachher).
 - CodeQL und Semgrep in der CI; Abhängigkeiten aktuell halten.
@@ -521,6 +527,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | `access_decision`                    | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                               |
 | `special_decision`                   | Entscheidungen zu Sonderfällen je Dateigruppe                                                                        |
 | `share_right`                        | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                            |
+| `share_move`                         | Verschieben in die Sonderdaten-Freigabe je Welle: Stand der Schritte, festgehaltenes Skript                          |
 | `request`                            | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                |
 | `wave`                               | Wellen (Name, Stichtag, Frist, Phase)                                                                                |
 | `migration_report`, `migration_task` | Fehler einzelner Dateien und Stand je Aufgabe aus Migration Manager                                                  |

@@ -3,18 +3,21 @@ import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { loadHelpTexts, saveHelpTexts } from '#lib/server/help-texts.ts';
 import { loadScanSettings, parseScanSettings, saveScanSettings } from '#lib/server/scan/config.ts';
+import { loadNasSettings, saveNasSettings } from '#lib/server/share-move.ts';
 import { loadStorage, saveStorage } from '#lib/server/storage.ts';
 import { GB, parseStorageForm } from '#lib/storage.ts';
 
 export async function load({ locals }) {
-	const [settings, help, storage] = await Promise.all([
+	const [settings, help, storage, nas] = await Promise.all([
 		loadScanSettings(),
 		loadHelpTexts(),
-		loadStorage()
+		loadStorage(),
+		loadNasSettings()
 	]);
 	return {
 		settings,
 		help,
+		nas,
 		storage: {
 			config: storage.config,
 			status: storage.status,
@@ -40,6 +43,35 @@ export const actions = {
 			after: { ...change.after, usedGb }
 		});
 		return { storageMessage: 'Die Angaben zum Speicher sind gespeichert.' };
+	},
+
+	ablage: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const form = await request.formData();
+		const input = {
+			volume: form.get('volume'),
+			share: form.get('share'),
+			accountFormat: form.get('accountFormat'),
+			domain: form.get('domain')
+		};
+		const result = await saveNasSettings(input, locals.principal!.accountId);
+		if (Object.keys(result.errors).length > 0) {
+			return fail(400, {
+				nasErrors: result.errors,
+				nasValues: Object.fromEntries(
+					Object.entries(input).map(([k, v]) => [k, String(v ?? '').slice(0, 100)])
+				)
+			});
+		}
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'einstellungen.ablage',
+			objectType: 'setting',
+			objectId: 'nas.move',
+			before: result.before,
+			after: result.after
+		});
+		return { nasMessage: 'Die Angaben zur neuen Ablage sind gespeichert.' };
 	},
 
 	hilfetexte: async ({ request, locals }) => {

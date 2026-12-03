@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.32.0 · 03.12.2026 · Neue Ablage – Schritt für Schritt
+
+- Neue Seite je Welle: „Neue Ablage – Schritt für Schritt“. Sie führt durch das Verschieben der Dateien, die nicht nach Teams umziehen: vorab prüfen, Snapshot, Skript, Probelauf, verschieben, Ergebnis prüfen, Abschluss. Offen ist immer nur der nächste Schritt.
+- fileshift schreibt dafür ein Skript, das du per SSH auf der NAS ausführst. Es verschiebt, setzt die Rechte aus Schritt 4 und legt eine Liesmich-Datei ab. Ein Probelauf zeigt vorher alles, ohne etwas zu ändern.
+- Jeder Lauf endet mit einer Ergebniszeile. Du trägst sie ein; nur wenn sie zur Erwartung passt, geht es weiter.
+- Einstellungen: neuer Abschnitt „Neue Ablage auf der NAS“ (Volume, Name der Freigabe, Schreibweise der Konten, Domäne).
+- fileshift braucht keinen Schreibzugriff mehr auf die NAS; das frühere Dienstkonto für die neue Ablage entfällt.
+
 ## 0.31.0 · 03.12.2026 · Schritt 4: neue Ablage außerhalb von Teams statt „Bleibt auf dem Laufwerk“
 
 - „Bleibt auf dem Laufwerk“ heißt jetzt „Kommt in die Ablage außerhalb von Teams“. Gemeint war schon immer der neue Ordner des Bereichs außerhalb von Teams, nicht das alte Laufwerk.
