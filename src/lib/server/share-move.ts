@@ -1,5 +1,5 @@
 /**
- * Neue Ablage außerhalb von Teams: Plan je Welle, Skript für die NAS und der Stand
+ * Neue Ablage außerhalb von Teams: Plan je Bereich, Skript für die NAS und der Stand
  * der Schritt-für-Schritt-Seite. fileshift selbst schreibt nichts auf die NAS.
  */
 import { createHash } from 'node:crypto';
@@ -34,8 +34,7 @@ import {
 	shareMoves,
 	shareRights,
 	sources,
-	specialDecisions,
-	waves
+	specialDecisions
 } from './db/schema.ts';
 import { latestScanId } from './mappings.ts';
 import { getSetting, setSetting } from './settings.ts';
@@ -73,7 +72,7 @@ export interface MovePlanArea {
 }
 
 export interface MovePlan {
-	wave: { id: string; name: string; phase: string };
+	area: { id: string; name: string; phase: string };
 	settings: NasSettings;
 	/** Pfade der Quellen auf der NAS, zum Gegenprüfen */
 	sourcePaths: { name: string; path: string | null }[];
@@ -88,7 +87,7 @@ export interface MovePlan {
 	token: string;
 }
 
-const readme = (area: string, wave: string, people: string[], today: Date) =>
+const readme = (area: string, people: string[], today: Date) =>
 	[
 		`Ablage außerhalb von Teams – Bereich „${area}“`,
 		'',
@@ -96,33 +95,24 @@ const readme = (area: string, wave: string, people: string[], today: Date) =>
 		'weil sie sich dort schlecht benutzen lassen oder nur noch aufbewahrt werden.',
 		'Das hat der Bereich in fileshift so entschieden.',
 		'',
-		`Welle: ${wave}`,
 		`Verantwortlich: ${people.join(', ') || 'nicht eingetragen'}`,
 		`Erstellt am: ${today.toLocaleDateString('de-DE')}`,
 		`Bitte prüfen bis: ${new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()).toLocaleDateString('de-DE')} – wird das hier noch gebraucht?`,
 		''
 	].join('\n');
 
-/** Alles für die Seite einer Welle; null, wenn es die Welle nicht gibt. */
-export async function movePlan(waveId: string, today = new Date()): Promise<MovePlan | null> {
+/** Alles für die Seite eines Bereichs; null, wenn es den Bereich nicht gibt. */
+export async function movePlan(areaId: string, today = new Date()): Promise<MovePlan | null> {
 	const db = getDb();
-	const [wave] = await db
-		.select({ id: waves.id, name: waves.name, phase: waves.phase })
-		.from(waves)
-		.where(eq(waves.id, waveId))
-		.limit(1);
-	if (!wave) return null;
+	const areaRows = await db.select().from(areas).where(eq(areas.id, areaId)).limit(1);
+	if (areaRows.length === 0) return null;
+	const head = { id: areaRows[0].id, name: areaRows[0].name, phase: areaRows[0].phase };
 	const settings = await loadNasSettings();
 	const problems: string[] = [];
 	const missing = missingNasSettings(settings);
 	if (missing.length > 0) problems.push(`In den Einstellungen fehlt: ${missing.join(', ')}.`);
 
-	const waveAreas = await db
-		.select()
-		.from(areas)
-		.where(eq(areas.waveId, waveId))
-		.orderBy(areas.name);
-	const areaIds = waveAreas.map((a) => a.id);
+	const areaIds = areaRows.map((a) => a.id);
 	const scanId = await latestScanId();
 	const moveAreas: MoveArea[] = [];
 	const planAreas: MovePlanArea[] = [];
@@ -171,7 +161,7 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 			return path;
 		};
 
-		for (const area of waveAreas) {
+		for (const area of areaRows) {
 			const mine = decisions.filter((d) => d.areaId === area.id);
 			// Ganze Ordner, die die IT der neuen Ablage zugeordnet hat
 			const assigned = own.filter((m) => m.areaId === area.id && m.targetKind === 'nas');
@@ -287,7 +277,6 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 				rights: acl,
 				readme: readme(
 					area.name,
-					wave.name,
 					responsible.map((r) => r.displayName),
 					today
 				),
@@ -309,9 +298,9 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 		.update(JSON.stringify(moveAreas.map((a) => ({ ...a, readme: '' }))))
 		.digest('hex')
 		.slice(0, 8);
-	const built = buildMoveScript({ waveName: wave.name, token, areas: moveAreas });
+	const built = buildMoveScript({ title: head.name, token, areas: moveAreas });
 	return {
-		wave,
+		area: head,
 		settings,
 		sourcePaths: [...usedSources.values()],
 		areas: planAreas,
@@ -326,11 +315,11 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 
 export const scriptHash = (script: string) => createHash('sha256').update(script).digest('hex');
 
-export async function moveState(waveId: string) {
+export async function moveState(areaId: string) {
 	const [row] = await getDb()
 		.select()
 		.from(shareMoves)
-		.where(eq(shareMoves.waveId, waveId))
+		.where(eq(shareMoves.areaId, areaId))
 		.limit(1);
 	return row ?? null;
 }
@@ -345,10 +334,10 @@ const toState = (row: Awaited<ReturnType<typeof moveState>>): MoveState => ({
 });
 
 /** Plan, Stand und aktueller Schritt zusammen. */
-export async function moveView(waveId: string) {
-	const plan = await movePlan(waveId);
+export async function moveView(areaId: string) {
+	const plan = await movePlan(areaId);
 	if (!plan) return null;
-	const row = await moveState(waveId);
+	const row = await moveState(areaId);
 	const state = toState(row);
 	const step = currentMoveStep(state, { problems: plan.problems.length, token: plan.token });
 	return {
@@ -369,39 +358,39 @@ export async function moveView(waveId: string) {
 }
 
 const upsert = async (
-	waveId: string,
+	areaId: string,
 	values: Partial<typeof shareMoves.$inferInsert>,
 	actor: string
 ) => {
 	const set = { ...values, updatedBy: actor, updatedAt: new Date() };
 	await getDb()
 		.insert(shareMoves)
-		.values({ waveId, ...set })
-		.onConflictDoUpdate({ target: shareMoves.waveId, set });
+		.values({ areaId, ...set })
+		.onConflictDoUpdate({ target: shareMoves.areaId, set });
 };
 
 export type MoveActionResult = { ok: true } | { ok: false; error: string };
 const no = (error: string): MoveActionResult => ({ ok: false, error });
 
 /** Schritt 2: Die IT bestätigt, dass die Gruppen im AD angelegt sind und es Schnappschüsse gibt. */
-export async function confirmPrepared(waveId: string, actor: string): Promise<MoveActionResult> {
-	const view = await moveView(waveId);
-	if (!view) return no('Diese Welle gibt es nicht.');
+export async function confirmPrepared(areaId: string, actor: string): Promise<MoveActionResult> {
+	const view = await moveView(areaId);
+	if (!view) return no('Diesen Bereich gibt es nicht.');
 	if (view.step !== 2) return no('Dieser Schritt ist gerade nicht dran.');
-	await upsert(waveId, { snapshotAt: new Date() }, actor);
+	await upsert(areaId, { snapshotAt: new Date() }, actor);
 	return { ok: true };
 }
 
 /** Schritt 3: hält das Skript fest. Vor dem Verschieben darf es neu erzeugt werden. */
-export async function keepScript(waveId: string, actor: string): Promise<MoveActionResult> {
-	const view = await moveView(waveId);
-	if (!view) return no('Diese Welle gibt es nicht.');
+export async function keepScript(areaId: string, actor: string): Promise<MoveActionResult> {
+	const view = await moveView(areaId);
+	if (!view) return no('Diesen Bereich gibt es nicht.');
 	if (view.state.runAt) return no('Es wurde schon verschoben; das Skript bleibt, wie es ist.');
 	if (view.plan.problems.length > 0 || !view.state.snapshotAt)
 		return no('Vorher müssen die Schritte 1 und 2 erledigt sein.');
-	if (view.plan.count === 0) return no('In dieser Welle gibt es nichts zu verschieben.');
+	if (view.plan.count === 0) return no('In diesem Bereich gibt es nichts zu verschieben.');
 	await upsert(
-		waveId,
+		areaId,
 		{
 			script: view.plan.script,
 			token: view.plan.token,
@@ -426,13 +415,13 @@ const STEP_OF: Record<MoveMode, number> = { probe: 4, run: 5, check: 6 };
  * Nur ein Ergebnis, das zum festgehaltenen Skript und zur Erwartung passt, schließt den Schritt ab.
  */
 export async function submitResult(
-	waveId: string,
+	areaId: string,
 	mode: MoveMode,
 	text: string,
 	actor: string
 ): Promise<MoveActionResult | { ok: false; error: string; problems: string[] }> {
-	const view = await moveView(waveId);
-	if (!view) return no('Diese Welle gibt es nicht.');
+	const view = await moveView(areaId);
+	if (!view) return no('Diesen Bereich gibt es nicht.');
 	if (view.step !== STEP_OF[mode] || !view.kept) return no('Dieser Schritt ist gerade nicht dran.');
 	const result = parseResultLine(text);
 	if (!result)
@@ -445,17 +434,17 @@ export async function submitResult(
 	});
 	if (problems.length > 0)
 		return { ok: false, error: 'Das Ergebnis passt nicht zur Erwartung.', problems };
-	await upsert(waveId, { [FIELD[mode]]: new Date() }, actor);
+	await upsert(areaId, { [FIELD[mode]]: new Date() }, actor);
 	return { ok: true };
 }
 
 /** Schritt 7: Abschluss. Die Rechte gelten damit als gesetzt. */
-export async function finishMove(waveId: string, actor: string): Promise<MoveActionResult> {
-	const view = await moveView(waveId);
-	if (!view) return no('Diese Welle gibt es nicht.');
+export async function finishMove(areaId: string, actor: string): Promise<MoveActionResult> {
+	const view = await moveView(areaId);
+	if (!view) return no('Diesen Bereich gibt es nicht.');
 	if (view.step !== 7) return no('Dieser Schritt ist gerade nicht dran.');
 	const now = new Date();
-	await upsert(waveId, { doneAt: now }, actor);
+	await upsert(areaId, { doneAt: now }, actor);
 	const ids = view.plan.areas.map((a) => a.id);
 	if (ids.length > 0)
 		await getDb()

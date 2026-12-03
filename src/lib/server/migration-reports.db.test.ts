@@ -32,9 +32,7 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 			})
 		).id;
 		ids.area = (await createArea('Finanzen', false)).id;
-		const [wave] = await db.insert(s.waves).values({ name: 'Welle 1', phase: 'quiet' }).returning();
-		ids.wave = wave.id;
-		await db.update(s.areas).set({ waveId: wave.id }).where(eq(s.areas.id, ids.area));
+		await db.update(s.areas).set({ phase: 'quiet' }).where(eq(s.areas.id, ids.area));
 		const target = (channelName: string) => ({
 			areaId: ids.area,
 			targetKind: 'team' as const,
@@ -62,19 +60,19 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 	};
 
 	it('zeigt ohne Bericht alles als offen', async () => {
-		const { waveReconciliation } = await import('./migration-reports.ts');
-		const v = (await waveReconciliation(ids.wave))!;
+		const { areaReconciliation } = await import('./migration-reports.ts');
+		const v = (await areaReconciliation(ids.area))!;
 		expect(v.rows.map((r) => [r.sourcePath, r.scanFiles, r.verdict])).toEqual([
 			['Finanzen', 120, 'missing'],
 			['Finanzen/Berichte', 20, 'missing']
 		]);
 		expect(v.complete).toBe(false);
-		expect(await waveReconciliation('00000000-0000-4000-8000-00000000ffff')).toBeNull();
+		expect(await areaReconciliation('00000000-0000-4000-8000-00000000ffff')).toBeNull();
 	});
 
 	it('übernimmt die Zusammenfassung und setzt den Stand der Zeilen', async () => {
-		const { importSummary, waveReconciliation } = await import('./migration-reports.ts');
-		expect(await importSummary(ids.wave, 'a,b\n1,2', ids.actor)).toMatchObject({ ok: false });
+		const { importSummary, areaReconciliation } = await import('./migration-reports.ts');
+		expect(await importSummary(ids.area, 'a,b\n1,2', ids.actor)).toMatchObject({ ok: false });
 		const csv = [
 			HEAD,
 			// andere Schreibweise und Schrägstrich am Ende: gehört trotzdem zur Zeile
@@ -82,10 +80,10 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 			`Berichte,Failure,${UNC}\\Finanzen\\Berichte,https://example.sharepoint.com/sites/Finanzen,20,20,17,3,100,0,80,0,pc-1,1,t2,Some items failed,Standard`,
 			`Fremd,Success,${UNC}\\Einkauf,https://example.sharepoint.com/sites/Einkauf,1,1,1,0,1,0,1,0,pc-1,1,t3,,Standard`
 		].join('\r\n');
-		const r = await importSummary(ids.wave, csv, ids.actor);
+		const r = await importSummary(ids.area, csv, ids.actor);
 		expect(r).toEqual({ ok: true, matched: 2, unmatched: [`${UNC}\\Einkauf`], unmatchedCount: 1 });
 		expect(await statuses()).toEqual(['migrated', 'provisioned']);
-		const v = (await waveReconciliation(ids.wave))!;
+		const v = (await areaReconciliation(ids.area))!;
 		expect(v.rows.map((x) => [x.verdict, x.task?.migrated, x.task?.notMigrated])).toEqual([
 			['ok', 120, 0],
 			['failed', 17, 3]
@@ -99,12 +97,12 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 			`Finanzen,Failure,${UNC}\\Finanzen,x,125,120,119,1,1,0,1,0,pc-1,3,t1,,Standard`,
 			`Berichte,Success,${UNC}\\Finanzen\\Berichte,x,20,20,20,0,1,0,1,0,pc-1,1,t2,,Standard`
 		].join('\n');
-		await importSummary(ids.wave, next, ids.actor);
+		await importSummary(ids.area, next, ids.actor);
 		expect(await statuses()).toEqual(['provisioned', 'migrated']);
 	});
 
 	it('übernimmt Fehler, ordnet sie dem tiefsten Ordner zu und ersetzt ältere', async () => {
-		const { importFailures, waveFailures, waveReconciliation } =
+		const { importFailures, areaFailures, areaReconciliation } =
 			await import('./migration-reports.ts');
 		const row = (path: string, name: string, category: string, message: string) =>
 			`${path},https://example.sharepoint.com/sites/Finanzen,${name},x,1,File,Failed,${category},${message},0x1`;
@@ -126,15 +124,15 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 			row(`${UNC}\\Finanzen\\Berichte\\x.bin`, 'x.bin', 'OTHER', 'Etwas Unerwartetes'),
 			row(`${UNC}\\Einkauf\\y.txt`, 'y.txt', 'NAME', 'invalid')
 		].join('\n');
-		const r = await importFailures(ids.wave, csv);
+		const r = await importFailures(ids.area, csv);
 		expect(r).toMatchObject({ ok: true, matched: 3, unmatchedCount: 1 });
-		const list = await waveFailures(ids.wave);
+		const list = await areaFailures(ids.area);
 		expect(list.map((f) => [f.path, f.kind])).toEqual([
 			[`${UNC}\\Finanzen\\Berichte\\a:b.txt`, 'permanent'],
 			[`${UNC}\\Finanzen\\Berichte\\x.bin`, 'unknown'],
 			[`${UNC}\\Finanzen\\Plan.xlsx`, 'transient']
 		]);
-		const v = (await waveReconciliation(ids.wave))!;
+		const v = (await areaReconciliation(ids.area))!;
 		expect(v.rows.map((x) => x.failures)).toEqual([
 			{ transient: 1, permanent: 0, unknown: 0 },
 			{ transient: 0, permanent: 1, unknown: 1 }
@@ -142,15 +140,15 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 
 		// Neuer Bericht nur für „Berichte“: ersetzt dessen Fehler, die von „Finanzen“ bleiben
 		await importFailures(
-			ids.wave,
+			ids.area,
 			[FAIL_HEAD, row(`${UNC}\\Finanzen\\Berichte\\z.txt`, 'z.txt', 'SIZE', 'File too large')].join(
 				'\n'
 			)
 		);
-		expect((await waveFailures(ids.wave)).map((f) => f.path)).toEqual([
+		expect((await areaFailures(ids.area)).map((f) => f.path)).toEqual([
 			`${UNC}\\Finanzen\\Berichte\\z.txt`,
 			`${UNC}\\Finanzen\\Plan.xlsx`
 		]);
-		expect(await importFailures(ids.wave, HEAD + '\n')).toMatchObject({ ok: false });
+		expect(await importFailures(ids.area, HEAD + '\n')).toMatchObject({ ok: false });
 	});
 });

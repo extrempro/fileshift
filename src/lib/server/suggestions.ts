@@ -3,7 +3,13 @@ import { and, eq, gt, inArray, isNotNull, sql } from 'drizzle-orm';
 import { assignRole, createArea, listAreas } from './areas.ts';
 import { getDb } from './db/index.ts';
 import { accounts, folders, principals, sources, splitFolders } from './db/schema.ts';
-import { createMapping, findScannedFolder, latestScanId, needsMapping } from './mappings.ts';
+import {
+	createMapping,
+	findScannedFolder,
+	latestScanId,
+	needsMapping,
+	teamOwner
+} from './mappings.ts';
 import { aclDepth, type FolderAcl } from './scan/acl.ts';
 import { loadPattern } from './provision-plan.ts';
 import { getSetting } from './settings.ts';
@@ -156,7 +162,7 @@ export interface ApplyChoice {
 
 export type ApplyResult =
 	| { ok: true; areaId: string; areaName: string; mappings: number; ownerId: string | null }
-	| { ok: false; reason: 'gone' | 'review' };
+	| { ok: false; reason: 'gone' | 'review' | 'team' };
 
 /**
  * Übernimmt den Vorschlag für einen Ordner: legt den Bereich und die Mapping-Zeilen
@@ -173,6 +179,12 @@ export async function applySuggestion(
 	if (s.kind === 'review') return { ok: false, reason: 'review' };
 	const top = await findScannedFolder(sourceId, path);
 	if (!top) return { ok: false, reason: 'gone' };
+
+	// Ein Team oder Archiv gehört immer genau einem Bereich
+	const kind = s.kind === 'archive' ? 'archive' : 'team';
+	if (await teamOwner({ targetKind: kind, teamName: s.teamName, areaId: 'neu' })) {
+		return { ok: false, reason: 'team' };
+	}
 
 	// Name des Bereichs: wie der Ordner; bei Gleichheit mit Zähler
 	const taken = new Set((await listAreas()).map((a) => a.name.toLowerCase()));

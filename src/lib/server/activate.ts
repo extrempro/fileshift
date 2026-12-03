@@ -8,7 +8,7 @@
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
-import { accounts, provisionedChannels, provisionedTeams, waves } from './db/schema.ts';
+import { accounts, provisionedChannels, provisionedTeams } from './db/schema.ts';
 import { GraphError, graphClient, type GraphClient } from './graph.ts';
 import {
 	ACTIVATION_PHASES,
@@ -77,24 +77,16 @@ export async function activateMembers(
 	if (!row) return fail('fileshift hat das noch nicht angelegt.');
 	if (row.status !== 'ready') return fail('Team und Kanäle sind noch nicht fertig angelegt.');
 
-	const plan = await computePlan({ waveId: null, check: false });
+	const plan = await computePlan({ areaId: null, check: false });
 	const team = plan.teams.find((t) => t.kind === kind && lower(t.name) === row.nameKey);
 	if (!team) return fail('Das steht nicht mehr im Plan.');
 
-	// Erst am Stichtag: Alle beteiligten Bereiche müssen in einer Welle im Stichtag sein
-	const waveIds = team.waveIds.filter((id): id is string => id !== null);
-	const phases = waveIds.length
-		? await db
-				.select({ id: waves.id, phase: waves.phase })
-				.from(waves)
-				.where(inArray(waves.id, waveIds))
-		: [];
+	// Erst am Tag des Umzugs: Der Bereich muss so weit sein
 	const atCutover =
-		waveIds.length === team.waveIds.length &&
-		waveIds.every((id) => ACTIVATION_PHASES.includes(phases.find((p) => p.id === id)?.phase ?? ''));
+		team.phases.length > 0 && team.phases.every((p) => ACTIVATION_PHASES.includes(p));
 	if (!atCutover) {
 		return fail(
-			'Mitglieder werden erst am Stichtag freigeschaltet. Setz die Welle aller beteiligten Bereiche auf „Stichtag“.'
+			'Mitglieder werden erst am Tag des Umzugs freigeschaltet. Setz den Stand des Bereichs auf „Tag des Umzugs“.'
 		);
 	}
 

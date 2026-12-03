@@ -15,8 +15,7 @@ import {
 	areas,
 	mappings,
 	provisionedChannels,
-	provisionedTeams,
-	waves
+	provisionedTeams
 } from './db/schema.ts';
 import { graphGet, type GraphGet } from './graph.ts';
 import { getSetting, setSetting } from './settings.ts';
@@ -35,7 +34,8 @@ export interface PlanArea {
 	id: string;
 	name: string;
 	released: boolean;
-	waveId: string | null;
+	/** Stand des Umzugs */
+	phase: string;
 	/** Konto-IDs der Verantwortlichen */
 	owners: string[];
 }
@@ -101,7 +101,7 @@ export function memberTargets(team: Pick<PlanTeam, 'kind' | 'owners' | 'laterIds
 	return out;
 }
 
-/** Ab diesen Phasen der Welle dürfen Mitglieder freigeschaltet werden. */
+/** Ab diesem Stand des Umzugs dürfen Mitglieder freigeschaltet werden. */
 export const ACTIVATION_PHASES = ['cutover', 'done'];
 
 export type PlanAction = 'create' | 'exists' | 'check' | 'blocked' | 'provisioning' | 'ready';
@@ -115,8 +115,8 @@ export interface PlanTeam {
 	later: number;
 	/** Konto-IDs der Mitglieder, die am Stichtag dazukommen */
 	laterIds: string[];
-	/** Wellen der beteiligten Bereiche; null = Bereich ohne Welle */
-	waveIds: (string | null)[];
+	/** Stand des Umzugs der beteiligten Bereiche */
+	phases: string[];
 	channels: PlanChannel[];
 	/** Stand in Microsoft 365: null = nicht geprüft */
 	existing: ExistingGroup[] | null;
@@ -274,7 +274,7 @@ export function buildPlan(input: {
 				owners: [...owners],
 				later: later.size,
 				laterIds: [...later],
-				waveIds: [...new Set(ownAreas.map((a) => a.waveId))],
+				phases: ownAreas.map((a) => a.phase),
 				channels,
 				existing,
 				action,
@@ -327,10 +327,10 @@ export async function findGroupsByName(
 }
 
 /**
- * Berechnet den Plan, auf Wunsch nur für eine Welle. Mit check wird in Microsoft 365
+ * Berechnet den Plan, auf Wunsch nur für einen Bereich. Mit check wird in Microsoft 365
  * nachgesehen, was schon existiert; schlägt das fehl, bleibt der Plan ungeprüft.
  */
-export async function computePlan(opts: { waveId: string | null; check: boolean; get?: GraphGet }) {
+export async function computePlan(opts: { areaId: string | null; check: boolean; get?: GraphGet }) {
 	const db = getDb();
 	const [areaRows, ownerRows, mappingRows, pattern, ownRows] = await Promise.all([
 		db
@@ -338,7 +338,7 @@ export async function computePlan(opts: { waveId: string | null; check: boolean;
 				id: areas.id,
 				name: areas.name,
 				releaseStatus: areas.releaseStatus,
-				waveId: areas.waveId
+				phase: areas.phase
 			})
 			.from(areas),
 		db
@@ -366,12 +366,12 @@ export async function computePlan(opts: { waveId: string | null; check: boolean;
 	]);
 	const provisioned = new Map(ownRows.map((r) => [`${r.kind}:${r.nameKey}`, r.status]));
 	const planAreas: PlanArea[] = areaRows
-		.filter((a) => opts.waveId === null || a.waveId === opts.waveId)
+		.filter((a) => opts.areaId === null || a.id === opts.areaId)
 		.map((a) => ({
 			id: a.id,
 			name: a.name,
 			released: a.releaseStatus === 'released',
-			waveId: a.waveId,
+			phase: a.phase,
 			owners: ownerRows.filter((o) => o.areaId === a.id).map((o) => o.accountId)
 		}));
 	const areaIds = planAreas.map((a) => a.id);
@@ -418,11 +418,11 @@ export async function computePlan(opts: { waveId: string | null; check: boolean;
 }
 
 /** Plan für die Anzeige: mit Namen der Besitzer und dem Stand angelegter Teams. */
-export async function loadPlan(opts: { waveId: string | null; check: boolean; get?: GraphGet }) {
+export async function loadPlan(opts: { areaId: string | null; check: boolean; get?: GraphGet }) {
 	const db = getDb();
 	const plan = await computePlan(opts);
 	const ownerIds = [...new Set(plan.teams.flatMap((t) => t.owners))];
-	const [names, ownTeams, ownChannels, waveRows] = await Promise.all([
+	const [names, ownTeams, ownChannels] = await Promise.all([
 		ownerIds.length
 			? db
 					.select({ id: accounts.id, displayName: accounts.displayName })
@@ -430,10 +430,8 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 					.where(inArray(accounts.id, ownerIds))
 			: [],
 		db.select().from(provisionedTeams),
-		db.select().from(provisionedChannels).orderBy(provisionedChannels.name),
-		db.select({ id: waves.id, phase: waves.phase }).from(waves)
+		db.select().from(provisionedChannels).orderBy(provisionedChannels.name)
 	]);
-	const phaseOf = new Map(waveRows.map((w) => [w.id, w.phase]));
 	const nameOf = new Map(names.map((n) => [n.id, n.displayName]));
 	return {
 		pattern: plan.pattern,
@@ -443,13 +441,11 @@ export async function loadPlan(opts: { waveId: string | null; check: boolean; ge
 			const own = ownTeams.find((o) => o.kind === t.kind && o.nameKey === lower(t.name));
 			const targets = memberTargets(t);
 			const added = new Set(own?.membersAdded ?? []);
-			const atCutover = t.waveIds.every(
-				(id) => id !== null && ACTIVATION_PHASES.includes(phaseOf.get(id) ?? '')
-			);
+			const atCutover = t.phases.length > 0 && t.phases.every((p) => ACTIVATION_PHASES.includes(p));
 			return {
 				...t,
 				laterIds: undefined,
-				waveIds: undefined,
+				phases: undefined,
 				/** Freischalten der Mitglieder am Stichtag */
 				activation: {
 					total: targets.length,

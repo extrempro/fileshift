@@ -14,7 +14,7 @@ import {
 } from '../migration-reports.ts';
 import { getDb } from './db/index.ts';
 import { folders, mappings, migrationReports, migrationTasks } from './db/schema.ts';
-import { waveExport } from './export-plan.ts';
+import { areaExport } from './export-plan.ts';
 import { latestScanId } from './mappings.ts';
 
 /** Höchstens so viele Fehlerzeilen je Import */
@@ -24,27 +24,27 @@ export type ImportResult =
 	| { ok: false; error: string }
 	| {
 			ok: true;
-			/** Zeilen, die zu einem Ordner dieser Welle gehören */
+			/** Zeilen, die zu einem Ordner dieses Bereichs gehören */
 			matched: number;
-			/** Quellen aus der Datei, die zu keinem Ordner dieser Welle gehören (höchstens 10) */
+			/** Quellen aus der Datei, die zu keinem Ordner dieses Bereichs gehören (höchstens 10) */
 			unmatched: string[];
 			unmatchedCount: number;
 	  };
 
-/** Zeilen der Welle mit dem Quellpfad, wie er in der Datei für Migration Manager stand. */
-async function waveRows(waveId: string) {
-	const plan = await waveExport(waveId);
+/** Zeilen des Bereichs mit dem Quellpfad, wie er in der Datei für Migration Manager stand. */
+async function areaRows(areaId: string) {
+	const plan = await areaExport(areaId);
 	if (!plan) return null;
 	return plan.rows.map((r) => ({ ...r, key: sourceKey(r.source) }));
 }
 
 /** Importiert „Aggregate Summary Report.csv“ und setzt den Stand der Mapping-Zeilen. */
 export async function importSummary(
-	waveId: string,
+	areaId: string,
 	csv: string,
 	actor: string
 ): Promise<ImportResult | null> {
-	const rows = await waveRows(waveId);
+	const rows = await areaRows(areaId);
 	if (!rows) return null;
 	const parsed = parseSummaryReport(csv);
 	if (!parsed.ok) return parsed;
@@ -89,8 +89,8 @@ export async function importSummary(
  * Importiert „ItemFailureReport.csv“. Die Fehler der Ordner, die in der Datei vorkommen,
  * werden ersetzt: Der jüngste Bericht gilt.
  */
-export async function importFailures(waveId: string, csv: string): Promise<ImportResult | null> {
-	const rows = await waveRows(waveId);
+export async function importFailures(areaId: string, csv: string): Promise<ImportResult | null> {
+	const rows = await areaRows(areaId);
 	if (!rows) return null;
 	const parsed = parseFailureReport(csv);
 	if (!parsed.ok) return parsed;
@@ -100,7 +100,7 @@ export async function importFailures(waveId: string, csv: string): Promise<Impor
 			error: `Die Datei hat mehr als ${MAX_FAILURES.toLocaleString('de-DE')} Zeilen. Teile sie je Aufgabe auf.`
 		};
 	}
-	// Der tiefste Ordner der Welle, in dem die Datei liegt
+	// Der tiefste Ordner des Bereichs, in dem die Datei liegt
 	const sorted = [...rows].sort((a, b) => b.key.length - a.key.length);
 	const unmatched: string[] = [];
 	const fresh: (typeof migrationReports.$inferInsert)[] = [];
@@ -163,9 +163,9 @@ export interface ReconcileRow {
 	failures: Record<FailureKind, number>;
 }
 
-/** Abgleich je zugeordnetem Ordner der Welle: Plan, Scan und Bericht nebeneinander. */
-export async function waveReconciliation(waveId: string) {
-	const plan = await waveExport(waveId);
+/** Abgleich je zugeordnetem Ordner des Bereichs: Plan, Scan und Bericht nebeneinander. */
+export async function areaReconciliation(areaId: string) {
+	const plan = await areaExport(areaId);
 	if (!plan) return null;
 	const db = getDb();
 	const ids = plan.rows.map((r) => r.mappingId);
@@ -229,7 +229,7 @@ export async function waveReconciliation(waveId: string) {
 	});
 	const count = (v: TaskVerdict) => rows.filter((r) => r.verdict === v).length;
 	return {
-		wave: plan.wave,
+		area: plan.area,
 		rows,
 		summary: {
 			ok: count('ok'),
@@ -237,14 +237,14 @@ export async function waveReconciliation(waveId: string) {
 			running: count('running'),
 			missing: count('missing')
 		},
-		/** Alles umgezogen: Die Welle kann abgeschlossen werden */
+		/** Alles umgezogen: Der Bereich kann abgeschlossen werden */
 		complete: rows.length > 0 && rows.every((r) => r.verdict === 'ok')
 	};
 }
 
-/** Fehler einzelner Dateien der Welle, dauerhafte zuerst. */
-export async function waveFailures(waveId: string, limit = 200) {
-	const plan = await waveExport(waveId);
+/** Fehler einzelner Dateien des Bereichs, dauerhafte zuerst. */
+export async function areaFailures(areaId: string, limit = 200) {
+	const plan = await areaExport(areaId);
 	if (!plan || plan.rows.length === 0) return [];
 	const area = new Map(plan.rows.map((r) => [r.mappingId, r.areaName]));
 	const rows = await getDb()

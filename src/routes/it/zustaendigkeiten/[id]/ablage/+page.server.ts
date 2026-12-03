@@ -13,12 +13,12 @@ import {
 import { MOVE_MODES, groupPowerShell, type MoveMode } from '#lib/share-move.ts';
 
 export async function load({ params, locals }) {
-	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
+	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const view = await moveView(params.id);
-	if (!view) error(404, 'Diese Welle gibt es nicht.');
+	if (!view) error(404, 'Diesen Bereich gibt es nicht.');
 	const { plan } = view;
 	return {
-		wave: plan.wave,
+		area: plan.area,
 		step: view.step,
 		state: view.state,
 		kept: view.kept,
@@ -48,13 +48,13 @@ export async function load({ params, locals }) {
 
 function guard(params: { id: string }, locals: App.Locals): string {
 	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
-	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
+	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	return locals.principal!.accountId;
 }
 
 async function done(
 	result: MoveActionResult | { ok: false; error: string; problems: string[] },
-	waveId: string,
+	areaId: string,
 	actor: string,
 	action: string,
 	message: string,
@@ -66,7 +66,7 @@ async function done(
 			problems: 'problems' in result ? result.problems : []
 		});
 	}
-	await audit({ accountId: actor, action, objectType: 'wave', objectId: waveId, after });
+	await audit({ accountId: actor, action, objectType: 'area', objectId: areaId, after });
 	return { message };
 }
 
@@ -83,7 +83,7 @@ export const actions = {
 			await confirmPrepared(params.id, actor),
 			params.id,
 			actor,
-			'welle.ablage_snapshot',
+			'bereich.ablage_snapshot',
 			'Gruppen und Schnappschüsse bestätigt.'
 		);
 	},
@@ -94,7 +94,7 @@ export const actions = {
 			await keepScript(params.id, actor),
 			params.id,
 			actor,
-			'welle.ablage_skript',
+			'bereich.ablage_skript',
 			'Das Skript ist festgehalten. Lade es jetzt herunter.'
 		);
 	},
@@ -109,7 +109,7 @@ export const actions = {
 			await submitResult(params.id, mode as MoveMode, text, actor),
 			params.id,
 			actor,
-			`welle.ablage_${mode}`,
+			`bereich.ablage_${mode}`,
 			'Das Ergebnis passt. Weiter mit dem nächsten Schritt.',
 			{ mode }
 		);
@@ -121,7 +121,7 @@ export const actions = {
 			await finishMove(params.id, actor),
 			params.id,
 			actor,
-			'welle.ablage_abgeschlossen',
+			'bereich.ablage_abgeschlossen',
 			'Abgeschlossen.'
 		);
 	}

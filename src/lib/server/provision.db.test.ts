@@ -289,7 +289,7 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 		expect((await advanceTeam(NAME, ids.ina, graph.client)).ok).toBe(true);
 		expect(posted().length).toBe(before);
 
-		const plan = await loadPlan({ waveId: null, check: false });
+		const plan = await loadPlan({ areaId: null, check: false });
 		const team = plan.teams[0];
 		expect(team.action).toBe('ready');
 		expect(team.provisioned!.channels.map((c) => [c.name, c.isPrimary, c.folderUrl])).toEqual([
@@ -386,7 +386,7 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 		// ein abgelehnter und ein erfolgreicher Versuch, kein dritter
 		expect(graph.state.posts.filter((p) => p.path === '/groups')).toHaveLength(2);
 
-		const plan = await loadPlan({ waveId: null, check: false });
+		const plan = await loadPlan({ areaId: null, check: false });
 		const archive = plan.teams.find((t) => t.kind === 'archive')!;
 		expect(archive.action).toBe('ready');
 		expect(archive.provisioned!.channels.map((c) => [c.name, c.type, c.folderUrl])).toEqual([
@@ -469,18 +469,17 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 			{ space: 'channel:extern', accountId: 'c' }
 		]);
 
-		// Ohne Welle im Stichtag geht nichts
+		// Vor dem Tag des Umzugs geht nichts
 		const early = await activateMembers(NAME, 'team', graph.client);
 		expect(early.ok).toBe(false);
-		expect(early.error).toContain('erst am Stichtag');
-		const [wave] = await db.insert(s.waves).values({ name: 'Welle 1', phase: 'quiet' }).returning();
-		await db.update(s.areas).set({ waveId: wave.id }).where(eq(s.areas.id, ids.area));
+		expect(early.error).toContain('erst am Tag des Umzugs');
+		await db.update(s.areas).set({ phase: 'quiet' }).where(eq(s.areas.id, ids.area));
 		expect((await activateMembers(NAME, 'team', graph.client)).ok).toBe(false);
-		let view = (await loadPlan({ waveId: null, check: false })).teams.find(
+		let view = (await loadPlan({ areaId: null, check: false })).teams.find(
 			(t) => t.kind === 'team'
 		)!;
 		expect(view.activation).toEqual({ total: 5, done: 0, allowed: false, atCutover: false });
-		await db.update(s.waves).set({ phase: 'cutover' }).where(eq(s.waves.id, wave.id));
+		await db.update(s.areas).set({ phase: 'cutover' }).where(eq(s.areas.id, ids.area));
 
 		// Fehlende Berechtigung: nichts gemerkt, verständliche Meldung
 		graph.state.memberAnswer = 'denied';
@@ -505,7 +504,7 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 		const again = await activateMembers(NAME, 'team', graph.client);
 		expect(again).toMatchObject({ ok: true, added: 0, already: 4, skipped: 1 });
 		expect(graph.state.posts.length).toBe(before + 4);
-		view = (await loadPlan({ waveId: null, check: false })).teams.find((t) => t.kind === 'team')!;
+		view = (await loadPlan({ areaId: null, check: false })).teams.find((t) => t.kind === 'team')!;
 		expect(view.activation).toEqual({ total: 5, done: 4, allowed: true, atCutover: true });
 		expect(view).not.toHaveProperty('laterIds.0');
 

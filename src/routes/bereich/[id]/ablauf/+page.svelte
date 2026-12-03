@@ -10,7 +10,7 @@
 		type AreaStep
 	} from '#lib/area-help.ts';
 	import { shareName } from '#lib/findings.ts';
-	import { formatDay } from '#lib/waves.ts';
+	import { formatDay } from '#lib/move.ts';
 	let { data } = $props();
 	const stepNrs: AreaStep[] = [1, 2, 3, 4, 5];
 	const target = $derived(firstOpenStep(data.steps));
@@ -21,18 +21,16 @@
 		4: resolve('/bereich/[id]/sonderfaelle', { id: data.area.id }),
 		5: resolve('/bereich/[id]/freigeben', { id: data.area.id })
 	});
-	// Die Phase der Welle bestimmt, wo ihr gerade steht
-	const current = $derived(
-		!data.wave || data.wave.phase === 'planning' ? 'preparation' : data.wave.phase
-	);
+	// Der Stand des Umzugs bestimmt, wo ihr gerade steht
+	const current = $derived(data.move?.phase ?? 'preparation');
 	const when = (key: string) =>
 		key === 'preparation'
-			? data.wave?.dueDate
-				? `bis ${formatDay(data.wave.dueDate)}`
+			? data.move?.dueDate
+				? `bis ${formatDay(data.move.dueDate)}`
 				: 'Termin folgt'
 			: key === 'cutover'
-				? data.wave?.cutoverDate
-					? formatDay(data.wave.cutoverDate)
+				? data.move?.cutoverDate
+					? formatDay(data.move.cutoverDate)
 					: 'Termin folgt'
 				: key === 'quiet'
 					? 'wenige Tage vor dem Umzug'

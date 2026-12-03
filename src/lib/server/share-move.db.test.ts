@@ -35,12 +35,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		ids.cloud = await account(3, 'Cora Cloud', null);
 		ids.fin = (await createArea('Finanzen', false)).id;
 		ids.eink = (await createArea('Einkauf', false)).id;
-		const [wave] = await db.insert(s.waves).values({ name: 'Welle 1' }).returning();
-		ids.wave = wave.id;
-		const [empty] = await db.insert(s.waves).values({ name: 'Welle 2' }).returning();
-		ids.empty = empty.id;
-		await db.update(s.areas).set({ waveId: wave.id }).where(eq(s.areas.id, ids.fin));
-		await db.update(s.areas).set({ waveId: wave.id }).where(eq(s.areas.id, ids.eink));
+
 		await db.insert(s.areaRoles).values({ areaId: ids.fin, accountId: ids.ina, role: 'owner' });
 
 		const target = (areaId: string, channelName = '') => ({
@@ -89,13 +84,13 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 	it('nennt, was vorab fehlt', async () => {
 		const { movePlan, moveView } = await import('./share-move.ts');
 		expect(await movePlan('00000000-0000-4000-8000-000000000000')).toBeNull();
-		const plan = (await movePlan(ids.wave))!;
+		const plan = (await movePlan(ids.fin))!;
 		expect(plan.problems).toEqual([
 			'In den Einstellungen fehlt: Volume der NAS, Name der Freigabe für die neue Ablage, Schreibweise der Konten, Name der Domäne.',
 			'Bereich „Finanzen“ ist noch nicht freigegeben.'
 		]);
-		expect((await moveView(ids.wave))!.step).toBe(1);
-		const empty = (await movePlan(ids.empty))!;
+		expect((await moveView(ids.fin))!.step).toBe(1);
+		const empty = (await movePlan(ids.eink))!;
 		expect(empty.count).toBe(0);
 	});
 
@@ -123,7 +118,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		const s = await import('./db/schema.ts');
 		const { movePlan } = await import('./share-move.ts');
 		await getDb().update(s.areas).set({ releaseStatus: 'released' }).where(eq(s.areas.id, ids.fin));
-		const plan = (await movePlan(ids.wave))!;
+		const plan = (await movePlan(ids.fin))!;
 		expect(plan.problems).toEqual([]);
 		expect(plan.sourcePaths).toEqual([{ name: 'Abteilungen', path: '/volume1/abt' }]);
 		expect(plan.areas).toHaveLength(1);
@@ -162,7 +157,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(plan.script).not.toContain('Lager.accdb');
 		expect(plan.token).toMatch(/^[0-9a-f]{8}$/);
 		// Dieselbe Liste ergibt dieselbe Kennung, auch an einem anderen Tag
-		expect((await movePlan(ids.wave, new Date(2030, 0, 1)))!.token).toBe(plan.token);
+		expect((await movePlan(ids.fin, new Date(2030, 0, 1)))!.token).toBe(plan.token);
 	});
 
 	it('nimmt ganze Ordner mit, die die IT der neuen Ablage zugeordnet hat', async () => {
@@ -203,18 +198,23 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 				.where(inArray(s.areas.id, [ids.eink, ids.fin]));
 		await release();
 
-		const plan = (await movePlan(ids.wave))!;
+		const plan = (await movePlan(ids.fin))!;
 		expect(plan.problems).toEqual([]);
-		expect(plan.areas.map((a) => [a.name, a.items])).toEqual([
-			['Einkauf', 1],
-			['Finanzen', 2]
-		]);
-		expect(plan.script).toContain(
-			"move '/volume1/abt/Einkauf/Programme' '/volume1/sonderdaten/Einkauf/Abteilungen/Einkauf/Programme'"
-		);
-		expect(plan.script).toContain("'group:FIRMA-A\\fs-ablage-einkauf-aendern'");
+		expect(plan.areas.map((a) => [a.name, a.items])).toEqual([['Finanzen', 2]]);
 		// „Finanzen/Alt/Tief“ steckt in „Finanzen/Alt“ und wird nicht eigens verschoben
 		expect(plan.script).not.toContain("Finanzen/Alt/Tief'");
+
+		// Jeder Bereich hat seinen eigenen Plan
+		const other = (await movePlan(ids.eink))!;
+		expect(other.problems).toEqual([]);
+		expect(other.area).toMatchObject({ name: 'Einkauf' });
+		expect(other.areas.map((a) => [a.name, a.items])).toEqual([['Einkauf', 1]]);
+		expect(other.script).toContain(
+			"move '/volume1/abt/Einkauf/Programme' '/volume1/sonderdaten/Einkauf/Abteilungen/Einkauf/Programme'"
+		);
+		expect(other.script).toContain("'group:FIRMA-A\\fs-ablage-einkauf-aendern'");
+		expect(other.script).not.toContain('Finanzen');
+		expect(other.token).not.toBe(plan.token);
 
 		// Für die folgenden Tests wieder wie vorher
 		await db.delete(s.mappings).where(eq(s.mappings.id, programs.id));
@@ -232,7 +232,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			.update(s.shareRights)
 			.set({ right: 'change' })
 			.where(eq(s.shareRights.accountId, ids.cloud));
-		expect((await movePlan(ids.wave))!.problems).toEqual([
+		expect((await movePlan(ids.fin))!.problems).toEqual([
 			'„Cora Cloud“ (Bereich „Finanzen“) hat kein Konto im lokalen Verzeichnis und kann in keine Gruppe aufgenommen werden.'
 		]);
 		await db
@@ -243,34 +243,34 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 
 	it('führt Schritt für Schritt und nimmt nur passende Ergebnisse an', async () => {
 		const m = await import('./share-move.ts');
-		const step = async () => (await m.moveView(ids.wave))!.step;
+		const step = async () => (await m.moveView(ids.fin))!.step;
 		expect(await step()).toBe(2);
-		expect((await m.keepScript(ids.wave, ids.ina)).ok).toBe(false);
+		expect((await m.keepScript(ids.fin, ids.ina)).ok).toBe(false);
 		expect(
-			(await m.submitResult(ids.wave, 'probe', 'ERGEBNIS probe 00000000 2 0 0 0 0', ids.ina)).ok
+			(await m.submitResult(ids.fin, 'probe', 'ERGEBNIS probe 00000000 2 0 0 0 0', ids.ina)).ok
 		).toBe(false);
-		expect((await m.confirmPrepared(ids.wave, ids.ina)).ok).toBe(true);
-		expect((await m.confirmPrepared(ids.wave, ids.ina)).ok).toBe(false);
+		expect((await m.confirmPrepared(ids.fin, ids.ina)).ok).toBe(true);
+		expect((await m.confirmPrepared(ids.fin, ids.ina)).ok).toBe(false);
 		expect(await step()).toBe(3);
-		expect((await m.keepScript(ids.wave, ids.ina)).ok).toBe(true);
-		const view = (await m.moveView(ids.wave))!;
+		expect((await m.keepScript(ids.fin, ids.ina)).ok).toBe(true);
+		const view = (await m.moveView(ids.fin))!;
 		expect(view.step).toBe(4);
 		expect(view.kept).toMatchObject({ count: 2, rights: 2, stale: false });
 		expect(view.kept!.hash).toMatch(/^[0-9a-f]{64}$/);
 		const t = view.kept!.token;
 
-		const wrong = await m.submitResult(ids.wave, 'probe', `ERGEBNIS probe ${t} 1 1 0 0 0`, ids.ina);
+		const wrong = await m.submitResult(ids.fin, 'probe', `ERGEBNIS probe ${t} 1 1 0 0 0`, ids.ina);
 		expect(wrong).toMatchObject({
 			ok: false,
 			problems: ['1 von 2 Einträgen sind in Ordnung.', '1 Einträge fehlen in der Quelle.']
 		});
-		expect((await m.submitResult(ids.wave, 'probe', 'unsinn', ids.ina)).ok).toBe(false);
-		expect((await m.submitResult(ids.wave, 'run', `ERGEBNIS run ${t} 2 0 0 0 2`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.fin, 'probe', 'unsinn', ids.ina)).ok).toBe(false);
+		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 2`, ids.ina)).ok).toBe(
 			false
 		);
 		expect(await step()).toBe(4);
 		expect(
-			(await m.submitResult(ids.wave, 'probe', `Ausgabe\nERGEBNIS probe ${t} 2 0 0 0 0\n`, ids.ina))
+			(await m.submitResult(ids.fin, 'probe', `Ausgabe\nERGEBNIS probe ${t} 2 0 0 0 0\n`, ids.ina))
 				.ok
 		).toBe(true);
 		expect(await step()).toBe(5);
@@ -285,24 +285,24 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			.update(s.shareRights)
 			.set({ right: 'change' })
 			.where(eq(s.shareRights.accountId, ids.max));
-		let view = (await m.moveView(ids.wave))!;
+		let view = (await m.moveView(ids.fin))!;
 		expect(view.step).toBe(3);
 		expect(view.kept?.stale).toBe(true);
-		expect((await m.keepScript(ids.wave, ids.ina)).ok).toBe(true);
-		view = (await m.moveView(ids.wave))!;
+		expect((await m.keepScript(ids.fin, ids.ina)).ok).toBe(true);
+		view = (await m.moveView(ids.fin))!;
 		// Der Probelauf muss mit dem neuen Skript wiederholt werden
 		expect(view.step).toBe(4);
 		const t = view.kept!.token;
 		expect(
-			(await m.submitResult(ids.wave, 'probe', `ERGEBNIS probe ${t} 2 0 0 0 0`, ids.ina)).ok
+			(await m.submitResult(ids.fin, 'probe', `ERGEBNIS probe ${t} 2 0 0 0 0`, ids.ina)).ok
 		).toBe(true);
-		expect((await m.submitResult(ids.wave, 'run', `ERGEBNIS run ${t} 2 0 0 0 0`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 0`, ids.ina)).ok).toBe(
 			false
 		);
-		expect((await m.submitResult(ids.wave, 'run', `ERGEBNIS run ${t} 2 0 0 0 1`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 1`, ids.ina)).ok).toBe(
 			true
 		);
-		expect((await m.moveView(ids.wave))!.step).toBe(6);
+		expect((await m.moveView(ids.fin))!.step).toBe(6);
 	});
 
 	it('nach dem Verschieben gilt das festgehaltene Skript; Abschluss vermerkt die Rechte', async () => {
@@ -312,21 +312,21 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		const db = getDb();
 		// Der nächste Scan findet die verschobenen Dateien nicht mehr
 		await db.delete(s.findings);
-		let view = (await m.moveView(ids.wave))!;
+		let view = (await m.moveView(ids.fin))!;
 		expect(view.step).toBe(6);
 		expect(view.kept).toMatchObject({ count: 2, stale: false });
-		expect((await m.keepScript(ids.wave, ids.ina)).ok).toBe(false);
-		expect((await m.finishMove(ids.wave, ids.ina)).ok).toBe(false);
+		expect((await m.keepScript(ids.fin, ids.ina)).ok).toBe(false);
+		expect((await m.finishMove(ids.fin, ids.ina)).ok).toBe(false);
 		const t = view.kept!.token;
 		expect(
-			(await m.submitResult(ids.wave, 'check', `ERGEBNIS check ${t} 2 0 0 0 1`, ids.ina)).ok
+			(await m.submitResult(ids.fin, 'check', `ERGEBNIS check ${t} 2 0 0 0 1`, ids.ina)).ok
 		).toBe(true);
-		expect((await m.finishMove(ids.wave, ids.ina)).ok).toBe(true);
-		view = (await m.moveView(ids.wave))!;
+		expect((await m.finishMove(ids.fin, ids.ina)).ok).toBe(true);
+		view = (await m.moveView(ids.fin))!;
 		expect(view.step).toBe(8);
 		const rights = await db.select().from(s.shareRights).where(eq(s.shareRights.areaId, ids.fin));
 		expect(rights.every((r) => r.appliedAt !== null)).toBe(true);
-		const row = (await m.moveState(ids.wave))!;
+		const row = (await m.moveState(ids.fin))!;
 		expect(row.updatedBy).toBe(ids.ina);
 		expect(row.script).toContain('ERGEBNIS');
 	});

@@ -1,21 +1,21 @@
-import { areasOverview } from '#lib/server/area-release.ts';
 import { flowNumbers, itNextStep } from '#lib/server/next-step.ts';
 import { kpis, scanState } from '#lib/server/report.ts';
 import { scanStatus } from '#lib/server/scan/queue.ts';
 import { loadStorage } from '#lib/server/storage.ts';
-import { listWaves } from '#lib/server/waves.ts';
+import { sharedTeams } from '#lib/server/mappings.ts';
+import { listMoves } from '#lib/server/move.ts';
 import { FORECAST_PHASES, historyPoints } from '#lib/storage.ts';
 
 export async function load() {
-	const [state, pending, flow, areas, storage, waveList] = await Promise.all([
+	const [state, pending, flow, storage, areas, shared] = await Promise.all([
 		scanState(),
 		scanStatus(),
 		flowNumbers(),
-		areasOverview(),
 		loadStorage(),
-		listWaves()
+		listMoves(),
+		sharedTeams()
 	]);
-	const planned = waveList.waves.filter((w) => FORECAST_PHASES.includes(w.phase));
+	const planned = areas.filter((a) => FORECAST_PHASES.includes(a.phase));
 	return {
 		storage: {
 			...storage.state,
@@ -23,11 +23,13 @@ export async function load() {
 			/** Verlauf des belegten Speichers für die Kurve */
 			history: historyPoints(storage.samples, storage.state.quotaBytes),
 			historyFrom: storage.samples[0]?.date ?? null,
-			/** Bedarf aller Wellen, die noch nicht kopiert sind */
+			/** Bedarf aller Bereiche, die noch nicht kopiert sind */
 			plannedBytes: planned.reduce((n, w) => n + Number(w.forecastBytes), 0),
-			plannedWaves: planned.length
+			plannedAreas: planned.length
 		},
 		areas,
+		/** Ziele, die sich noch mehrere Bereiche teilen: müssen neu zugeordnet werden */
+		shared,
 		flow,
 		next: itNextStep(flow),
 		status: pending,

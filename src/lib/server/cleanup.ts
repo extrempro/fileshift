@@ -11,10 +11,10 @@ import { isNotNull } from 'drizzle-orm';
 import { splitFolderUrl } from '../migration-csv.ts';
 import { getDb } from './db/index.ts';
 import { provisionedChannels } from './db/schema.ts';
-import { waveExport, type Leftover } from './export-plan.ts';
+import { areaExport, type Leftover } from './export-plan.ts';
 import { GraphError, graphClient, type GraphClient } from './graph.ts';
 
-/** In diesen Phasen der Welle ist schon kopiert worden. */
+/** In diesen Phasen ist schon kopiert worden. */
 export const CLEANUP_PHASES = ['quiet', 'cutover', 'done'];
 /** So viele Einträge bearbeitet ein Durchgang; der nächste macht weiter. */
 export const CLEANUP_BATCH = 200;
@@ -59,12 +59,12 @@ function explain(err: unknown): string {
  * Sieht nach, was von der Nacharbeit am Ziel liegt, und entfernt es auf Wunsch.
  * mode „check“ ändert nichts.
  */
-export async function cleanupWave(
-	waveId: string,
+export async function cleanupArea(
+	areaId: string,
 	mode: 'check' | 'delete',
 	client: GraphClient = graphClient
 ): Promise<CleanupResult | null> {
-	const plan = await waveExport(waveId);
+	const plan = await areaExport(areaId);
 	if (!plan) return null;
 	const counts: Record<CleanupState, number> = {
 		found: 0,
@@ -76,12 +76,12 @@ export async function cleanupWave(
 		later: 0
 	};
 	const result: CleanupResult = { ok: true, error: null, items: [], counts };
-	if (mode === 'delete' && !CLEANUP_PHASES.includes(plan.wave.phase)) {
+	if (mode === 'delete' && !CLEANUP_PHASES.includes(plan.area.phase)) {
 		return {
 			...result,
 			ok: false,
 			error:
-				'Entfernt wird erst nach der Erstkopie: Die Welle muss in der Ruhephase oder im Stichtag sein.'
+				'Entfernt wird erst nach der Erstkopie: Der Bereich muss in der Ruhephase oder am Tag des Umzugs sein.'
 		};
 	}
 

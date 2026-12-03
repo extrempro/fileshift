@@ -4,21 +4,23 @@ import { getArea } from '#lib/server/areas.ts';
 import { areaRole } from '#lib/server/auth/access.ts';
 import { loadHelpTexts } from '#lib/server/help-texts.ts';
 import { isUuid } from '#lib/server/report.ts';
-import { waveOfArea } from '#lib/server/waves.ts';
+import { moveOfArea } from '#lib/server/move.ts';
 
 export async function load({ params, locals }) {
 	const role = areaRole(locals.principal, params.id);
 	if (!isUuid(params.id) || !role) error(403, 'Kein Zugriff auf diesen Bereich.');
 	const area = await getArea(params.id);
 	if (!area) error(404, 'Bereich nicht gefunden.');
-	const [state, wave, checklist, help] = await Promise.all([
+	const [state, move, checklist, help] = await Promise.all([
 		releaseState(params.id),
-		waveOfArea(params.id),
+		moveOfArea(params.id),
 		areaChecklist(params.id),
 		loadHelpTexts()
 	]);
 	return {
-		wave,
+		/** Frist, Tag des Umzugs und Stand des Umzugs */
+		move,
+
 		help,
 		// Stand der Schritte für die Schrittleiste und „Als Nächstes“
 		steps: checklist.steps.map((c) => ({ nr: c.nr, ok: c.ok, detail: c.detail })),

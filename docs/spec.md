@@ -16,7 +16,7 @@ Alle Namen, Pfade und Adressen in diesem Dokument sind Platzhalter (z. B. `nas-a
 2. Aus der Analyse Vorschläge für Teams, Kanäle und Archiv ableiten.
 3. Die Zielstruktur gemeinsam mit den verantwortlichen Personen der Fachbereiche abstimmen.
 4. Teams und Kanäle automatisiert anlegen.
-5. Die Migration in Wellen über Migration Manager steuern (Export der Aufgaben, Import der Berichte).
+5. Die Migration je Bereich über Migration Manager steuern (Export der Aufgaben, Import der Berichte).
 6. Sicherstellen, dass jede Datei am Ende einen eindeutigen Zustand hat: **migriert**, **bewusst ausgeschlossen** (mit Grund und Entscheidung) oder **offen**.
 7. Dateien, die nicht nach Teams umziehen, geordnet in eine eigene Sonderdaten-Freigabe auf der NAS überführen.
 
@@ -41,7 +41,6 @@ Alle Namen, Pfade und Adressen in diesem Dokument sind Platzhalter (z. B. `nas-a
 | **Gemeinsamer Bereich**    | Bereich, der mehreren Abteilungen gehört (typisch: Transferordner); je Abteilung eine verantwortliche Person   |
 | **Verantwortliche Person** | prüft und gibt den Bereich frei; wird später Besitzer des Teams                                                |
 | **Vertretung**             | darf im Bereich alles außer der Freigabe                                                                       |
-| **Welle**                  | Gruppe von Bereichen mit gemeinsamem Stichtag                                                                  |
 | **Stichtag**               | Tag, an dem die Quelle schreibgeschützt wird und der letzte Lauf stattfindet                                   |
 | **Ruhephase**              | Zeit zwischen Erstkopie und Stichtag; Umbenennen, Verschieben, Löschen sollen unterbleiben                     |
 | **Sonderdaten-Freigabe**   | neue Freigabe auf der NAS für Dateien, die nicht nach Teams umziehen                                           |
@@ -54,7 +53,7 @@ Anmeldung ausschließlich über Entra ID (OIDC) mit den normalen Office-Konten.
 
 | Rolle                      | Vergabe                            | Darf                                                                                                                                                                                                  |
 | -------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **IT-Verwaltung**          | Entra-App-Rolle                    | alles: Scans, Regeln, Mapping, Zuständigkeiten, Wellen, Teams-Anlage, Export, Abgleich, Sonderdaten, Einstellungen                                                                                    |
+| **IT-Verwaltung**          | Entra-App-Rolle                    | alles: Scans, Regeln, Mapping, Zuständigkeiten, Fristen und Termine, Teams-Anlage, Export, Abgleich, Sonderdaten, Einstellungen                                                                       |
 | **IT-Lesen**               | Entra-App-Rolle                    | alle IT-Ansichten nur lesen                                                                                                                                                                           |
 | **Verantwortliche Person** | Zuweisung in fileshift pro Bereich | Bereichsansicht des eigenen Bereichs: Struktur bestätigen oder Änderung wünschen, Funde einsehen, Zugriff festlegen, Sonderfälle entscheiden, Rechte auf Sonderdaten festlegen, **Bereich freigeben** |
 | **Vertretung**             | Zuweisung in fileshift pro Bereich | wie verantwortliche Person, aber **ohne Freigabe**                                                                                                                                                    |
@@ -164,7 +163,7 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 
 ## 7. Prüfregeln
 
-Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe der Welle), **Warnung** (funktioniert danach evtl. nicht) oder **ausgeschlossen** (wird automatisch nicht migriert).
+Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe des Bereichs), **Warnung** (funktioniert danach evtl. nicht) oder **ausgeschlossen** (wird automatisch nicht migriert).
 
 ### Pfadlänge
 
@@ -248,13 +247,13 @@ Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „
 
 ### IT-Ansichten
 
-1. **Übersicht** – Kennzahlen, Wellen mit Stand, Tabelle aller Bereiche (Fortschritt in 5 Schritten, offene Blocker mit Trend, Rückfragen, letzte Anmeldung, „Erinnern“), Eingang für Rückfragen und Änderungswünsche mit Sprung an die passende Stelle.
+1. **Übersicht** – Kennzahlen, Tabelle aller Bereiche (Frist, Tag des Umzugs, Fortschritt in 5 Schritten, offene Blocker mit Trend, Rückfragen, letzte Anmeldung, „Erinnern“), Eingang für Rückfragen und Änderungswünsche mit Sprung an die passende Stelle.
 2. **Prüfbericht** – Kennzahlen, Filter nach Kategorie, Abteilung, Stufe und Pfad; Tabelle der Funde; Detail mit Problem, Pfadlängen-Rechnung und Vorschlag; Aktionen: Vorschlag ins Mapping, Bereich zuweisen, Ausnahme.
-3. **Mapping** – Zeilen mit Quelle, Ziel (Team, Kanal, Kanaltyp, Zielordner), max. Pfadlänge, Welle, Status; Bearbeiten mit Live-Pfadlänge und Vorschau der CSV-Zeile; Teams anlegen; CSV-Export pro Welle (gesperrt, solange Blocker offen sind).
+3. **Mapping** – Zeilen mit Quelle, Ziel (Team, Kanal, Kanaltyp, Zielordner), max. Pfadlänge, Status; Bearbeiten mit Live-Pfadlänge und Vorschau der CSV-Zeile; Teams anlegen; CSV-Export je Bereich (gesperrt, solange Blocker offen sind).
 4. **Berechtigungen** – je Ordner die Einträge mit Name, Art, Recht, Herkunft (geerbt oder direkt) und Zahl der Personen; Liste der nicht zugeordneten Kennungen.
 5. **Zuständigkeiten** – Ansicht nach Bereich (Verantwortliche, Vertretung, Status, Vorschläge aus dem Scan, Ordner im Bereich, Einladung, Person ersetzen) und nach Person (alle Bereiche und Rollen, Warnung bei Häufung).
 6. **Sonderfälle** – Konfiguration der Sonderdaten-Freigabe, Dateigruppen mit Entscheidungen, Rechte pro Bereich, Ablauf am Stichtag, Fehler aus den Migrationsläufen.
-7. **Wellen** – Termine, Fristen, Phasen, Ruhephasen-Verstöße, Bereinigungsliste.
+7. **Bereich** (Seite je Bereich) – Frist mit Verlängerung, Tag des Umzugs, Stand des Umzugs, Export, Berichte, neue Ablage; **Export** – gemeinsame Datei für mehrere Bereiche.
 8. **Abgleich** – Vergleich letzter Scan ↔ Migrationsberichte pro Mapping-Zeile.
 9. **Einstellungen** – Quellen, Prüfregeln, Zeitplan, Vorlagen für E-Mails, Ziel-Präfixe, Sonderdaten-Freigabe.
 
@@ -335,7 +334,7 @@ Einzelheiten zu Schritt 5:
 - Verantwortliche Personen werden Besitzer des Teams.
 - Mitglieder erhalten den Zugriff erst **am Stichtag** (bis dahin nur Besitzer bzw. IT), damit nicht parallel in Teams und auf der NAS gearbeitet wird.
 - Namenskonvention für Teams: als Muster mit dem Platzhalter `{name}` festlegbar (z. B. `ABT-{name}`), auf der Seite „Teams“. Vorschläge bilden Teamnamen nach dem Muster; der Plan prüft jeden Teamnamen dagegen. Archive und Kanäle haben kein Muster.
-- **Plan (Vorschau):** Die Seite „Teams“ zeigt je Welle oder für alle, welche Teams, Kanäle und Archive angelegt würden: Besitzer (laut Schritt 3, dazu die Verantwortlichen der Bereiche), Zahl der Personen, die erst am Stichtag dazukommen, Kanäle mit Art. Gesperrt ist ein Team, solange ein beteiligter Bereich nicht freigegeben ist, ein Besitzer fehlt, der Name nicht zum Muster passt oder ein privater oder geteilter Kanal keinen Besitzer hat.
+- **Plan (Vorschau):** Die Seite „Teams“ zeigt, welche Teams, Kanäle und Archive angelegt würden: Besitzer (laut Schritt 3, dazu die Verantwortlichen der Bereiche), Zahl der Personen, die erst am Stichtag dazukommen, Kanäle mit Art. Gesperrt ist ein Team, solange ein beteiligter Bereich nicht freigegeben ist, ein Besitzer fehlt, der Name nicht zum Muster passt oder ein privater oder geteilter Kanal keinen Besitzer hat.
 - **Abgleich mit Microsoft 365:** Auf Knopfdruck sucht fileshift nur lesend nach Gruppen mit genau dem Namen. Gibt es das Team schon, wird es nicht neu angelegt; gibt es eine gleichnamige Gruppe anderer Art oder mehrere, ist die Zeile gesperrt.
 - Ein Archiv ist eine Microsoft-365-Gruppe mit Site, ohne Team.
 - **Anlegen:** je Team auf Knopfdruck und nur, wenn der Plan nach frischem Abgleich „würde angelegt“ zeigt. Ein gleichnamiges Team, das fileshift nicht selbst angelegt hat, bleibt gesperrt. Das erste Anlegen braucht eine ausdrückliche Bestätigung.
@@ -343,7 +342,7 @@ Einzelheiten zu Schritt 5:
 - Die Adresse des Dateiordners je Kanal wird als Ziel der Mapping-Zeile gespeichert. fileshift liest sie über Graph, wenn die App `Files.Read.All` hat; sonst trägt die IT sie von Hand ein.
 - **Archive** legt fileshift ebenfalls je Archiv auf Knopfdruck an: eine private Microsoft-365-Gruppe (`Group.Create`) mit den Verantwortlichen als Besitzern, ohne Team. Ohne Besitzer mit aktivem Konto wird nichts angelegt. Die Kurzadresse der Gruppe entsteht aus dem Namen; ist sie vergeben, braucht das Archiv einen anderen Namen. Als Ziel der Mapping-Zeilen gilt die Adresse der Bibliothek (gelesen mit `Files.Read.All` oder von Hand eingetragen).
 - Besitzer eines privaten Kanals, die weder Besitzer des Teams noch Verantwortliche sind, werden vor dem Anlegen des Kanals Mitglied des Teams (Voraussetzung von Microsoft 365). Sie sehen die Standardkanäle des Teams damit schon vor dem Stichtag.
-- **Mitglieder freischalten:** je Team oder Archiv auf Knopfdruck mit Bestätigung, und erst, wenn die Welle aller beteiligten Bereiche auf „Stichtag“ oder „abgeschlossen“ steht. Eingetragen werden die Personen mit Entscheidung „Mitglied“: ins Team, in private und geteilte Kanäle, bei Archiven in die Gruppe. Wer nur in einem privaten Kanal Mitglied oder Besitzer ist, wird dafür auch Mitglied des Teams. Deaktivierte Konten werden ausgelassen. fileshift merkt sich je Person, was erledigt ist, und trägt niemanden doppelt ein.
+- **Mitglieder freischalten:** je Team oder Archiv auf Knopfdruck mit Bestätigung, und erst, wenn der Stand des Bereichs auf „Tag des Umzugs“ oder „abgeschlossen“ steht. Eingetragen werden die Personen mit Entscheidung „Mitglied“: ins Team, in private und geteilte Kanäle, bei Archiven in die Gruppe. Wer nur in einem privaten Kanal Mitglied oder Besitzer ist, wird dafür auch Mitglied des Teams. Deaktivierte Konten werden ausgelassen. fileshift merkt sich je Person, was erledigt ist, und trägt niemanden doppelt ein.
 
 ---
 
@@ -351,14 +350,14 @@ Einzelheiten zu Schritt 5:
 
 ### Export für Migration Manager
 
-- CSV pro Welle für den Massen-Upload, auf der Seite „Wellen“ je Welle. Format laut Microsoft (geprüft am 02.12.2026): sechs Spalten, UTF-8, Kopfzeile `FileSharePath,,,SharePointSite,DocLibrary,DocSubFolder`; die zweite und dritte Spalte bleiben leer.
-- Eine Zeile je zugeordnetem Ordner der Bereiche in der Welle. Der Inhalt des Quellordners kommt in den Dateiordner des Kanals, darunter in den Zielordner der Zeile.
+- CSV je Bereich für den Massen-Upload, auf der Seite des Bereichs; dazu unter „Export“ eine gemeinsame Datei für mehrere ausgewählte Bereiche (nur solche, die bereit sind). Format laut Microsoft (geprüft am 02.12.2026): sechs Spalten, UTF-8, Kopfzeile `FileSharePath,,,SharePointSite,DocLibrary,DocSubFolder`; die zweite und dritte Spalte bleiben leer.
+- Eine Zeile je zugeordnetem Ordner des Bereichs. Der Inhalt des Quellordners kommt in den Dateiordner des Kanals, darunter in den Zielordner der Zeile.
 - Der Quellpfad ist der UNC-Pfad der Quelle (Sicht des Windows-Agenten, an der Quelle einstellbar) plus Ordner.
 - Site und Ordner stammen aus der Adresse des Dateiordners, die bei der Teams-Anlage gespeichert wurde. Die fünfte Spalte ist der angezeigte Name der Bibliothek; er lässt sich aus der Adresse nicht ableiten und ist deshalb einstellbar (Vorgabe „Documents“).
-- **Gesperrt**, solange nicht jede Zeile bereit ist: Bereich freigegeben, kein offener Blocker im Bereich, Team bzw. Kanal angelegt, Adresse des Dateiordners bekannt. Exportiert wird nur die ganze Welle.
+- **Gesperrt**, solange nicht jede Zeile bereit ist: Bereich freigegeben, kein offener Blocker im Bereich, Team bzw. Kanal angelegt, Adresse des Dateiordners bekannt. Exportiert wird nur der ganze Bereich.
 - Nicht in der Datei: Ordner mit Ziel „Neue Ablage außerhalb von Teams“ und Altbestand, der laut Schritt 4 in die Sonderdaten-Freigabe kommt oder gelöscht wird.
-- **Nacharbeit am Ziel:** Migration Manager kopiert jeden Ordner vollständig und kann Unterordner oder einzelne Dateien nicht auslassen. fileshift listet deshalb, was mitkopiert wird, aber nicht an dieses Ziel gehört: Unterordner mit eigener Zeile (eigenes Ziel, auch aus anderen Wellen, oder Verbleib) und Dateien, die laut Schritt 4 bleiben, gelöscht werden oder woanders hinkommen – jeweils mit dem Ort am Ziel. Die Liste gibt es zum Herunterladen.
-- **Entfernen am Ziel:** fileshift sieht über Graph nach, welche Einträge der Nacharbeit am Ziel liegen („Am Ziel nachsehen“, ändert nichts), und entfernt sie nach Bestätigung durch die IT-Verwaltung. Entfernt wird erst ab der Ruhephase der Welle, nur in Sites, deren Adresse an einem von fileshift angelegten Kanal oder Archiv hängt, und nie an einer Stelle, an der (oder in der oder über der) auch das Ziel einer anderen Zeile der Welle liegt; solche Einträge prüft die IT von Hand. Ein Ordner wird nur entfernt, wenn dort ein Ordner liegt, eine Datei nur, wenn dort eine Datei liegt. Entferntes landet im Papierkorb der Site. Je Durchgang höchstens 200 Einträge; der nächste macht weiter. Jeder Durchgang steht mit den entfernten Pfaden im Verlauf.
+- **Nacharbeit am Ziel:** Migration Manager kopiert jeden Ordner vollständig und kann Unterordner oder einzelne Dateien nicht auslassen. fileshift listet deshalb, was mitkopiert wird, aber nicht an dieses Ziel gehört: Unterordner mit eigener Zeile (eigenes Ziel, auch aus anderen Bereichen, oder neue Ablage) und Dateien, die laut Schritt 4 bleiben, gelöscht werden oder woanders hinkommen – jeweils mit dem Ort am Ziel. Die Liste gibt es zum Herunterladen.
+- **Entfernen am Ziel:** fileshift sieht über Graph nach, welche Einträge der Nacharbeit am Ziel liegen („Am Ziel nachsehen“, ändert nichts), und entfernt sie nach Bestätigung durch die IT-Verwaltung. Entfernt wird erst ab der Ruhephase des Bereichs, nur in Sites, deren Adresse an einem von fileshift angelegten Kanal oder Archiv hängt, und nie an einer Stelle, an der (oder in der oder über der) auch das Ziel einer anderen Zeile des Bereichs liegt; solche Einträge prüft die IT von Hand. Ein Ordner wird nur entfernt, wenn dort ein Ordner liegt, eine Datei nur, wenn dort eine Datei liegt. Entferntes landet im Papierkorb der Site. Je Durchgang höchstens 200 Einträge; der nächste macht weiter. Jeder Durchgang steht mit den entfernten Pfaden im Verlauf.
 - Automatisch ausgeschlossene Dateien lässt Migration Manager nur über seine eigenen Einstellungen aus (versteckte Dateien, Dateiendungen).
 - Berechtigungen der Freigabe werden **nicht** übernommen; die Einstellung dafür in Migration Manager bleibt aus.
 - Die Datei ist für Migration Manager bestimmt, nicht für Excel: Werte werden nicht gegen Formeln entschärft, damit Pfade unverändert bleiben. Jeder Export steht im Verlauf.
@@ -371,9 +370,12 @@ Einzelheiten zu Schritt 5:
 | Ruhephase (Erstkopie bis Stichtag) | bearbeiten und neu anlegen; Umbenennen, Verschieben, Löschen möglichst nicht |
 | Stichtag                           | Quelle schreibgeschützt, letzter vollständiger Lauf                          |
 
-- Eine Welle fasst Bereiche zusammen (ein Bereich gehört zu höchstens einer Welle) und hat Stichtag und Frist für die Freigabe. Beides sehen die Bereiche in ihrer Ansicht.
-- Die IT setzt die Phase der Welle von Hand: Planung, Vorbereitung, Ruhephase, Stichtag, abgeschlossen. Ab der Ruhephase können Bereiche ihre Freigabe nicht mehr zurücknehmen.
-- Die Wellen-Ansicht zeigt je Welle die Bereiche mit Stand der Schritte, offenen Blockern und Freigabe sowie den geschätzten Speicherbedarf: Größe der zugeordneten Ordner ohne Doppelzählung verschachtelter Zeilen und ohne Ordner, die auf der NAS bleiben, plus 10 % für Versionen. Einzelne ausgeschlossene Dateien und Entscheidungen aus Schritt 4 sind darin noch nicht abgezogen.
+- **Jeder Bereich zieht für sich um.** Wellen gibt es nicht. Der Bereich trägt Frist, Tag des Umzugs und Stand selbst.
+- **Ein Team oder Archiv gehört immer genau einem Bereich.** Eine Zuordnung, die einen zweiten Bereich in dasselbe Team oder Archiv brächte, wird abgelehnt. Sollen zwei Abteilungen in ein Team, werden sie ein gemeinsamer Bereich mit mehreren Verantwortlichen. Ziele, die sich aus älteren Daten noch mehrere Bereiche teilen, zeigt die Übersicht als Liste.
+- **Frist:** Die IT trägt je Bereich ein, bis wann die Verantwortlichen freigegeben haben sollen. Der Bereich sieht die Frist oben in seiner Ansicht; die Übersicht markiert „läuft bald ab“ (7 Tage) und „überfällig“. Ein späteres Datum ist eine **Verlängerung** und braucht einen kurzen Grund; der Bereich liest dann „verlängert bis …“. Ein früheres Datum ist eine Korrektur. Jede Änderung steht im Verlauf.
+- **Tag des Umzugs:** eigenes Datum je Bereich, das die IT nach der Freigabe festlegt.
+- Die IT setzt den **Stand des Umzugs** je Bereich von Hand: Vorbereitung, Ruhephase, Tag des Umzugs, abgeschlossen. Ab der Ruhephase kann der Bereich seine Freigabe nicht mehr zurücknehmen.
+- Die Seite des Bereichs zeigt den geschätzten Speicherbedarf: Größe der zugeordneten Ordner ohne Doppelzählung verschachtelter Zeilen und ohne Ordner, die in die neue Ablage kommen, plus 10 % für Versionen. Einzelne ausgeschlossene Dateien und Entscheidungen aus Schritt 4 sind darin noch nicht abgezogen.
 - Die Ruhephase soll kurz sein (Erstkopie wenige Tage vor dem Stichtag).
 - Der letzte Lauf ist ein vollständiger inkrementeller Lauf, kein reiner Delta-Lauf (sonst werden Dateien mit altem Änderungsdatum übersehen).
 
@@ -394,7 +396,7 @@ Einzelheiten zu Schritt 5:
   - Rückfallweg: Checkliste für die IT zum Umstellen in DSM von Hand, danach Prüfung durch fileshift über die API (nur lesend).
 - Vor der Umsetzung wird die API gegen die eingesetzte DSM-Version getestet.
 
-### Ablauf pro Welle
+### Ablauf je Bereich
 
 1. Scan aktualisieren, Mapping mit den Bereichen abstimmen, Bereiche freigeben lassen
 2. Teams und Kanäle anlegen (nur Besitzer)
@@ -403,20 +405,20 @@ Einzelheiten zu Schritt 5:
 5. Erstkopie, Beginn der Ruhephase
 6. Delta-Läufe bis zum Stichtag
 7. Stichtag: Snapshot der Quelle, Quelle schreibgeschützt, letzter vollständiger Lauf, Sonderdaten verschieben, Mitglieder in Teams freischalten, Laufwerkszuordnung in Intune entfernen (fileshift zeigt die betroffenen Laufwerksbuchstaben bzw. Pfade als Checkliste)
-8. Berichte importieren, Bereinigungsliste bestätigen, Abgleich, Welle abschließen
+8. Berichte importieren, Bereinigungsliste bestätigen, Abgleich, Bereich abschließen
 
 ---
 
 ## 11a. Speicherplatz in SharePoint
 
-Der Speicher im Tenant reicht nicht für alle Wellen auf einmal. fileshift überwacht ihn deshalb und verhindert, dass eine Welle das Kontingent sprengt.
+Der Speicher im Tenant reicht nicht für alles auf einmal. fileshift überwacht ihn deshalb und verhindert, dass der Umzug eines Bereichs das Kontingent sprengt.
 
 - **Daten:** Den belegten Speicher liest der Worker einmal am Tag aus dem Bericht „SharePoint-Speicher“ von Microsoft Graph (`Reports.Read.All`; jüngster Tag, Zeile für alle Arten von Sites, sonst deren Summe). Der Bericht hinkt einige Tage nach. Das Gesamtkontingent liefert Graph nicht; die IT trägt es in den Einstellungen ein. Der belegte Speicher lässt sich dort auch von Hand eintragen; ein jüngerer Wert von Hand gilt vor dem Bericht. Gespeichert wird je Tag ein Wert, höchstens 180 Tage.
-- **Prognose pro Welle:** Größe der zugeordneten Ordner der Welle ohne Doppelzählung und ohne Ordner, die auf der NAS bleiben, zuzüglich 10 % für Versionen. Einzelne ausgeschlossene Dateien und Entscheidungen aus Schritt 4 sind noch nicht abgezogen; die Prognose liegt damit eher zu hoch.
-- **Sicherheitsreserve:** einstellbar (Standard 10 % des Kontingents). Liegt freier Platz minus Prognose unter der Reserve, ist der CSV-Export der Welle **gesperrt**, mit Hinweis, wie viel fehlt. Bewertet wird nur vor der Erstkopie (Phasen Planung und Vorbereitung): Danach steckt die Welle schon im Verbrauch. Ohne Kontingent oder Messwert wird nicht gesperrt.
-- **Anzeige:** Karte „Speicher in SharePoint“ in der Übersicht (frei, belegt, Stand, Bedarf aller noch nicht kopierten Wellen zusammen); Ampel pro Welle in der Wellen-Ansicht.
+- **Prognose je Bereich:** Größe der zugeordneten Ordner des Bereichs ohne Doppelzählung und ohne Ordner, die in die neue Ablage kommen, zuzüglich 10 % für Versionen. Einzelne ausgeschlossene Dateien und Entscheidungen aus Schritt 4 sind noch nicht abgezogen; die Prognose liegt damit eher zu hoch.
+- **Sicherheitsreserve:** einstellbar (Standard 10 % des Kontingents). Liegt freier Platz minus Prognose unter der Reserve, ist der CSV-Export des Bereichs **gesperrt**, mit Hinweis, wie viel fehlt. Bewertet wird nur vor der Erstkopie (Phase Vorbereitung): Danach steckt der Bereich schon im Verbrauch. Ohne Kontingent oder Messwert wird nicht gesperrt.
+- **Anzeige:** Karte „Speicher in SharePoint“ in der Übersicht (frei, belegt, Stand, Bedarf aller noch nicht kopierten Bereiche zusammen); Hinweis auf der Seite des Bereichs.
 - **Verlauf:** Die Karte zeigt den belegten Speicher als Kurve über die gespeicherten Tage, mit dem Kontingent als Linie.
-- **Hilfen zum Sparen:** Die Wellen-Ansicht nennt je Welle die fünf größten zugeordneten Ordner und markiert die, in denen über 90 % der Dateien seit 3 Jahren unverändert sind (Kandidaten für Archiv oder Verbleib).
+- **Hilfen zum Sparen:** fileshift kennt je Bereich die fünf größten zugeordneten Ordner und markiert die, in denen über 90 % der Dateien seit 3 Jahren unverändert sind (Kandidaten für Archiv oder Verbleib).
 - **Noch offen:** E-Mail-Warnungen bei Schwellwerten; sie hängen an der Entscheidung zum Mailversand.
 
 ## 12. Sonderfälle und Sonderdaten-Freigabe
@@ -439,7 +441,7 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
 - Pro Bereich eine `_LIESMICH.txt`: warum die Dateien dort liegen, wer entschieden hat, Prüfdatum (Standard: nach 12 Monaten).
 - **Rechte legen die Verantwortlichen fest** (je Person: lesen, ändern, kein Zugriff); verantwortliche Person und Vertretung dürfen immer ändern. Die Rechte hängen an **zwei Gruppen je Bereich im AD** (eine für „ändern“, eine für „lesen“; die Lese-Gruppe nur, wenn jemand nur lesen soll). Die Namen bildet fileshift aus einem einstellbaren Muster mit `{bereich}` und `{recht}` (Standard `fs-ablage-{bereich}-{recht}`). Die IT legt die Gruppen an und befüllt sie; fileshift nennt Namen und Mitglieder und bietet PowerShell-Befehle zum Kopieren. Das Verschiebe-Skript trägt nur die Gruppen mit `synoacltool` am Bereichsordner ein. Spätere Wechsel geschehen über die Mitgliedschaft. fileshift hat dafür kein Dienstkonto und keinen Schreibzugriff auf die NAS.
 - Ablage genau: `/<Bereich>/<Name der Quelle>/<Originalpfad>`. Verschoben werden die Dateien der Gruppen, für die der Bereich die neue Ablage gewählt hat, und alte Ordner als Ganzes.
-- Übertragung am Stichtag durch **Verschieben** auf der NAS. fileshift erzeugt dafür ein Skript; die IT-Verwaltung führt es per SSH aus. Die Seite „Neue Ablage – Schritt für Schritt“ je Welle führt durch sieben Schritte; offen ist immer nur der nächste:
+- Übertragung am Stichtag durch **Verschieben** auf der NAS. fileshift erzeugt dafür ein Skript; die IT-Verwaltung führt es per SSH aus. Die Seite „Neue Ablage – Schritt für Schritt“ je Bereich führt durch sieben Schritte; offen ist immer nur der nächste:
   1. **Vorab prüfen**: Einstellungen zur NAS vollständig, Bereiche freigegeben, alle Personen mit Recht haben ein Konto im lokalen AD, Gruppennamen eindeutig, keine Namen mit Steuerzeichen. Die Seite zeigt die Gruppen mit ihren Mitgliedern und die erwarteten Pfade der Quellen auf der NAS zum Gegenprüfen.
   2. **Gruppen und Snapshot**: Die IT bestätigt, dass die Gruppen im AD angelegt und befüllt sind und die NAS sie kennt, sowie Schnappschüsse der Quell-Freigaben und der neuen Ablage.
   3. **Skript**: fileshift hält das Skript fest (Kennung aus dem Inhalt, SHA-256 zum Vergleich auf der NAS). Ändert sich die Liste vor dem Verschieben, muss es neu erzeugt und der Probelauf wiederholt werden; nach dem Verschieben gilt das festgehaltene Skript weiter.
@@ -454,12 +456,12 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
 
 ### Fehler aus Migrationsläufen und Abgleich
 
-- Je Welle gibt es die Seite „Berichte und Abgleich“. Die IT-Verwaltung lädt dort Berichte aus Migration Manager hoch (CSV, höchstens 10 MB je Datei); Spalten laut Microsoft-Dokumentation (geprüft am 02.12.2026).
+- Je Bereich gibt es die Seite „Berichte und Abgleich“. Die IT-Verwaltung lädt dort Berichte aus Migration Manager hoch (CSV, höchstens 10 MB je Datei); Spalten laut Microsoft-Dokumentation (geprüft am 02.12.2026).
 - **Zusammenfassung** („Aggregate Summary Report.csv“, eine Zeile je Aufgabe): Zuordnung zur Mapping-Zeile über den Quellpfad (ohne Rücksicht auf Groß- und Kleinschreibung und Schrägstrich am Ende). Gespeichert werden Status und Zahlen je Aufgabe. Meldet Migration Manager die Aufgabe als erfolgreich und nichts als nicht umgezogen, wechselt die Mapping-Zeile auf „migriert“; ein späterer Bericht mit Fehlern nimmt das zurück.
-- **Fehlerliste** („ItemFailureReport.csv“, je Aufgabe): Zuordnung zum tiefsten Ordner der Welle, in dem die Datei liegt; der jüngste Bericht ersetzt die Fehler dieses Ordners.
+- **Fehlerliste** („ItemFailureReport.csv“, je Aufgabe): Zuordnung zum tiefsten Ordner des Bereichs, in dem die Datei liegt; der jüngste Bericht ersetzt die Fehler dieses Ordners.
 - Einordnung der Fehler nach Stichwörtern in Kategorie und Meldung, weil Microsoft die möglichen Werte nicht nennt: **vorübergehend** (Datei in Benutzung, Zeitüberschreitung, Drosselung) → der nächste Lauf wiederholt es; **dauerhaft** (Name, Pfad, Größe, Berechtigung) → jemand muss etwas ändern; alles andere **unklar**.
 - **Abgleich** je Ordner: Dateien laut letztem Scan, Soll und Ist laut Bericht, Fehler nach Art, Urteil (umgezogen, mit Fehlern, läuft noch, kein Bericht). Die Zahl aus dem Scan dient nur dem Vergleich.
-- Noch offen: Aufgaben aus dauerhaften Fehlern für den Bereich, Abschluss der Welle aus dem Abgleich, Bereinigungsliste aus Verstößen in der Ruhephase.
+- Noch offen: Aufgaben aus dauerhaften Fehlern für den Bereich, Abschluss des Bereichs aus dem Abgleich, Bereinigungsliste aus Verstößen in der Ruhephase.
 
 ---
 
@@ -493,7 +495,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 - Es gibt keine Nutzungsauswertung und keine Auswertung von Zugriffsprotokollen (siehe Abschnitt 6). Personenbezogen verarbeitet werden Stammdaten aus Entra/AD, die bisherigen Berechtigungen sowie Entscheidungen in fileshift. Der Betriebsrat wird vorab informiert; die Unterlage dafür ist `docs/betriebsrat.md`.
 - Gespeichert werden Pfade, Metadaten und Berechtigungen, **keine Dateiinhalte**. Ausnahme: Auslesen externer Verknüpfungen aus Excel-Dateien im Speicher, ohne Ablage des Inhalts.
-- Löschkonzept: Scan-Rohdaten werden nach Abschluss der Welle auf Zusammenfassungen reduziert; nach Projektende werden alle personenbezogenen Daten gelöscht, nur der Abschlussbericht bleibt.
+- Löschkonzept: Scan-Rohdaten werden nach Abschluss des Bereichs auf Zusammenfassungen reduziert; nach Projektende werden alle personenbezogenen Daten gelöscht, nur der Abschlussbericht bleibt.
 
 ### Sicherheit
 
@@ -513,27 +515,26 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ## 15. Datenmodell (Übersicht)
 
-| Tabelle                              | Inhalt                                                                                                               |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `source`                             | Quellen (UNC-Pfad, Container-Pfad, aktiv)                                                                            |
-| `scan`                               | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                         |
-| `folder`                             | Ordner je Scan (Pfad, Inode, Umfang, Aktivität, Berechtigungen)                                                      |
-| `file`                               | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten |
-| `finding`                            | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                |
-| `principal`                          | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                             |
-| `area`                               | Bereiche (Name, gemeinsam ja/nein, Welle, Phase, Freigabestatus)                                                     |
-| `area_role`                          | Zuständigkeiten (Bereich, Person, Rolle verantwortlich/Vertretung)                                                   |
-| `mapping`                            | Mapping-Zeilen (Quelle, Bereich, Team, Kanal, Kanaltyp, Zielordner, Ziel-URL, Welle, Status)                         |
-| `access_decision`                    | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                               |
-| `special_decision`                   | Entscheidungen zu Sonderfällen je Dateigruppe                                                                        |
-| `share_right`                        | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                            |
-| `share_move`                         | Verschieben in die Sonderdaten-Freigabe je Welle: Stand der Schritte, festgehaltenes Skript                          |
-| `request`                            | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                |
-| `wave`                               | Wellen (Name, Stichtag, Frist, Phase)                                                                                |
-| `migration_report`, `migration_task` | Fehler einzelner Dateien und Stand je Aufgabe aus Migration Manager                                                  |
-| `cleanup_item`                       | Bereinigungsliste fürs Ziel                                                                                          |
-| `audit_log`                          | Verlauf                                                                                                              |
-| `setting`                            | Einstellungen und Prüfregeln                                                                                         |
+| Tabelle                              | Inhalt                                                                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`                             | Quellen (UNC-Pfad, Container-Pfad, aktiv)                                                                                               |
+| `scan`                               | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                                            |
+| `folder`                             | Ordner je Scan (Pfad, Inode, Umfang, Aktivität, Berechtigungen)                                                                         |
+| `file`                               | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten                    |
+| `finding`                            | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                                   |
+| `principal`                          | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                                                |
+| `area`                               | Bereiche (Name, gemeinsam ja/nein, Freigabestatus, Stand des Umzugs, Tag des Umzugs, Frist mit erster Frist und Grund der Verlängerung) |
+| `area_role`                          | Zuständigkeiten (Bereich, Person, Rolle verantwortlich/Vertretung)                                                                      |
+| `mapping`                            | Mapping-Zeilen (Quelle, Bereich, Team, Kanal, Kanaltyp, Zielordner, Ziel-URL, Status)                                                   |
+| `access_decision`                    | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                                                  |
+| `special_decision`                   | Entscheidungen zu Sonderfällen je Dateigruppe                                                                                           |
+| `share_right`                        | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                                               |
+| `share_move`                         | Verschieben in die Sonderdaten-Freigabe je Bereich: Stand der Schritte, festgehaltenes Skript                                           |
+| `request`                            | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                                   |
+| `migration_report`, `migration_task` | Fehler einzelner Dateien und Stand je Aufgabe aus Migration Manager                                                                     |
+| `cleanup_item`                       | Bereinigungsliste fürs Ziel                                                                                                             |
+| `audit_log`                          | Verlauf                                                                                                                                 |
+| `setting`                            | Einstellungen und Prüfregeln                                                                                                            |
 
 ---
 
@@ -545,8 +546,8 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | **2 Scanner und Prüfbericht**     | Scanner, Prüfregeln, Rechte auflösen, Zuordnung zu Entra, Prüfbericht, Export je Abteilung        | erster echter Überblick über die Aufräumarbeit |
 | **3 Mapping und Zuständigkeiten** | Vorschläge, Mapping-Editor mit Live-Pfadlänge, Bereiche, Zuständigkeiten, Einladungen             | Zielstruktur steht im Entwurf                  |
 | **4 Bereichsansicht**             | Bereichsansicht mit allen 5 Schritten, Rückfragen, IT-Übersicht                                   | Abstimmung mit den Fachbereichen läuft         |
-| **5 Teams und Export**            | Teams-Anlage, CSV-Export, Wellen und Phasen                                                       | erste Testwelle                                |
-| **6 Sonderdaten und Abgleich**    | Sonderfälle, Sonderdaten-Freigabe, Verschiebe-Skript, Berichtsimport, Bereinigungsliste, Abgleich | Welle vollständig abschließbar                 |
+| **5 Teams und Export**            | Teams-Anlage, CSV-Export, Termine und Stand je Bereich                                            | erster Testbereich                             |
+| **6 Sonderdaten und Abgleich**    | Sonderfälle, Sonderdaten-Freigabe, Verschiebe-Skript, Berichtsimport, Bereinigungsliste, Abgleich | Bereich vollständig abschließbar               |
 
 ---
 
@@ -565,7 +566,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
 | Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
 | „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen             |
-| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Welle; nie bei Überschneidung mit einem anderen Ziel                           |
+| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Bereich; nie bei Überschneidung mit einem anderen Ziel                         |
 | Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
 
 ### Offen

@@ -14,7 +14,7 @@ Die Seite steht in `<main class="page">`; die Abstände zwischen den Blöcken ko
 
 Das Menü bleibt beim Blättern stehen. Konto, Darstellung und „Abmelden“ kleben am unteren Rand; ist das Fenster niedriger als das Menü, lassen sich die Menüpunkte darüber für sich blättern.
 
-Das Menü folgt dem Ablauf: 1 Analyse (Prüfbericht, Berechtigungen), 2 Planung (Vorschläge, Mapping, Zuständigkeiten), 3 Abstimmung (Rückfragen), 4 Umzug (Wellen, Teams), System (Quellen, Einstellungen). Zähler zeigen, wo etwas offen ist.
+Das Menü folgt dem Ablauf: 1 Analyse (Prüfbericht, Berechtigungen), 2 Planung (Vorschläge, Mapping, Zuständigkeiten), 3 Abstimmung (Rückfragen), 4 Umzug (Teams, Export), System (Quellen, Einstellungen). Zähler zeigen, wo etwas offen ist.
 
 ## Bausteine
 

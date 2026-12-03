@@ -5,7 +5,7 @@
 	import NextStep from '#lib/components/NextStep.svelte';
 	import StepGuide from '#lib/components/StepGuide.svelte';
 	import { STEP_HELP, stepGuide, type AreaStep } from '#lib/area-help.ts';
-	import { formatDay } from '#lib/waves.ts';
+	import { dueText, formatDay } from '#lib/move.ts';
 	let { data, children } = $props();
 	const id = $derived(data.area.id);
 	const others = $derived(data.areas.filter((a) => a.areaId !== id));
@@ -41,6 +41,13 @@
 		}));
 	});
 	const next = $derived(steps.find((s) => s.state === 'now'));
+	const due = $derived(
+		dueText({
+			dueDate: data.move?.dueDate ?? null,
+			dueFirst: data.move?.dueFirst ?? null,
+			released: data.released
+		})
+	);
 	const onIntro = $derived(page.route.id === '/bereich/[id]/ablauf');
 	const onHelp = $derived(page.route.id === '/bereich/[id]/hilfe');
 	// Die Führung: was auf dieser Seite zu tun ist und wohin es danach geht
@@ -77,15 +84,17 @@
 		</p>
 	</div>
 	<div class="side">
-		{#if data.wave}
+		{#if data.move && (data.move.dueDate || data.move.cutoverDate)}
 			<dl class="dates">
-				<div>
-					<dt>Freigabe bis</dt>
-					<dd>{formatDay(data.wave.dueDate)}</dd>
-				</div>
+				{#if data.move.dueDate}
+					<div class="due {due.kind}">
+						<dt>Bitte freigeben</dt>
+						<dd>{due.text.replace(/^Frist /, '')}</dd>
+					</div>
+				{/if}
 				<div>
 					<dt>Umzug</dt>
-					<dd>{formatDay(data.wave.cutoverDate)}</dd>
+					<dd>{formatDay(data.move.cutoverDate)}</dd>
 				</div>
 			</dl>
 		{/if}
@@ -183,6 +192,14 @@
 {/if}
 
 <style>
+	.due.overdue dd {
+		color: var(--danger);
+		font-weight: 600;
+	}
+	.due.soon dd {
+		color: var(--warn);
+		font-weight: 600;
+	}
 	.areahead {
 		display: flex;
 		flex-wrap: wrap;

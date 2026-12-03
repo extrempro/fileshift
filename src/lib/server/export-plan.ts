@@ -1,5 +1,5 @@
 /**
- * Export einer Welle für Migration Manager (docs/spec.md, Abschnitt 11).
+ * Export eines Bereichs für Migration Manager (docs/spec.md, Abschnitt 11).
  *
  * Je zugeordnetem Ordner entsteht eine Zeile: Quellordner → Dateiordner des Kanals.
  * Migration Manager kopiert jeden Ordner vollständig. Was darin nicht an dieses Ziel
@@ -13,7 +13,7 @@ import {
 	SPECIAL_RULES,
 	type SpecialDecision
 } from '../findings.ts';
-import { waveLight } from '../storage.ts';
+import { moveLight } from '../storage.ts';
 import { describeTargetPlain } from '../mapping.ts';
 import {
 	DEFAULT_LIBRARY,
@@ -27,12 +27,12 @@ import {
 } from '../migration-csv.ts';
 import { areaFindingGroups } from './area-view.ts';
 import { getDb } from './db/index.ts';
-import { areas, findings, mappings, sources, specialDecisions, waves } from './db/schema.ts';
+import { areas, findings, mappings, sources, specialDecisions } from './db/schema.ts';
 import { latestScanId, toTarget } from './mappings.ts';
 import { csvCell } from './report.ts';
 import { getSetting, setSetting } from './settings.ts';
 import { loadStorage } from './storage.ts';
-import { waveForecasts } from './waves.ts';
+import { areaForecasts } from './move.ts';
 
 /** Entscheidungen aus Schritt 4, bei denen die Dateien nicht ans Ziel gehören. */
 const STAYS: string[] = ['keep_nas', 'delete'];
@@ -91,8 +91,8 @@ export interface Leftover {
 	conflict: boolean;
 }
 
-export interface WaveExport {
-	wave: { id: string; name: string; phase: string };
+export interface AreaExport {
+	area: { id: string; name: string; phase: string };
 	library: string;
 	rows: ExportRow[];
 	skipped: SkippedRow[];
@@ -105,23 +105,15 @@ export interface WaveExport {
 const reasonOf = (decision: string) =>
 	SPECIAL_DECISIONS[decision as SpecialDecision]?.label ?? decision;
 
-/** Alles, was der Export einer Welle braucht; null, wenn es die Welle nicht gibt. */
-export async function waveExport(waveId: string): Promise<WaveExport | null> {
+/** Alles, was der Export eines Bereichs braucht; null, wenn es den Bereich nicht gibt. */
+export async function areaExport(areaId: string): Promise<AreaExport | null> {
 	const db = getDb();
-	const [wave] = await db
-		.select({ id: waves.id, name: waves.name, phase: waves.phase })
-		.from(waves)
-		.where(eq(waves.id, waveId))
-		.limit(1);
-	if (!wave) return null;
+	const areaRows = await db.select().from(areas).where(eq(areas.id, areaId)).limit(1);
+	if (areaRows.length === 0) return null;
+	const area = { id: areaRows[0].id, name: areaRows[0].name, phase: areaRows[0].phase };
 	const library = await loadLibraryName();
-	const waveAreas = await db
-		.select()
-		.from(areas)
-		.where(eq(areas.waveId, waveId))
-		.orderBy(areas.name);
-	const empty = {
-		wave,
+	const empty: AreaExport = {
+		area,
 		library,
 		rows: [],
 		skipped: [],
@@ -129,9 +121,8 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 		storageProblem: null,
 		ready: false
 	};
-	if (waveAreas.length === 0) return empty;
-	const areaIds = waveAreas.map((a) => a.id);
-	const areaById = new Map(waveAreas.map((a) => [a.id, a]));
+	const areaIds = areaRows.map((a) => a.id);
+	const areaById = new Map(areaRows.map((a) => [a.id, a]));
 
 	const own = await db
 		.select()
@@ -142,7 +133,7 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 	const sourceIds = [...new Set(own.map((m) => m.sourceId))];
 	const [sourceRows, allRows, decisions] = await Promise.all([
 		db.select().from(sources).where(inArray(sources.id, sourceIds)),
-		// Auch Zeilen anderer Bereiche und Wellen: Sie können in einem exportierten Ordner liegen
+		// Auch Zeilen anderer Bereiche: Sie können in einem exportierten Ordner liegen
 		db
 			.select()
 			.from(mappings)
@@ -293,17 +284,17 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 			)
 	);
 
-	// Speicher: Liegt freier Platz minus Bedarf der Welle unter der Reserve, wird nicht exportiert
-	const [forecasts, storage] = await Promise.all([waveForecasts(), loadStorage()]);
-	const need = Number(forecasts.get(wave.id) ?? 0n);
-	const light = waveLight(storage.state, need, wave.phase);
+	// Speicher: Liegt freier Platz minus Bedarf des Bereichs unter der Reserve, wird nicht exportiert
+	const [forecasts, storage] = await Promise.all([areaForecasts(), loadStorage()]);
+	const need = Number(forecasts.get(area.id) ?? 0n);
+	const light = moveLight(storage.state, need, area.phase);
 	const storageProblem =
 		light.light === 'short' || light.light === 'tight'
-			? `Der Platz in SharePoint reicht nicht: Die Welle braucht etwa ${formatBytes(need)}, frei sind ${formatBytes(storage.state.freeBytes ?? 0)}. Bis zur Sicherheitsreserve fehlen ${formatBytes(light.missingBytes)}.`
+			? `Der Platz in SharePoint reicht nicht: Der Bereich braucht etwa ${formatBytes(need)}, frei sind ${formatBytes(storage.state.freeBytes ?? 0)}. Bis zur Sicherheitsreserve fehlen ${formatBytes(light.missingBytes)}.`
 			: null;
 
 	return {
-		wave,
+		area,
 		library,
 		rows,
 		skipped,
@@ -314,19 +305,26 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 }
 
 /** Die Datei für den Massen-Upload. Nur aufrufen, wenn der Export bereit ist. */
-export function migrationCsv(plan: WaveExport): string {
+export function migrationCsv(plan: AreaExport): string {
+	return migrationCsvOf([plan]);
+}
+
+/** Eine Datei für mehrere Bereiche auf einmal. Nur mit Plänen aufrufen, die bereit sind. */
+export function migrationCsvOf(plans: AreaExport[]): string {
 	return toMigrationCsv(
-		plan.rows.map((r) => ({
-			source: r.source,
-			site: r.site,
-			library: plan.library,
-			folder: r.folder
-		}))
+		plans.flatMap((plan) =>
+			plan.rows.map((r) => ({
+				source: r.source,
+				site: r.site,
+				library: plan.library,
+				folder: r.folder
+			}))
+		)
 	);
 }
 
 /** Nacharbeit am Ziel als Liste für Excel (Semikolon, BOM). */
-export function leftoversCsv(plan: WaveExport): string {
+export function leftoversCsv(plan: AreaExport): string {
 	const head = [
 		'Bereich',
 		'Laufwerk',

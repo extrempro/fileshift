@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countChip, mappingChip, severityChip, teamActionChip, wavePhaseChip } from './chips.ts';
+import { countChip, mappingChip, severityChip, teamActionChip, movePhaseChip } from './chips.ts';
 
 describe('Chips', () => {
 	it('ordnet den Stand einer Zuordnung zu', () => {
@@ -13,14 +13,14 @@ describe('Chips', () => {
 		expect(teamActionChip('blocked')).toBe('stop');
 		expect(teamActionChip('exists')).toBe('done');
 		expect(teamActionChip('provisioning')).toBe('work');
-		expect(wavePhaseChip('quiet')).toBe('wait');
-		expect(wavePhaseChip('done')).toBe('done');
+		expect(movePhaseChip('quiet')).toBe('wait');
+		expect(movePhaseChip('done')).toBe('done');
 	});
 	it('fällt bei Unbekanntem auf „offen“ zurück', () => {
 		expect(mappingChip('x')).toBe('open');
 		expect(severityChip('x')).toBe('open');
 		expect(teamActionChip('x')).toBe('open');
-		expect(wavePhaseChip('x')).toBe('open');
+		expect(movePhaseChip('x')).toBe('open');
 	});
 	it('zeigt offene Mengen als wartend', () => {
 		expect(countChip(2)).toBe('wait');

@@ -223,7 +223,7 @@ describe('Skript', () => {
 	writeFileSync(join(src, 'Finanzen', 'bleibt.txt'), 'c');
 
 	const built = buildMoveScript({
-		waveName: 'Welle 1',
+		title: 'Finanzen',
 		token: 'ab12cd34',
 		areas: [
 			{
@@ -333,7 +333,7 @@ describe('Skript', () => {
 	it('verschiebt nichts, wenn eine Gruppe nicht eingetragen werden kann', () => {
 		writeFileSync(join(bin, 'synoacltool'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
 		const other = buildMoveScript({
-			waveName: 'Welle 1',
+			title: 'Finanzen',
 			token: 'ab12cd34',
 			areas: [
 				{

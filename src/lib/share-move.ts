@@ -190,11 +190,11 @@ export const README_NAME = '_LIESMICH.txt';
  * Zeile „ERGEBNIS …“, die in fileshift eingetragen wird. Ein zweiter Lauf von „run“
  * überspringt, was schon verschoben ist.
  */
-export function buildMoveScript(input: { waveName: string; token: string; areas: MoveArea[] }) {
+export function buildMoveScript(input: { title: string; token: string; areas: MoveArea[] }) {
 	const { token, areas } = input;
 	const lines: string[] = [
 		'#!/bin/sh',
-		`# fileshift: Dateien in die neue Ablage verschieben – ${input.waveName.replace(/\p{Cc}/gu, ' ')}`,
+		`# fileshift: Dateien in die neue Ablage verschieben – ${input.title.replace(/\p{Cc}/gu, ' ')}`,
 		'# Aufruf auf der NAS:  sudo sh DATEI probe   (zeigt nur, ändert nichts)',
 		'#                      sudo sh DATEI run     (verschiebt, setzt Rechte)',
 		'#                      sudo sh DATEI check   (prüft das Ergebnis)',

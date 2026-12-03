@@ -26,8 +26,7 @@ const TEAM_ACTION: Record<string, ChipKind> = {
 	ready: 'done'
 };
 
-const WAVE_PHASE: Record<string, ChipKind> = {
-	planning: 'open',
+const MOVE_PHASE: Record<string, ChipKind> = {
 	preparation: 'work',
 	quiet: 'wait',
 	cutover: 'work',
@@ -37,6 +36,6 @@ const WAVE_PHASE: Record<string, ChipKind> = {
 export const mappingChip = (status: string): ChipKind => MAPPING[status] ?? 'open';
 export const severityChip = (severity: string): ChipKind => SEVERITY[severity] ?? 'open';
 export const teamActionChip = (action: string): ChipKind => TEAM_ACTION[action] ?? 'open';
-export const wavePhaseChip = (phase: string): ChipKind => WAVE_PHASE[phase] ?? 'open';
+export const movePhaseChip = (phase: string): ChipKind => MOVE_PHASE[phase] ?? 'open';
 /** Offene Mengen: nichts offen ist fertig, sonst wartet es auf jemanden. */
 export const countChip = (open: number): ChipKind => (open > 0 ? 'wait' : 'done');

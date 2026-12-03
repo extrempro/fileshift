@@ -7,7 +7,7 @@ import { accessProgress, areaAccess } from './area-access.ts';
 import { areaSpecial } from './area-special.ts';
 import { areaFindingGroups, areaStructure, structureProgress } from './area-view.ts';
 import { getDb } from './db/index.ts';
-import { accounts, areaRoles, areas, mappings, waves } from './db/schema.ts';
+import { accounts, areaRoles, areas, mappings } from './db/schema.ts';
 import { recomputeRelease } from './release-state.ts';
 
 export interface ChecklistStep {
@@ -163,14 +163,13 @@ export async function withdrawRelease(areaId: string, accountId: string): Promis
 		)
 		.limit(1);
 	if (started.length > 0) return 'too-late';
-	// Läuft die Erstkopie der Welle schon, bleibt die Freigabe bestehen
-	const [wave] = await db
-		.select({ phase: waves.phase })
+	// Läuft die erste Kopie schon, bleibt die Freigabe bestehen
+	const [area] = await db
+		.select({ phase: areas.phase })
 		.from(areas)
-		.innerJoin(waves, eq(waves.id, areas.waveId))
 		.where(eq(areas.id, areaId))
 		.limit(1);
-	if (wave && ['quiet', 'cutover', 'done'].includes(wave.phase)) return 'too-late';
+	if (area && ['quiet', 'cutover', 'done'].includes(area.phase)) return 'too-late';
 	await db
 		.update(areaRoles)
 		.set({ releasedAt: null })
@@ -187,11 +186,9 @@ export async function areasOverview() {
 			id: areas.id,
 			name: areas.name,
 			shared: areas.shared,
-			waveName: waves.name,
-			cutoverDate: waves.cutoverDate
+			cutoverDate: areas.cutoverDate
 		})
 		.from(areas)
-		.leftJoin(waves, eq(waves.id, areas.waveId))
 		.orderBy(areas.name);
 	const out = [];
 	for (const a of list) {
@@ -203,7 +200,6 @@ export async function areasOverview() {
 			steps: checklist.steps.map((s) => ({ nr: s.nr, label: s.label, ok: s.ok, detail: s.detail })),
 			blockers: checklist.blockers,
 			released: state.released,
-			waveName: a.waveName,
 			cutoverDate: a.cutoverDate,
 			ownerNames: state.owners.map((o) => o.displayName),
 			owners: state.owners.length,

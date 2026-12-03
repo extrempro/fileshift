@@ -5,7 +5,7 @@
 	import ScanProgress from '#lib/components/ScanProgress.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	import type { ChipKind } from '#lib/icons.ts';
-	import { formatDay } from '#lib/waves.ts';
+	import { MOVE_PHASE_LABEL, dueText, formatDay } from '#lib/move.ts';
 	let { data } = $props();
 	const st = $derived(data.storage);
 	const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -17,7 +17,7 @@
 		'/it/vorschlaege': resolve('/it/vorschlaege'),
 		'/it/zustaendigkeiten': resolve('/it/zustaendigkeiten'),
 		'/it/rueckfragen': resolve('/it/rueckfragen'),
-		'/it/wellen': resolve('/it/wellen'),
+
 		'/it/teams': resolve('/it/teams'),
 		'/it/mapping': resolve('/it/mapping')
 	};
@@ -66,7 +66,7 @@
 				note: f.rowsDone > 0 ? 'Ordner umgezogen' : 'noch nicht begonnen',
 				pct: pct(f.rowsDone, f.mapped),
 				kind: f.mapped > 0 && f.rowsDone === f.mapped ? 'done' : '',
-				href: links['/it/wellen']
+				href: links['/it/zustaendigkeiten']
 			}
 		];
 	});
@@ -106,6 +106,22 @@
 </header>
 
 <ScanProgress initial={data.status} />
+
+{#if data.shared.length > 0}
+	<div class="note warn" role="status">
+		<strong>Ein Team oder Archiv gehört immer genau einem Bereich.</strong> Diese Ziele teilen sich
+		noch mehrere Bereiche. Ordne sie im
+		<a href={resolve('/it/mapping')}>Mapping</a> neu zu, oder lege die Bereiche zu einem gemeinsamen
+		zusammen:
+		<ul>
+			{#each data.shared as t (t.kind + t.name)}
+				<li>
+					{t.kind === 'archive' ? 'Archiv' : 'Team'} „{t.name}“: {t.areas.join(', ')}
+				</li>
+			{/each}
+		</ul>
+	</div>
+{/if}
 
 {#if data.next}
 	<NextStep
@@ -189,11 +205,11 @@
 				</figcaption>
 			</figure>
 		{/if}
-		{#if st.plannedWaves > 0}
+		{#if st.plannedAreas > 0}
 			<p class="small">
-				{st.plannedWaves === 1
-					? 'Die geplante Welle braucht'
-					: `Die ${st.plannedWaves} geplanten Wellen brauchen zusammen`}
+				{st.plannedAreas === 1
+					? 'Der Bereich, der noch nicht kopiert ist, braucht'
+					: `Die ${st.plannedAreas} Bereiche, die noch nicht kopiert sind, brauchen zusammen`}
 				etwa {formatBytes(st.plannedBytes)}.
 				{#if st.reserveBytes !== null && after < st.reserveBytes}
 					<strong class="bad">
@@ -224,9 +240,9 @@
 			<table>
 				<thead>
 					<tr>
-						<th>Bereich</th><th>Welle</th><th>Schritte 1–5</th><th class="num">Blocker</th><th>
-							Stand
-						</th>
+						<th>Bereich</th><th>Frist und Umzug</th><th>Schritte 1–5</th><th class="num">
+							Blocker
+						</th><th> Stand </th>
 					</tr>
 				</thead>
 				<tbody>
@@ -242,12 +258,12 @@
 								</div>
 							</td>
 							<td>
-								{#if a.waveName}
-									{a.waveName}
-									<div class="muted small">{formatDay(a.cutoverDate)}</div>
-								{:else}
-									<span class="muted">–</span>
-								{/if}
+								<span class="due {dueText(a).kind}">{dueText(a).text}</span>
+								<div class="muted small">
+									Umzug: {formatDay(a.cutoverDate)}{a.phase !== 'preparation'
+										? ` · ${MOVE_PHASE_LABEL[a.phase]}`
+										: ''}
+								</div>
 							</td>
 							<td>
 								<span class="segs" role="img" aria-label="{stepsDone(a)} von 5 Schritten fertig">
@@ -270,6 +286,17 @@
 </section>
 
 <style>
+	.due.overdue {
+		color: var(--danger);
+		font-weight: 600;
+	}
+	.due.soon {
+		color: var(--warn);
+		font-weight: 600;
+	}
+	.due.none {
+		color: var(--text-muted);
+	}
 	.history {
 		margin: 12px 0 0;
 	}

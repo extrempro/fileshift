@@ -2,23 +2,23 @@ import { error, fail } from '@sveltejs/kit';
 import { validateLibraryName } from '#lib/migration-csv.ts';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
-import { CLEANUP_PHASES, cleanupWave } from '#lib/server/cleanup.ts';
-import { saveLibraryName, waveExport } from '#lib/server/export-plan.ts';
+import { CLEANUP_PHASES, cleanupArea } from '#lib/server/cleanup.ts';
+import { saveLibraryName, areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
 
 /** So viele Einträge der Nacharbeit zeigt die Seite; alle stehen in der Liste. */
 const SHOWN = 25;
 
 export async function load({ params, locals }) {
-	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
-	const plan = await waveExport(params.id);
-	if (!plan) error(404, 'Diese Welle gibt es nicht.');
+	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
+	const plan = await areaExport(params.id);
+	if (!plan) error(404, 'Diesen Bereich gibt es nicht.');
 	return {
 		plan: { ...plan, leftovers: plan.leftovers.slice(0, SHOWN) },
 		leftoverCount: plan.leftovers.length,
 		leftoverFolders: plan.leftovers.filter((l) => l.kind === 'folder').length,
 		leftoverConflicts: plan.leftovers.filter((l) => l.conflict).length,
-		canClean: CLEANUP_PHASES.includes(plan.wave.phase),
+		canClean: CLEANUP_PHASES.includes(plan.area.phase),
 		isAdmin: isItAdmin(locals.principal)
 	};
 }
@@ -26,13 +26,13 @@ export async function load({ params, locals }) {
 /** Nacharbeit am Ziel nachsehen oder entfernen; gezeigt wird nur, was Aufmerksamkeit braucht. */
 async function cleanup(params: { id: string }, locals: App.Locals, mode: 'check' | 'delete') {
 	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
-	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
-	const result = await cleanupWave(params.id, mode);
-	if (!result) error(404, 'Diese Welle gibt es nicht.');
+	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
+	const result = await cleanupArea(params.id, mode);
+	if (!result) error(404, 'Diesen Bereich gibt es nicht.');
 	await audit({
 		accountId: locals.principal!.accountId,
-		action: mode === 'delete' ? 'welle.nacharbeit_entfernt' : 'welle.nacharbeit_geprueft',
-		objectType: 'wave',
+		action: mode === 'delete' ? 'bereich.nacharbeit_entfernt' : 'bereich.nacharbeit_geprueft',
+		objectType: 'area',
 		objectId: params.id,
 		after: {
 			counts: result.counts,

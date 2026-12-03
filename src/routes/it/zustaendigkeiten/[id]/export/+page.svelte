@@ -5,7 +5,7 @@
 	let { data, form } = $props();
 	const p = $derived(data.plan);
 	const open = $derived(p.rows.filter((r) => r.problems.length > 0).length);
-	const id = $derived(p.wave.id);
+	const id = $derived(p.area.id);
 	const cleanupLabel = {
 		found: 'gefunden',
 		deleted: 'entfernt',
@@ -26,13 +26,13 @@
 	} as const;
 </script>
 
-<svelte:head><title>Export {p.wave.name} · fileshift</title></svelte:head>
+<svelte:head><title>Export {p.area.name} · fileshift</title></svelte:head>
 
-<a class="back" href={resolve('/it/wellen')}>← Wellen</a>
+<a class="back" href={resolve('/it/zustaendigkeiten/[id]', { id })}>← Bereich {p.area.name}</a>
 
 <header class="page-head">
 	<div>
-		<h1>Export für Migration Manager: {p.wave.name}</h1>
+		<h1>Export für Migration Manager: {p.area.name}</h1>
 		<p class="lead">
 			Eine Zeile je zugeordnetem Ordner: Quellordner auf dem Laufwerk, Site, Bibliothek und Ordner
 			am Ziel. Die Datei lädst du in Migration Manager unter „Massen-Upload“ hoch.
@@ -42,7 +42,7 @@
 		{#if p.ready}
 			<a
 				class="btn"
-				href={resolve('/it/wellen/[id]/export/csv', { id })}
+				href={resolve('/it/zustaendigkeiten/[id]/export/csv', { id })}
 				download
 				data-sveltekit-reload
 			>
@@ -57,20 +57,21 @@
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if p.storageProblem}
 	<p class="note bad" role="status">
-		{p.storageProblem} Schaff Platz, erhöhe das Kontingent oder verkleinere die Welle.
+		{p.storageProblem} Schaff Platz, erhöhe das Kontingent oder ordne große Ordner einem Archiv oder der
+		neuen Ablage zu.
 	</p>
 {/if}
 
 {#if p.rows.length === 0}
 	<p class="note warn">
-		In dieser Welle gibt es noch keine Ordner, die umziehen. Ordne der Welle Bereiche zu und den
+		In diesem Bereich gibt es noch keine Ordner, die umziehen. Ordne dem Bereich Ordner zu und den
 		Bereichen Ordner.
 	</p>
 {:else if !p.ready}
 	<p class="note warn" role="status">
 		{open} von {p.rows.length}
 		{p.rows.length === 1 ? 'Zeile ist' : 'Zeilen sind'} noch nicht bereit. Exportiert wird erst, wenn
-		alle bereit sind, damit keine halbe Welle in Migration Manager landet.
+		alle bereit sind, damit kein halber Bereich in Migration Manager landet.
 	</p>
 {/if}
 
@@ -204,7 +205,11 @@
 			</table>
 		</div>
 		<p>
-			<a href={resolve('/it/wellen/[id]/export/nacharbeit', { id })} download data-sveltekit-reload>
+			<a
+				href={resolve('/it/zustaendigkeiten/[id]/export/nacharbeit', { id })}
+				download
+				data-sveltekit-reload
+			>
 				Ganze Liste herunterladen
 			</a>
 		</p>
@@ -234,7 +239,7 @@
 					</form>
 				{:else}
 					<span class="muted small">
-						Entfernen geht nach der Erstkopie: ab der Ruhephase der Welle.
+						Entfernen geht nach der Erstkopie: ab der Ruhephase des Bereichs.
 					</span>
 				{/if}
 			</div>

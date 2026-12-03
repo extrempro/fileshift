@@ -150,7 +150,7 @@
 	<fieldset class="card" disabled={ro}>
 		<legend>Speicher in SharePoint</legend>
 		<p class="hint">
-			fileshift prüft vor dem Export einer Welle, ob der Platz reicht. Das Kontingent steht im
+			fileshift prüft vor dem Export eines Bereichs, ob der Platz reicht. Das Kontingent steht im
 			SharePoint Admin Center unter „Aktive Websites“ und muss hier eingetragen werden; Microsoft
 			liefert es nicht über die Schnittstelle.
 		</p>

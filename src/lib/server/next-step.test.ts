@@ -9,7 +9,8 @@ const base: FlowNumbers = {
 	areas: 2,
 	areasReleased: 0,
 	areasWithoutOwner: 0,
-	releasedWithoutWave: 0,
+	releasedWithoutDate: 0,
+	overdue: 0,
 	teams: 2,
 	teamsReady: 0,
 	rowsToProvision: 0,
@@ -24,7 +25,8 @@ describe('itNextStep', () => {
 			unmapped: 3,
 			areasWithoutOwner: 1,
 			openRequests: 2,
-			releasedWithoutWave: 1,
+			releasedWithoutDate: 1,
+			overdue: 1,
 			rowsToProvision: 4
 		};
 		expect(itNextStep({ ...all, sources: 0 })!.path).toBe('/it/quellen');
@@ -32,10 +34,16 @@ describe('itNextStep', () => {
 		expect(itNextStep(all)!.path).toBe('/it/vorschlaege');
 		expect(itNextStep({ ...all, unmapped: 0 })!.path).toBe('/it/zustaendigkeiten');
 		expect(itNextStep({ ...all, unmapped: 0, areasWithoutOwner: 0 })!.path).toBe('/it/rueckfragen');
-		expect(itNextStep({ ...base, releasedWithoutWave: 1, rowsToProvision: 4 })!.path).toBe(
-			'/it/wellen'
+		// Erst die Teams, dann der Tag des Umzugs, dann überschrittene Fristen
+		expect(itNextStep({ ...base, releasedWithoutDate: 1, rowsToProvision: 4 })!.path).toBe(
+			'/it/teams'
 		);
-		expect(itNextStep({ ...base, rowsToProvision: 4 })!.path).toBe('/it/teams');
+		const date = itNextStep({ ...base, releasedWithoutDate: 1, overdue: 2 })!;
+		expect(date.path).toBe('/it/zustaendigkeiten');
+		expect(date.title).toBe('1 freigegebener Bereich hat noch keinen Tag des Umzugs.');
+		expect(itNextStep({ ...base, overdue: 2 })!.title).toBe(
+			'2 Bereiche haben die Frist überschritten.'
+		);
 		expect(itNextStep(base)).toBeNull();
 	});
 

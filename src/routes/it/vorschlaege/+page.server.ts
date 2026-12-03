@@ -81,9 +81,11 @@ export const actions = {
 		if (!result.ok) {
 			return fail(400, {
 				error:
-					result.reason === 'review'
-						? 'Für diesen Ordner gibt es keinen fertigen Vorschlag. Ordne ihn selbst zu.'
-						: 'Für diesen Ordner gibt es keinen Vorschlag mehr. Vielleicht wurde er inzwischen zugeordnet.'
+					result.reason === 'team'
+						? 'Ein Team oder Archiv mit diesem Namen gehört schon zu einem anderen Bereich. Ordne den Ordner selbst zu und wähle einen anderen Namen oder denselben Bereich.'
+						: result.reason === 'review'
+							? 'Für diesen Ordner gibt es keinen fertigen Vorschlag. Ordne ihn selbst zu.'
+							: 'Für diesen Ordner gibt es keinen Vorschlag mehr. Vielleicht wurde er inzwischen zugeordnet.'
 			});
 		}
 		await audit({

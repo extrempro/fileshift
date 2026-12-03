@@ -4,7 +4,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { MOVE_STEPS } from '#lib/share-move.ts';
 	let { data, form } = $props();
-	const id = $derived(data.wave.id);
+	const id = $derived(data.area.id);
 	const file = $derived(data.kept ? `fileshift-ablage-${data.kept.token}.sh` : '');
 	const when = (d: Date | null) =>
 		d ? new Date(d).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
@@ -23,11 +23,13 @@
 	const ro = $derived(!data.isAdmin);
 </script>
 
-<svelte:head><title>Neue Ablage {data.wave.name} · fileshift</title></svelte:head>
+<svelte:head><title>Neue Ablage {data.area.name} · fileshift</title></svelte:head>
 
 <header class="page-head">
 	<div>
-		<p class="crumb"><a href={resolve('/it/wellen')}>Wellen</a> › {data.wave.name}</p>
+		<p class="crumb">
+			<a href={resolve('/it/zustaendigkeiten/[id]', { id })}>Bereich {data.area.name}</a> › Neue Ablage
+		</p>
 		<h1>Neue Ablage – Schritt für Schritt</h1>
 		<p class="lead">
 			Dateien, die laut Schritt 4 nicht nach Teams umziehen, kommen in die neue Ablage auf der NAS.
@@ -50,9 +52,7 @@
 {/if}
 
 {#if nothing && data.problems.length === 0}
-	<p class="note">
-		In dieser Welle hat kein Bereich Dateien für die neue Ablage gewählt. Hier ist nichts zu tun.
-	</p>
+	<p class="note">In diesem Bereich kommt nichts in die neue Ablage. Hier ist nichts zu tun.</p>
 {:else}
 	{#if ro}
 		<p class="note">Du kannst hier mitlesen. Die Schritte bestätigt die IT-Verwaltung.</p>
@@ -223,7 +223,7 @@
 							<li>
 								<a
 									class="btn btn-secondary"
-									href={resolve('/it/wellen/[id]/ablage/skript', { id })}
+									href={resolve('/it/zustaendigkeiten/[id]/ablage/skript', { id })}
 								>
 									<Icon name="download" size={16} />
 									{file} herunterladen

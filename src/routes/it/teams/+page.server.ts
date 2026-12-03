@@ -2,29 +2,24 @@ import { error, fail } from '@sveltejs/kit';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { activateMembers } from '#lib/server/activate.ts';
 import { audit } from '#lib/server/audit.ts';
-import { getDb } from '#lib/server/db/index.ts';
-import { waves } from '#lib/server/db/schema.ts';
+
 import { loadPlan, savePattern } from '#lib/server/provision-plan.ts';
 import { advanceArchive, advanceTeam, setFolderUrl } from '#lib/server/provision.ts';
+
 import { isUuid } from '#lib/server/report.ts';
 import { validatePattern } from '#lib/naming.ts';
 
 export async function load({ locals, url }) {
-	const wave = url.searchParams.get('welle');
-	const waveId = isUuid(wave) ? wave : null;
 	const check = url.searchParams.get('pruefen') === '1';
-	const [plan, waveList] = await Promise.all([
-		loadPlan({ waveId, check }),
-		getDb().select({ id: waves.id, name: waves.name }).from(waves).orderBy(waves.name)
-	]);
+	const plan = await loadPlan({ areaId: null, check });
 	if (check) {
 		await audit({
 			accountId: locals.principal!.accountId,
 			action: 'teams.plan_geprueft',
-			after: { waveId, teams: plan.teams.length, ok: plan.checked }
+			after: { teams: plan.teams.length, ok: plan.checked }
 		});
 	}
-	return { plan, waves: waveList, waveId, isAdmin: isItAdmin(locals.principal) };
+	return { plan, isAdmin: isItAdmin(locals.principal) };
 }
 
 export const actions = {

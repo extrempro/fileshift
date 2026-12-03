@@ -19,7 +19,6 @@ export interface NextStep {
 		| '/it/vorschlaege'
 		| '/it/zustaendigkeiten'
 		| '/it/rueckfragen'
-		| '/it/wellen'
 		| '/it/teams';
 	label: string;
 }
@@ -44,7 +43,7 @@ export async function flowNumbers() {
 		unmappedTopFolders(),
 		db.select({ n: count() }).from(sources).where(eq(sources.active, true)),
 		db.select({ n: count() }).from(mappings),
-		db.select({ releaseStatus: areas.releaseStatus, waveId: areas.waveId }).from(areas),
+		db.select({ releaseStatus: areas.releaseStatus, phase: areas.phase }).from(areas),
 		db
 			.select({ n: count() })
 			.from(areas)
@@ -63,10 +62,23 @@ export async function flowNumbers() {
 		.select({ n: count() })
 		.from(mappings)
 		.where(and(eq(mappings.status, 'released'), eq(mappings.targetKind, 'team')));
-	const [noWave] = await db
+	// Freigegeben, Teams stehen, aber noch kein Tag des Umzugs
+	const [noDate] = await db
 		.select({ n: count() })
 		.from(areas)
-		.where(and(isNull(areas.waveId), eq(areas.releaseStatus, 'released')));
+		.where(
+			and(
+				isNull(areas.cutoverDate),
+				eq(areas.releaseStatus, 'released'),
+				eq(areas.phase, 'preparation')
+			)
+		);
+	const [overdue] = await db
+		.select({ n: count() })
+		.from(areas)
+		.where(
+			sql`${areas.dueDate} is not null and ${areas.dueDate} < date_trunc('day', now()) and ${areas.releaseStatus} <> 'released'`
+		);
 	return {
 		hasScan: scanId !== null,
 		sources: sourceCount.n,
@@ -75,7 +87,8 @@ export async function flowNumbers() {
 		areas: areaRows.length,
 		areasReleased: areaRows.filter((a) => a.releaseStatus === 'released').length,
 		areasWithoutOwner: noOwner.n,
-		releasedWithoutWave: noWave.n,
+		releasedWithoutDate: noDate.n,
+		overdue: overdue.n,
 		teams: teamNames.length,
 		teamsReady: teamsReady.n,
 		rowsToProvision: releasedNotProvisioned.n,
@@ -128,20 +141,28 @@ export function itNextStep(f: FlowNumbers): NextStep | null {
 			label: 'Rückfragen ansehen'
 		};
 	}
-	if (f.releasedWithoutWave > 0) {
-		return {
-			title: `${n(f.releasedWithoutWave, 'freigegebener Bereich hat', 'freigegebene Bereiche haben')} noch keine Welle.`,
-			text: 'Die Welle legt den Umzugstermin fest.',
-			path: '/it/wellen',
-			label: 'Wellen planen'
-		};
-	}
 	if (f.rowsToProvision > 0) {
 		return {
 			title: 'Freigegebene Bereiche warten auf ihre Teams.',
 			text: 'Fang mit einem einzelnen Team an.',
 			path: '/it/teams',
 			label: 'Teams anlegen'
+		};
+	}
+	if (f.releasedWithoutDate > 0) {
+		return {
+			title: `${n(f.releasedWithoutDate, 'freigegebener Bereich hat', 'freigegebene Bereiche haben')} noch keinen Tag des Umzugs.`,
+			text: 'Trag den Termin beim Bereich ein; danach kann die erste Kopie laufen.',
+			path: '/it/zustaendigkeiten',
+			label: 'Zu den Bereichen'
+		};
+	}
+	if (f.overdue > 0) {
+		return {
+			title: `${n(f.overdue, 'Bereich hat', 'Bereiche haben')} die Frist überschritten.`,
+			text: 'Frag nach oder verlängere die Frist.',
+			path: '/it/zustaendigkeiten',
+			label: 'Zu den Bereichen'
 		};
 	}
 	return null;

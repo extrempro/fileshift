@@ -1,0 +1,38 @@
+import { error } from '@sveltejs/kit';
+import { canSeeIt } from '#lib/server/auth/access.ts';
+import { audit } from '#lib/server/audit.ts';
+import { areaExport, migrationCsvOf, type AreaExport } from '#lib/server/export-plan.ts';
+import { isUuid } from '#lib/server/report.ts';
+
+const MAX_AREAS = 50;
+
+/** Eine Datei für den Massen-Upload mit den Ordnern mehrerer Bereiche; nur Bereiche, die bereit sind. */
+export async function GET({ url, locals }) {
+	if (!canSeeIt(locals.principal)) error(403, 'Kein Zugriff.');
+	const ids = [...new Set(url.searchParams.getAll('bereich'))];
+	if (ids.length === 0) error(400, 'Bitte wähle mindestens einen Bereich.');
+	if (ids.length > MAX_AREAS || !ids.every(isUuid)) error(400, 'Ungültige Auswahl.');
+	const plans: AreaExport[] = [];
+	for (const id of ids) {
+		const plan = await areaExport(id);
+		if (!plan) error(404, 'Einen der Bereiche gibt es nicht.');
+		if (!plan.ready)
+			error(409, `Der Bereich „${plan.area.name}“ ist noch nicht bereit für den Export.`);
+		plans.push(plan);
+	}
+	await audit({
+		accountId: locals.principal!.accountId,
+		action: 'export.mehrere_bereiche',
+		after: {
+			areas: plans.map((p) => p.area.id),
+			rows: plans.reduce((n, p) => n + p.rows.length, 0)
+		}
+	});
+	return new Response(migrationCsvOf(plans), {
+		headers: {
+			'Content-Type': 'text/csv; charset=utf-8',
+			'Content-Disposition': `attachment; filename="migration-manager-${plans.length}-bereiche.csv"`,
+			'Cache-Control': 'no-store'
+		}
+	});
+}

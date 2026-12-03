@@ -67,8 +67,8 @@
 		{
 			label: '4 · Umzug',
 			items: [
-				{ path: '/it/wellen', href: resolve('/it/wellen'), label: 'Wellen', icon: 'calendar' },
-				{ path: '/it/teams', href: resolve('/it/teams'), label: 'Teams', icon: 'grid' }
+				{ path: '/it/teams', href: resolve('/it/teams'), label: 'Teams', icon: 'grid' },
+				{ path: '/it/export', href: resolve('/it/export'), label: 'Export', icon: 'download' }
 			]
 		},
 		{

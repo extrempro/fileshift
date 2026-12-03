@@ -4,10 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { NAME_PLACEHOLDER } from '#lib/naming.ts';
 	let { data, form } = $props();
-	const link = (waveId: string | null, check: boolean) => {
-		const q = [waveId ? `welle=${waveId}` : '', check ? 'pruefen=1' : ''].filter(Boolean).join('&');
-		return resolve('/it/teams') + (q ? `?${q}` : '');
-	};
+	const checkLink = $derived(resolve('/it/teams') + '?pruefen=1');
 	const actionLabel = {
 		create: 'würde angelegt',
 		exists: 'existiert schon',
@@ -63,17 +60,6 @@
 	{/if}
 </section>
 
-<nav class="tabs" aria-label="Welle">
-	<!-- eslint-disable svelte/no-navigation-without-resolve -- link() baut mit resolve() -->
-	<a href={link(null, false)} aria-current={data.waveId === null ? 'page' : undefined}>Alle</a>
-	{#each data.waves as w (w.id)}
-		<a href={link(w.id, false)} aria-current={data.waveId === w.id ? 'page' : undefined}>
-			{w.name}
-		</a>
-	{/each}
-	<!-- eslint-enable svelte/no-navigation-without-resolve -->
-</nav>
-
 <div class="summary">
 	<p>
 		<strong>{data.plan.teams.length}</strong>
@@ -84,8 +70,8 @@
 			· {count('blocked')} gesperrt · Bestand in Microsoft 365 noch nicht geprüft
 		{/if}
 	</p>
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- link() baut mit resolve() -->
-	<a class="btn btn-secondary" href={link(data.waveId, true)}>Gegen Microsoft 365 prüfen</a>
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+	<a class="btn btn-secondary" href={checkLink}>Gegen Microsoft 365 prüfen</a>
 </div>
 {#if data.plan.checkError}
 	<p class="note bad" role="alert">
@@ -207,7 +193,7 @@
 					{t.activation.done} von {t.activation.total} freigeschaltet
 					{#if !t.activation.atCutover}
 						<span class="muted small">
-							· möglich, sobald die Welle aller beteiligten Bereiche auf „Stichtag“ steht
+							· möglich, sobald der Stand des Bereichs auf „Tag des Umzugs“ steht
 						</span>
 					{/if}
 				</div>

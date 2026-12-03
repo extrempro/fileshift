@@ -4,8 +4,8 @@ import { audit } from '#lib/server/audit.ts';
 import {
 	importFailures,
 	importSummary,
-	waveFailures,
-	waveReconciliation
+	areaFailures,
+	areaReconciliation
 } from '#lib/server/migration-reports.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -13,12 +13,12 @@ import { isUuid } from '#lib/server/report.ts';
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export async function load({ params, locals }) {
-	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
+	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const [view, failures] = await Promise.all([
-		waveReconciliation(params.id),
-		waveFailures(params.id)
+		areaReconciliation(params.id),
+		areaFailures(params.id)
 	]);
-	if (!view) error(404, 'Diese Welle gibt es nicht.');
+	if (!view) error(404, 'Diesen Bereich gibt es nicht.');
 	return { view, failures, isAdmin: isItAdmin(locals.principal) };
 }
 
@@ -38,16 +38,16 @@ async function readUpload(request: Request): Promise<{ text: string } | { proble
 export const actions = {
 	zusammenfassung: async ({ request, params, locals }) => {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
-		if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
+		if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 		const upload = await readUpload(request);
 		if ('problem' in upload) return fail(400, { summaryError: upload.problem });
 		const result = await importSummary(params.id, upload.text, locals.principal!.accountId);
-		if (!result) error(404, 'Diese Welle gibt es nicht.');
+		if (!result) error(404, 'Diesen Bereich gibt es nicht.');
 		if (!result.ok) return fail(400, { summaryError: result.error });
 		await audit({
 			accountId: locals.principal!.accountId,
-			action: 'welle.bericht_importiert',
-			objectType: 'wave',
+			action: 'bereich.bericht_importiert',
+			objectType: 'area',
 			objectId: params.id,
 			after: { kind: 'summary', matched: result.matched, unmatched: result.unmatchedCount }
 		});
@@ -56,16 +56,16 @@ export const actions = {
 
 	fehler: async ({ request, params, locals }) => {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
-		if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
+		if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 		const upload = await readUpload(request);
 		if ('problem' in upload) return fail(400, { failureError: upload.problem });
 		const result = await importFailures(params.id, upload.text);
-		if (!result) error(404, 'Diese Welle gibt es nicht.');
+		if (!result) error(404, 'Diesen Bereich gibt es nicht.');
 		if (!result.ok) return fail(400, { failureError: result.error });
 		await audit({
 			accountId: locals.principal!.accountId,
-			action: 'welle.bericht_importiert',
-			objectType: 'wave',
+			action: 'bereich.bericht_importiert',
+			objectType: 'area',
 			objectId: params.id,
 			after: { kind: 'failures', matched: result.matched, unmatched: result.unmatchedCount }
 		});

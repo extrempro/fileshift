@@ -13,14 +13,43 @@ import {
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { listMappings } from '#lib/server/mappings.ts';
+import {
+	areaForecasts,
+	areaLargestFolders,
+	moveOfArea,
+	setAreaPhase,
+	setCutoverDate,
+	setDue
+} from '#lib/server/move.ts';
+import { loadStorage } from '#lib/server/storage.ts';
+import { isMovePhase, parseCutoverForm, parseDueForm } from '#lib/move.ts';
+import { moveLight } from '#lib/storage.ts';
 import { isUuid } from '#lib/server/report.ts';
 
 export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Bereich nicht gefunden.');
 	const area = await getArea(params.id);
 	if (!area) error(404, 'Bereich nicht gefunden.');
-	const mappings = (await listMappings()).filter((m) => m.areaId === area.id);
-	return { area, mappings, isAdmin: isItAdmin(locals.principal) };
+	const [all, move, forecasts, storage, big] = await Promise.all([
+		listMappings(),
+		moveOfArea(area.id),
+		areaForecasts(),
+		loadStorage(),
+		areaLargestFolders()
+	]);
+	const need = forecasts.get(area.id) ?? 0n;
+	return {
+		area,
+		mappings: all.filter((m) => m.areaId === area.id),
+		/** Umzug: Stand, Termin, Frist und Speicherbedarf */
+		move: {
+			...move!,
+			forecastBytes: need.toString(),
+			storage: moveLight(storage.state, Number(need), move!.phase),
+			largest: big.get(area.id) ?? []
+		},
+		isAdmin: isItAdmin(locals.principal)
+	};
 }
 
 function guard(locals: App.Locals, id: string): string {
@@ -29,7 +58,73 @@ function guard(locals: App.Locals, id: string): string {
 	return locals.principal!.accountId;
 }
 
+const day = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+
 export const actions = {
+	/** Frist für die Freigabe setzen, verlängern (mit Grund) oder entfernen. */
+	frist: async ({ request, params, locals }) => {
+		const actor = guard(locals, params.id);
+		const current = await moveOfArea(params.id);
+		if (!current) error(404, 'Bereich nicht gefunden.');
+		const parsed = parseDueForm(await request.formData(), current);
+		if (!parsed.next) return fail(400, { dueErrors: parsed.errors, dueValues: parsed.values });
+		const result = await setDue(params.id, parsed.next);
+		if (!result) error(404, 'Bereich nicht gefunden.');
+		await audit({
+			accountId: actor,
+			action: parsed.extended ? 'bereich.frist_verlaengert' : 'bereich.frist',
+			objectType: 'area',
+			objectId: params.id,
+			before: { dueDate: day(result.before.dueDate) },
+			after: { dueDate: day(parsed.next.dueDate), note: parsed.next.dueNote }
+		});
+		return {
+			moveMessage: !parsed.next.dueDate
+				? 'Die Frist ist entfernt.'
+				: parsed.extended
+					? 'Die Frist ist verlängert. Der Bereich sieht das neue Datum.'
+					: 'Die Frist ist gespeichert.'
+		};
+	},
+
+	/** Tag des Umzugs eintragen oder entfernen. */
+	termin: async ({ request, params, locals }) => {
+		const actor = guard(locals, params.id);
+		const parsed = parseCutoverForm(await request.formData());
+		if (parsed.error) return fail(400, { cutoverError: parsed.error, cutoverValue: parsed.value });
+		const result = await setCutoverDate(params.id, parsed.cutoverDate);
+		if (!result) error(404, 'Bereich nicht gefunden.');
+		await audit({
+			accountId: actor,
+			action: 'bereich.umzugstag',
+			objectType: 'area',
+			objectId: params.id,
+			before: { cutoverDate: day(result.before) },
+			after: { cutoverDate: day(result.after) }
+		});
+		return { moveMessage: 'Der Tag des Umzugs ist gespeichert.' };
+	},
+
+	/** Stand des Umzugs setzen: Vorbereitung, Ruhephase, Tag des Umzugs, abgeschlossen. */
+	phase: async ({ request, params, locals }) => {
+		const actor = guard(locals, params.id);
+		const phase = (await request.formData()).get('phase');
+		if (!isMovePhase(phase)) error(400, 'Ungültige Angabe.');
+		const result = await setAreaPhase(params.id, phase);
+		if (!result) error(404, 'Bereich nicht gefunden.');
+		if (result.before !== result.after) {
+			await audit({
+				accountId: actor,
+				action: 'bereich.phase',
+				objectType: 'area',
+				objectId: params.id,
+				before: { phase: result.before },
+				after: { phase: result.after }
+			});
+		}
+		return { moveMessage: 'Der Stand ist gespeichert.' };
+	},
+
 	speichern: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
 		const form = await request.formData();

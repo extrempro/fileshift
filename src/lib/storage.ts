@@ -6,8 +6,8 @@
 export const GB = 1024 ** 3;
 /** Sicherheitsreserve in Prozent des Kontingents, wenn nichts eingestellt ist */
 export const DEFAULT_RESERVE = 10;
-/** Nur vor der Erstkopie sperrt der Speicher den Export: Danach steckt die Welle schon im Verbrauch */
-export const FORECAST_PHASES = ['planning', 'preparation'];
+/** Nur vor der ersten Kopie sperrt der Speicher den Export: Danach steckt der Bereich schon im Verbrauch */
+export const FORECAST_PHASES = ['preparation'];
 
 export interface StorageConfig {
 	/** Gesamtkontingent des Tenants in GB; null = nicht eingetragen */
@@ -143,10 +143,10 @@ export function storageState(config: StorageConfig, samples: StorageSample[]): S
 }
 
 /**
- * Reicht der Platz für eine Welle? Knapp: Es passt, aber die Reserve wird angegriffen.
+ * Reicht der Platz für den Umzug eines Bereichs? Knapp: Es passt, aber die Reserve wird angegriffen.
  * `missingBytes` sagt, wie viel bis zur Reserve fehlt.
  */
-export function waveLight(
+export function moveLight(
 	state: StorageState,
 	forecastBytes: number,
 	phase: string

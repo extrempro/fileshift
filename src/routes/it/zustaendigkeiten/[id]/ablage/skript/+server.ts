@@ -7,13 +7,13 @@ import { moveState, scriptHash } from '#lib/server/share-move.ts';
 /** Das festgehaltene Skript für die NAS. Es enthält Pfade und Kontonamen: nur für die IT-Verwaltung. */
 export async function GET({ params, locals }) {
 	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
-	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
+	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const row = await moveState(params.id);
-	if (!row?.script || !row.token) error(409, 'Für diese Welle gibt es noch kein Skript.');
+	if (!row?.script || !row.token) error(409, 'Für diesen Bereich gibt es noch kein Skript.');
 	await audit({
 		accountId: locals.principal!.accountId,
-		action: 'welle.ablage_skript_geladen',
-		objectType: 'wave',
+		action: 'bereich.ablage_skript_geladen',
+		objectType: 'area',
 		objectId: params.id,
 		after: { token: row.token, sha256: scriptHash(row.script) }
 	});

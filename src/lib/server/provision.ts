@@ -120,7 +120,7 @@ export async function advanceTeam(
 
 	// Frischer Plan mit Abgleich gegen Microsoft 365
 	const plan = await computePlan({
-		waveId: null,
+		areaId: null,
 		check: true,
 		get: (url) => client.get(url) as ReturnType<GraphGet>
 	});
@@ -445,7 +445,7 @@ export async function advanceArchive(
 		error
 	});
 	const plan = await computePlan({
-		waveId: null,
+		areaId: null,
 		check: true,
 		get: (url) => client.get(url) as ReturnType<GraphGet>
 	});

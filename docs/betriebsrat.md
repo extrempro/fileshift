@@ -36,7 +36,7 @@ Für Dateien, die nicht nach Teams umziehen, schreibt fileshift ein Skript für 
 
 ## Aufbewahrung und Löschung
 
-- Scan-Rohdaten werden nach Abschluss einer Welle auf Zusammenfassungen reduziert.
+- Scan-Rohdaten werden nach Abschluss eines Bereichs auf Zusammenfassungen reduziert.
 - Nach Ende des Projekts werden alle personenbezogenen Daten gelöscht; es bleibt nur ein Abschlussbericht ohne Personenbezug.
 - Der Verlauf (wer hat was entschieden) bleibt bis zum Projektende erhalten.
 

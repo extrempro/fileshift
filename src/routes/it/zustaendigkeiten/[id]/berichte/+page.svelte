@@ -4,6 +4,7 @@
 	import { formatNumber } from '#lib/findings.ts';
 	let { data, form } = $props();
 	const v = $derived(data.view);
+	const id = $derived(v.area.id);
 
 	const verdictLabel = {
 		ok: 'umgezogen',
@@ -23,13 +24,13 @@
 		new Date(d).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 </script>
 
-<svelte:head><title>Berichte {v.wave.name} · fileshift</title></svelte:head>
+<svelte:head><title>Berichte {v.area.name} · fileshift</title></svelte:head>
 
-<a class="back" href={resolve('/it/wellen')}>← Wellen</a>
+<a class="back" href={resolve('/it/zustaendigkeiten/[id]', { id })}>← Bereich {v.area.name}</a>
 
 <header class="page-head">
 	<div>
-		<h1>Berichte und Abgleich: {v.wave.name}</h1>
+		<h1>Berichte und Abgleich: {v.area.name}</h1>
 		<p class="lead">
 			Lade die Berichte aus Migration Manager hoch. fileshift zeigt je Ordner, ob alles umgezogen
 			ist, und ordnet die Fehler ein.
@@ -56,8 +57,8 @@
 					Zusammenfassung über alle Aufgaben
 					<input type="file" name="datei" accept=".csv,text/csv" required />
 					<span class="hint">
-						In Migration Manager die Aufgaben der Welle markieren, „Zusammenfassungsbericht“ wählen:
-						„Aggregate Summary Report.csv“.
+						In Migration Manager die Aufgaben des Bereichs markieren, „Zusammenfassungsbericht“
+						wählen: „Aggregate Summary Report.csv“.
 					</span>
 				</label>
 				{#if form?.summaryError}<p class="err" role="alert">{form.summaryError}</p>{/if}
@@ -65,9 +66,9 @@
 					{@const r = form.summaryResult}
 					<p class="note {r.unmatchedCount > 0 ? 'warn' : 'ok'}" role="status">
 						{r.matched}
-						{r.matched === 1 ? 'Aufgabe' : 'Aufgaben'} dieser Welle übernommen.
+						{r.matched === 1 ? 'Aufgabe' : 'Aufgaben'} dieses Bereichs übernommen.
 						{#if r.unmatchedCount > 0}
-							{r.unmatchedCount} gehören nicht zu dieser Welle, zum Beispiel: {r.unmatched.join(
+							{r.unmatchedCount} gehören nicht zu diesem Bereich, zum Beispiel: {r.unmatched.join(
 								' · '
 							)}
 						{/if}
@@ -91,7 +92,7 @@
 						{r.matched}
 						{r.matched === 1 ? 'Fehler' : 'Fehler'} übernommen.
 						{#if r.unmatchedCount > 0}
-							{r.unmatchedCount} Zeilen gehören nicht zu dieser Welle, zum Beispiel: {r.unmatched.join(
+							{r.unmatchedCount} Zeilen gehören nicht zu diesem Bereich, zum Beispiel: {r.unmatched.join(
 								' · '
 							)}
 						{/if}
@@ -159,7 +160,7 @@
 						</td>
 					</tr>
 				{:else}
-					<tr><td colspan="7" class="muted">In dieser Welle zieht noch kein Ordner um.</td></tr>
+					<tr><td colspan="7" class="muted">In diesem Bereich zieht noch kein Ordner um.</td></tr>
 				{/each}
 			</tbody>
 		</table>

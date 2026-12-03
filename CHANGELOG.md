@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.35.0 · 03.12.2026 · Jeder Bereich zieht für sich um, mit Frist
+
+- Wellen gibt es nicht mehr. Jeder Bereich hat seinen eigenen Tag des Umzugs und seinen eigenen Stand (Vorbereitung, Ruhephase, Tag des Umzugs, abgeschlossen). Termine bestehender Wellen sind auf ihre Bereiche übergegangen.
+- Neu: Frist je Bereich. Du trägst ein, bis wann die Verantwortlichen freigegeben haben sollen. Verlängern geht mit einem kurzen Grund; der Bereich liest dann „verlängert bis …“. Die Übersicht zeigt, was bald abläuft oder überfällig ist.
+- Die Seite des Bereichs (unter „Zuständigkeiten“) bündelt jetzt Frist, Tag des Umzugs, Stand, die Liste für Migration Manager, Berichte und Abgleich und „Neue Ablage – Schritt für Schritt“.
+- Neu im Menü: „Export“ mit einer gemeinsamen Datei für Migration Manager, wenn mehrere Bereiche am selben Tag umziehen.
+- Ein Team oder Archiv gehört immer genau einem Bereich. Eine Zuordnung, die einen zweiten Bereich in dasselbe Team brächte, wird abgelehnt. Was sich heute noch mehrere Bereiche teilen, zeigt die Übersicht.
+- Der Menüpunkt „Wellen“ entfällt. Ein vorbereitetes, noch nicht ausgeführtes Skript für die neue Ablage aus einer Welle mit mehreren Bereichen wird je Bereich neu erzeugt.
+
 ## 0.34.0 · 03.12.2026 · Ganze Ordner in die neue Ablage
 
 - Das Ziel „Bleibt auf der NAS“ im Mapping heißt jetzt „Neue Ablage außerhalb von Teams“: Der Ordner zieht nicht nach Teams, sondern kommt als Ganzes in die neue Ablage seines Bereichs. Auf dem alten Laufwerk bleibt nichts zurück.

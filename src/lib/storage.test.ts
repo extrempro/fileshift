@@ -8,7 +8,7 @@ import {
 	parseStorageForm,
 	parseStorageReport,
 	storageState,
-	waveLight,
+	moveLight,
 	type StorageSample
 } from './storage.ts';
 
@@ -99,24 +99,24 @@ describe('Messwerte und Ampel', () => {
 		]);
 		expect(state.freeBytes).toBe(400 * GB);
 		expect(state.reserveBytes).toBe(100 * GB);
-		expect(waveLight(state, 250 * GB, 'preparation')).toEqual({ light: 'ok', missingBytes: 0 });
-		expect(waveLight(state, 350 * GB, 'planning')).toEqual({
+		expect(moveLight(state, 250 * GB, 'preparation')).toEqual({ light: 'ok', missingBytes: 0 });
+		expect(moveLight(state, 350 * GB, 'preparation')).toEqual({
 			light: 'tight',
 			missingBytes: 50 * GB
 		});
-		expect(waveLight(state, 450 * GB, 'planning')).toEqual({
+		expect(moveLight(state, 450 * GB, 'preparation')).toEqual({
 			light: 'short',
 			missingBytes: 150 * GB
 		});
-		// Nach der Erstkopie steckt die Welle schon im Verbrauch
-		expect(waveLight(state, 450 * GB, 'quiet').light).toBe('unknown');
+		// Nach der Erstkopie steckt der Bereich schon im Verbrauch
+		expect(moveLight(state, 450 * GB, 'quiet').light).toBe('unknown');
 	});
 	it('ist ohne Kontingent oder Messwert unbekannt', () => {
 		expect(
 			storageState({ quotaGb: null, reservePercent: 10, auto: true }, []).freeBytes
 		).toBeNull();
 		const noSample = storageState({ quotaGb: 10, reservePercent: 10, auto: true }, []);
-		expect(waveLight(noSample, 1, 'planning').light).toBe('unknown');
+		expect(moveLight(noSample, 1, 'preparation').light).toBe('unknown');
 	});
 	it('rechnet die Punkte der Verlaufskurve', () => {
 		expect(historyPoints([s('2026-12-01', 5)], 10)).toEqual([]);

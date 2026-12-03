@@ -249,26 +249,25 @@ export const principals = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Planung: Wellen, Bereiche, Zuständigkeiten, Mapping
+// Planung: Bereiche, Zuständigkeiten, Mapping
 // ---------------------------------------------------------------------------
-
-export const waves = pgTable('wave', {
-	id: id(),
-	name: text('name').notNull(),
-	cutoverDate: timestamp('cutover_date', { withTimezone: true }),
-	dueDate: timestamp('due_date', { withTimezone: true }),
-	/** planning | preparation | quiet | cutover | done */
-	phase: text('phase').notNull().default('planning'),
-	createdAt: createdAt()
-});
 
 export const areas = pgTable('area', {
 	id: id(),
 	name: text('name').notNull(),
 	shared: boolean('shared').notNull().default(false),
-	waveId: uuid('wave_id').references(() => waves.id, { onDelete: 'set null' }),
 	/** open | released */
 	releaseStatus: text('release_status').notNull().default('open'),
+	/** Stand des Umzugs: preparation | quiet | cutover | done */
+	phase: text('phase').notNull().default('preparation'),
+	/** Tag des Umzugs */
+	cutoverDate: timestamp('cutover_date', { withTimezone: true }),
+	/** Frist: Bis dahin sollen die Verantwortlichen freigegeben haben */
+	dueDate: timestamp('due_date', { withTimezone: true }),
+	/** Die zuerst gesetzte Frist; weicht sie von dueDate ab, wurde verlängert */
+	dueFirst: timestamp('due_first', { withTimezone: true }),
+	/** Grund der letzten Verlängerung */
+	dueNote: text('due_note'),
 	createdAt: createdAt(),
 	updatedAt: updatedAt()
 });
@@ -312,7 +311,6 @@ export const mappings = pgTable(
 		targetFolder: text('target_folder'),
 		/** tatsächliche Site-URL nach der Anlage */
 		targetSiteUrl: text('target_site_url'),
-		waveId: uuid('wave_id').references(() => waves.id, { onDelete: 'set null' }),
 		/** draft | agreed | released | provisioned | migrated | done */
 		status: text('status').notNull().default('draft'),
 		createdAt: createdAt(),
@@ -529,13 +527,13 @@ export const provisionedChannels = pgTable(
 );
 
 /**
- * Verschieben in die neue Ablage außerhalb von Teams, je Welle: Die IT führt ein Skript
+ * Verschieben in die neue Ablage außerhalb von Teams, je Bereich: Die IT führt ein Skript
  * auf der NAS aus, fileshift führt durch die Schritte und hält das Skript fest.
  */
 export const shareMoves = pgTable('share_move', {
-	waveId: uuid('wave_id')
+	areaId: uuid('area_id')
 		.primaryKey()
-		.references(() => waves.id, { onDelete: 'cascade' }),
+		.references(() => areas.id, { onDelete: 'cascade' }),
 	snapshotAt: timestamp('snapshot_at', { withTimezone: true }),
 	/** Das festgehaltene Skript mit Kennung, Zahl der Einträge und der Rechte */
 	script: text('script'),

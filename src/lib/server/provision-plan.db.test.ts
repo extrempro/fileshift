@@ -12,7 +12,7 @@ describe.skipIf(!testDbUrl)('Plan für die Teams-Anlage', () => {
 		const { upsertAccountFromLogin } = await import('./accounts.ts');
 		const { assignRole, createArea } = await import('./areas.ts');
 		const { createMapping } = await import('./mappings.ts');
-		const { createWave, assignAreaToWave } = await import('./waves.ts');
+
 		const { eq } = await import('drizzle-orm');
 		const db = getDb();
 		const [s] = await db
@@ -52,8 +52,6 @@ describe.skipIf(!testDbUrl)('Plan für die Teams-Anlage', () => {
 		// Finanzen ist freigegeben
 		await db.update(areaRoles).set({ releasedAt: new Date() }).where(eq(areaRoles.areaId, ids.fin));
 		await db.update(areas).set({ releaseStatus: 'released' }).where(eq(areas.id, ids.fin));
-		ids.wave = (await createWave({ name: 'Welle 1', cutoverDate: null, dueDate: null })).id;
-		await assignAreaToWave(ids.fin, ids.wave);
 	});
 
 	afterAll(closeTestDb);
@@ -68,17 +66,17 @@ describe.skipIf(!testDbUrl)('Plan für die Teams-Anlage', () => {
 		expect(await p.loadPattern()).toBe('ABT-{name}');
 	});
 
-	it('Plan ohne Prüfung, nach Welle gefiltert', async () => {
+	it('Plan ohne Prüfung, nach Bereich gefiltert', async () => {
 		const { loadPlan } = await import('./provision-plan.ts');
-		const all = await loadPlan({ waveId: null, check: false });
+		const all = await loadPlan({ areaId: null, check: false });
 		expect(all).toMatchObject({ pattern: 'ABT-{name}', checked: false, checkError: null });
 		expect(all.teams.map((t) => [t.name, t.action, t.owners, t.later])).toEqual([
 			['ABT-Finanzen', 'check', ['ina Beispiel'], 1],
 			['Einkauf', 'blocked', [], 0]
 		]);
 		expect(all.teams[1].problems).toHaveLength(3);
-		const wave = await loadPlan({ waveId: ids.wave, check: false });
-		expect(wave.teams.map((t) => t.name)).toEqual(['ABT-Finanzen']);
+		const one = await loadPlan({ areaId: ids.fin, check: false });
+		expect(one.teams.map((t) => t.name)).toEqual(['ABT-Finanzen']);
 	});
 
 	it('Prüfung gegen Microsoft 365; ein Fehler lässt den Plan ungeprüft', async () => {
@@ -88,14 +86,14 @@ describe.skipIf(!testDbUrl)('Plan für die Teams-Anlage', () => {
 			asked.push(decodeURIComponent(url));
 			return { value: [] };
 		};
-		const checked = await loadPlan({ waveId: ids.wave, check: true, get });
+		const checked = await loadPlan({ areaId: ids.fin, check: true, get });
 		expect(asked).toHaveLength(1);
 		expect(asked[0]).toContain("displayName eq 'ABT-Finanzen'");
 		expect(checked).toMatchObject({ checked: true });
 		expect(checked.teams[0]).toMatchObject({ action: 'create', existing: 0 });
 
 		const failing = await loadPlan({
-			waveId: ids.wave,
+			areaId: ids.fin,
 			check: true,
 			get: async () => {
 				throw new Error('Graph antwortet mit 403');

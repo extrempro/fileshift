@@ -5,7 +5,7 @@ const area = (id: string, extra: Partial<PlanArea> = {}): PlanArea => ({
 	id,
 	name: id.toUpperCase(),
 	released: true,
-	waveId: null,
+	phase: 'preparation',
 	owners: [`${id}-chef`],
 	...extra
 });

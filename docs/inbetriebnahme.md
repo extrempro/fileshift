@@ -123,7 +123,7 @@ Entra-Konten zu. Scheitert die Verbindung zum Verzeichnis, zeigt die Ansicht den
 
 Dateien, die nicht nach Teams umziehen, kommen in eine eigene Freigabe auf der NAS, auf demselben
 Volume wie die Quellen. fileshift braucht darauf **keinen Zugriff**: Es schreibt ein Skript, das du
-per SSH auf der NAS ausführst. Die Seite „Neue Ablage – Schritt für Schritt“ (unter „Wellen“) führt
+per SSH auf der NAS ausführst. Die Seite „Neue Ablage – Schritt für Schritt“ (auf der Seite des Bereichs) führt
 dich durch.
 
 Einmalig vorzubereiten:
@@ -136,7 +136,7 @@ Einmalig vorzubereiten:
    oder `ina.beispiel@example.com`.
 4. In fileshift unter Einstellungen › „Neue Ablage auf der NAS“ eintragen: Volume (`/volume1`),
    Name der Freigabe, Schreibweise der Konten, Name der Domäne und das Muster für die Gruppennamen.
-5. Je Welle: die Gruppen im AD anlegen, die die Schritt-für-Schritt-Seite nennt (zwei je Bereich).
+5. Je Bereich: die Gruppen im AD anlegen, die die Schritt-für-Schritt-Seite nennt (zwei je Bereich).
 
 ## 4. Teams anlegen (ab Version 0.17.0)
 
@@ -171,7 +171,7 @@ des Kanalordners).
 `ChannelMember.ReadWrite.All` (private und geteilte Kanäle) und, falls es Archive gibt,
 `GroupMember.ReadWrite.All`. `GroupMember.ReadWrite.All` erlaubt das Ändern der Mitglieder aller
 Gruppen; du kannst sie erst kurz vor dem Stichtag vergeben und danach wieder entziehen. Der Knopf
-„Mitglieder freischalten“ erscheint je Team, sobald die Welle auf „Stichtag“ steht.
+„Mitglieder freischalten“ erscheint je Team, sobald der Stand des Bereichs auf „Tag des Umzugs“ steht.
 
 Ablauf:
 
@@ -186,7 +186,7 @@ Beginne mit einem einzelnen Testteam.
 ## 5. Export für Migration Manager (ab Version 0.20.0)
 
 1. Unter **Quellen** muss der UNC-Pfad jeder Quelle so eingetragen sein, wie ihn der Rechner mit dem Migrations-Agenten sieht (z. B. `\\nas-a\abteilungen`).
-2. Unter **Wellen → Export für Migration Manager** den Namen der Bibliothek prüfen: so, wie die Dokumentbibliothek in SharePoint angezeigt wird („Documents“ oder „Dokumente“).
+2. Auf der Seite des Bereichs unter **Liste für Migration Manager** den Namen der Bibliothek prüfen: so, wie die Dokumentbibliothek in SharePoint angezeigt wird („Documents“ oder „Dokumente“).
 3. Sind alle Zeilen bereit, die Datei herunterladen und in Migration Manager unter „Massen-Upload“ hochladen.
 4. In den Einstellungen von Migration Manager die Übernahme der Berechtigungen der Dateifreigabe ausschalten und festlegen, dass versteckte Dateien und Systemdateien nicht kopiert werden.
 5. **Zuerst nur eine Zeile testen** (Scan-Lauf in Migration Manager): Microsoft beschreibt nicht, ob Unterordner mit Komma im Namen in Anführungszeichen stehen dürfen und ob fehlende Zielordner angelegt werden.
@@ -194,7 +194,7 @@ Beginne mit einem einzelnen Testteam.
 
 ## 6. Nacharbeit am Ziel entfernen (ab Version 0.24.0)
 
-Auf der Export-Seite der Welle kann fileshift die Einträge der Liste „Nacharbeit am Ziel“ in
+Auf der Export-Seite des Bereichs kann fileshift die Einträge der Liste „Nacharbeit am Ziel“ in
 SharePoint suchen („Am Ziel nachsehen“) und nach deiner Bestätigung entfernen. Entferntes liegt
 danach im Papierkorb der Site.
 
@@ -211,7 +211,7 @@ Dafür braucht die App Schreibzugriff auf die betroffenen Sites. Zwei Wege:
    allen Sites zu ändern und zu löschen. Vergib die Berechtigung dann nur für die Zeit der
    Nacharbeit und entzieh sie danach wieder.
 
-fileshift entfernt nur in Sites, die es selbst angelegt hat, erst ab der Ruhephase der Welle, und
+fileshift entfernt nur in Sites, die es selbst angelegt hat, erst ab der Ruhephase des Bereichs, und
 nie dort, wo auch das Ziel einer anderen Zeile liegt.
 
 ## 7. Speicher in SharePoint (ab Version 0.25.0)
@@ -224,14 +224,14 @@ nie dort, wo auch das Ziel einer anderen Zeile liegt.
    Der Bericht von Microsoft hinkt einige Tage nach. Weicht er stark ab, schalte das Lesen aus und
    trag den Wert von Hand ein.
 
-Liegt freier Platz minus Bedarf einer Welle unter der Sicherheitsreserve, sperrt fileshift den
-Export dieser Welle und sagt, wie viel fehlt.
+Liegt freier Platz minus Bedarf eines Bereichs unter der Sicherheitsreserve, sperrt fileshift den
+Export dieses Bereichs und sagt, wie viel fehlt.
 
 ## 8. Berichte und Abgleich (ab Version 0.27.0)
 
-Nach einem Lauf in Migration Manager unter **Wellen → Berichte und Abgleich**:
+Nach einem Lauf in Migration Manager auf der Seite des Bereichs unter **Berichte und Abgleich**:
 
-1. In Migration Manager die Aufgaben der Welle markieren und den Zusammenfassungsbericht
+1. In Migration Manager die Aufgaben des Bereichs markieren und den Zusammenfassungsbericht
    herunterladen („Aggregate Summary Report.csv“), dann in fileshift hochladen.
 2. Für Aufgaben mit Fehlern den Aufgabenbericht herunterladen und daraus „ItemFailureReport.csv“
    hochladen, je Aufgabe einzeln.

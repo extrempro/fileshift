@@ -99,6 +99,27 @@
       "when": 1796310799077,
       "tag": "0013_share_move",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796326505121,
+      "tag": "0014_area_move",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796326505800,
+      "tag": "0015_waves_to_areas",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796326517424,
+      "tag": "0016_drop_waves",
+      "breakpoints": true
     }
   ]
 }

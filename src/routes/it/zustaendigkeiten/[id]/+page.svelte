@@ -2,9 +2,22 @@
 	import PersonSearch from '#lib/components/PersonSearch.svelte';
 	import { resolve } from '$app/paths';
 	import { describeTarget } from '#lib/mapping.ts';
+	import Chip from '#lib/components/Chip.svelte';
+	import { movePhaseChip } from '#lib/chips.ts';
+	import { formatBytes } from '#lib/findings.ts';
+	import {
+		MOVE_PHASES,
+		MOVE_PHASE_LABEL,
+		MOVE_PHASE_MEANING,
+		dayValue,
+		dueText,
+		formatDay
+	} from '#lib/move.ts';
 	let { data, form } = $props();
 	const a = $derived(data.area);
 	const roleLabel = { owner: 'verantwortlich', deputy: 'Vertretung' };
+	const m = $derived(data.move);
+	const due = $derived(dueText(m));
 </script>
 
 <svelte:head><title>{a.name} · Zuständigkeiten · fileshift</title></svelte:head>
@@ -21,6 +34,111 @@
 {#if a.missingOwner}
 	<p class="note bad" role="status">Dieser Bereich hat noch keine verantwortliche Person.</p>
 {/if}
+
+<section class="card" id="umzug">
+	<div class="card-head">
+		<h2>Frist und Umzug</h2>
+		<Chip kind={movePhaseChip(m.phase)} label={MOVE_PHASE_LABEL[m.phase]} />
+	</div>
+	{#if form?.moveMessage}<p class="note ok" role="status">{form.moveMessage}</p>{/if}
+
+	<h3>Frist für die Freigabe</h3>
+	<p class="due {due.kind}">{due.text}</p>
+	{#if m.dueNote}<p class="muted small">Grund der Verlängerung: {m.dueNote}</p>{/if}
+	<p class="muted small">
+		Bis zu diesem Tag sollen die Verantwortlichen ihre fünf Schritte erledigt und freigegeben haben.
+		Sie sehen die Frist oben in ihrer Bereichsansicht.
+	</p>
+	{#if data.isAdmin}
+		<form method="POST" action="?/frist" class="inline">
+			<label>
+				{m.dueDate ? 'Neue Frist' : 'Frist'}
+				<input
+					type="date"
+					name="due"
+					value={form?.dueValues?.due ?? dayValue(m.dueDate)}
+					aria-invalid={form?.dueErrors?.due ? 'true' : undefined}
+				/>
+			</label>
+			{#if m.dueDate}
+				<label class="grow">
+					Grund (nötig, wenn du verlängerst)
+					<input
+						type="text"
+						name="note"
+						maxlength="300"
+						value={form?.dueValues?.note ?? ''}
+						aria-invalid={form?.dueErrors?.note ? 'true' : undefined}
+					/>
+				</label>
+			{/if}
+			<button class="btn btn-secondary" type="submit">
+				{m.dueDate ? 'Frist ändern' : 'Frist setzen'}
+			</button>
+		</form>
+		{#if form?.dueErrors}
+			<p class="err" role="alert">{Object.values(form.dueErrors).join(' ')}</p>
+		{/if}
+		{#if m.dueDate}
+			<p class="muted small">Leeres Datum entfernt die Frist.</p>
+		{/if}
+	{/if}
+
+	<h3>Tag des Umzugs</h3>
+	<p><strong>{formatDay(m.cutoverDate)}</strong></p>
+	{#if data.isAdmin}
+		<form method="POST" action="?/termin" class="inline">
+			<label>
+				Tag des Umzugs
+				<input
+					type="date"
+					name="cutover"
+					value={form?.cutoverValue ?? dayValue(m.cutoverDate)}
+					aria-invalid={form?.cutoverError ? 'true' : undefined}
+				/>
+			</label>
+			<button class="btn btn-secondary" type="submit">Speichern</button>
+		</form>
+		{#if form?.cutoverError}<p class="err" role="alert">{form.cutoverError}</p>{/if}
+	{/if}
+
+	<h3>Stand des Umzugs</h3>
+	<p class="muted small">{MOVE_PHASE_MEANING[m.phase]}</p>
+	{#if data.isAdmin}
+		<form method="POST" action="?/phase" class="inline">
+			<label>
+				Stand
+				<select name="phase" value={m.phase}>
+					{#each MOVE_PHASES as p (p)}<option value={p}>{MOVE_PHASE_LABEL[p]}</option>{/each}
+				</select>
+			</label>
+			<button class="btn btn-secondary" type="submit">Stand setzen</button>
+			<span class="muted small">
+				Ab „Ruhephase“ kann der Bereich seine Freigabe nicht mehr zurücknehmen.
+			</span>
+		</form>
+	{/if}
+
+	<h3>Umziehen</h3>
+	<p class="muted small">
+		Geschätzter Bedarf in SharePoint: {formatBytes(Number(m.forecastBytes))}
+		{#if m.storage.light === 'tight' || m.storage.light === 'short'}
+			· <strong class="bad">Der Platz reicht nicht</strong>, bis zur Reserve fehlen
+			{formatBytes(m.storage.missingBytes)}
+		{/if}
+	</p>
+	<div class="inline">
+		<a class="btn btn-secondary" href={resolve('/it/zustaendigkeiten/[id]/export', { id: a.id })}>
+			Liste für Migration Manager
+		</a>
+		<a class="btn btn-secondary" href={resolve('/it/zustaendigkeiten/[id]/berichte', { id: a.id })}>
+			Berichte und Abgleich
+		</a>
+		<a class="btn btn-secondary" href={resolve('/it/zustaendigkeiten/[id]/ablage', { id: a.id })}>
+			Neue Ablage – Schritt für Schritt
+		</a>
+	</div>
+</section>
 
 <section class="card">
 	<h2>Personen</h2>
@@ -167,3 +285,20 @@
 		{#if form?.deleteError}<p class="err" role="alert">{form.deleteError}</p>{/if}
 	</section>
 {/if}
+
+<style>
+	.due {
+		font-weight: 600;
+		margin: 0 0 4px;
+	}
+	.due.overdue,
+	.bad {
+		color: var(--danger);
+	}
+	.due.soon {
+		color: var(--warn);
+	}
+	#umzug h3 {
+		margin: 18px 0 6px;
+	}
+</style>

@@ -30,7 +30,7 @@ export const actions = {
 	speichern: async ({ request, params, locals }) => {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
 		if (!isUuid(params.id)) error(404, 'Zeile nicht gefunden.');
-		const { input, errors } = await parseMappingForm(await request.formData());
+		const { input, errors } = await parseMappingForm(await request.formData(), params.id);
 		if (Object.keys(errors).length > 0) return fail(400, { errors, values: input });
 		const result = await updateMapping(params.id, input);
 		if (!result) error(404, 'Zeile nicht gefunden.');

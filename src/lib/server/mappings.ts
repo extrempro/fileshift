@@ -248,7 +248,46 @@ const KINDS: TargetKind[] = ['team', 'archive', 'nas'];
 const CHANNEL_TYPES: ChannelType[] = ['standard', 'private', 'shared'];
 
 /** Liest die Zielangaben aus einem Formular und prüft sie. */
-export async function parseMappingForm(form: FormData) {
+/**
+ * Ein Team oder Archiv gehört immer genau einem Bereich. Gibt den Namen des Bereichs zurück,
+ * dem das Ziel schon gehört; null, wenn es frei ist. `exceptId` ist die Zeile, die gerade geändert wird.
+ */
+export async function teamOwner(
+	target: { targetKind: TargetKind; teamName: string; areaId: string | null },
+	exceptId: string | null = null
+): Promise<string | null> {
+	if (target.targetKind === 'nas' || !target.areaId || !target.teamName.trim()) return null;
+	const rows = await getDb()
+		.select({ id: mappings.id, areaId: mappings.areaId, areaName: areas.name })
+		.from(mappings)
+		.innerJoin(areas, eq(areas.id, mappings.areaId))
+		.where(
+			and(
+				eq(mappings.targetKind, target.targetKind),
+				sql`lower(trim(${mappings.teamName})) = ${target.teamName.trim().toLowerCase()}`
+			)
+		);
+	const other = rows.find((r) => r.areaId !== target.areaId && r.id !== exceptId);
+	return other?.areaName ?? null;
+}
+
+/** Ziele, die sich heute mehrere Bereiche teilen (aus der Zeit vor dieser Regel). */
+export async function sharedTeams() {
+	const rows = await getDb()
+		.select({
+			kind: mappings.targetKind,
+			name: sql<string>`min(trim(${mappings.teamName}))`,
+			areas: sql<string[]>`array_agg(distinct ${areas.name} order by ${areas.name})`
+		})
+		.from(mappings)
+		.innerJoin(areas, eq(areas.id, mappings.areaId))
+		.where(sql`${mappings.targetKind} <> 'nas' and ${mappings.teamName} is not null`)
+		.groupBy(mappings.targetKind, sql`lower(trim(${mappings.teamName}))`)
+		.having(sql`count(distinct ${mappings.areaId}) > 1`);
+	return rows.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+export async function parseMappingForm(form: FormData, exceptId: string | null = null) {
 	const text = (key: string) => String(form.get(key) ?? '').trim();
 	const kind = text('targetKind') as TargetKind;
 	const type = text('channelType') as ChannelType;
@@ -267,6 +306,11 @@ export async function parseMappingForm(form: FormData) {
 			? await getDb().select({ id: areas.id }).from(areas).where(eq(areas.id, input.areaId))
 			: [];
 		if (known.length === 0) errors.areaId = 'Diesen Bereich gibt es nicht (mehr).';
+	}
+	if (!errors.teamName && !errors.areaId) {
+		const owner = await teamOwner(input, exceptId);
+		if (owner)
+			errors.teamName = `„${input.teamName.trim()}“ gehört schon zum Bereich „${owner}“. Ein Team oder Archiv gehört immer genau einem Bereich: Wähle einen anderen Namen oder denselben Bereich.`;
 	}
 	return { input, errors };
 }

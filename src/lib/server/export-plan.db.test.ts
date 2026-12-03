@@ -31,12 +31,6 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		).id;
 		ids.fin = (await createArea('Finanzen', false)).id;
 		ids.eink = (await createArea('Einkauf', false)).id;
-		const [wave] = await db.insert(s.waves).values({ name: 'Welle 1' }).returning();
-		ids.wave = wave.id;
-		const [other] = await db.insert(s.waves).values({ name: 'Welle 2' }).returning();
-		ids.other = other.id;
-		await db.update(s.areas).set({ waveId: wave.id }).where(eq(s.areas.id, ids.fin));
-		await db.update(s.areas).set({ waveId: other.id }).where(eq(s.areas.id, ids.eink));
 
 		const target = (
 			areaId: string,
@@ -65,7 +59,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		ids.old = (
 			await createMapping(src.id, 'Finanzen/Altbestand', null, target(ids.fin, 'team', 'Alt'))
 		).id;
-		// Zeile eines anderen Bereichs in einer anderen Welle, mitten im exportierten Ordner
+		// Zeile eines anderen Bereichs, mitten im exportierten Ordner
 		await createMapping(src.id, 'Finanzen/Einkauf', null, {
 			...target(ids.eink, 'team'),
 			teamName: 'Einkauf'
@@ -97,8 +91,8 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 	afterAll(closeTestDb);
 
 	it('sperrt, solange nichts freigegeben und angelegt ist', async () => {
-		const { waveExport } = await import('./export-plan.ts');
-		const plan = await waveExport(ids.wave);
+		const { areaExport } = await import('./export-plan.ts');
+		const plan = await areaExport(ids.fin);
 		expect(plan?.ready).toBe(false);
 		expect(plan?.rows.map((r) => r.sourcePath)).toEqual(['Finanzen', 'Finanzen/Controlling']);
 		expect(plan?.rows[0].problems).toEqual([
@@ -114,7 +108,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 	it('meldet fehlende und unbrauchbare Adressen', async () => {
 		const { getDb } = await import('./db/index.ts');
 		const s = await import('./db/schema.ts');
-		const { waveExport } = await import('./export-plan.ts');
+		const { areaExport } = await import('./export-plan.ts');
 		const db = getDb();
 		await db.update(s.areas).set({ releaseStatus: 'released' }).where(eq(s.areas.id, ids.fin));
 		await db
@@ -125,7 +119,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			.update(s.mappings)
 			.set({ targetSiteUrl: 'https://example.com/irgendwo' })
 			.where(eq(s.mappings.id, ids.priv));
-		const plan = await waveExport(ids.wave);
+		const plan = await areaExport(ids.fin);
 		expect(plan?.rows.map((r) => r.problems)).toEqual([
 			['Adresse des Dateiordners fehlt (Seite „Teams“)'],
 			['Adresse des Dateiordners ist keine SharePoint-Adresse']
@@ -135,7 +129,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 	it('schreibt die Datei und nennt die Nacharbeit', async () => {
 		const { getDb } = await import('./db/index.ts');
 		const s = await import('./db/schema.ts');
-		const { leftoversCsv, migrationCsv, saveLibraryName, waveExport } =
+		const { leftoversCsv, migrationCsv, saveLibraryName, areaExport } =
 			await import('./export-plan.ts');
 		const db = getDb();
 		await db
@@ -147,10 +141,20 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			.set({ targetSiteUrl: `${SITE}-Controlling/Shared%20Documents/Controlling` })
 			.where(eq(s.mappings.id, ids.priv));
 		await saveLibraryName('Dokumente', ids.actor);
-		const plan = (await waveExport(ids.wave))!;
+		const plan = (await areaExport(ids.fin))!;
 		expect(plan.ready).toBe(true);
 		expect(migrationCsv(plan).split('\r\n')).toEqual([
 			MIGRATION_HEADER,
+			`\\\\nas-a\\abt\\Finanzen,,,${SITE},Dokumente,General`,
+			`\\\\nas-a\\abt\\Finanzen\\Controlling,,,${SITE}-Controlling,Dokumente,Controlling/Ablage`,
+			''
+		]);
+		// Mehrere Bereiche in einer Datei: eine Kopfzeile, die Zeilen hintereinander
+		const { migrationCsvOf } = await import('./export-plan.ts');
+		expect(migrationCsvOf([plan, plan]).split('\r\n')).toEqual([
+			MIGRATION_HEADER,
+			`\\\\nas-a\\abt\\Finanzen,,,${SITE},Dokumente,General`,
+			`\\\\nas-a\\abt\\Finanzen\\Controlling,,,${SITE}-Controlling,Dokumente,Controlling/Ablage`,
 			`\\\\nas-a\\abt\\Finanzen,,,${SITE},Dokumente,General`,
 			`\\\\nas-a\\abt\\Finanzen\\Controlling,,,${SITE}-Controlling,Dokumente,Controlling/Ablage`,
 			''
@@ -186,11 +190,11 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		// Reicht der Platz in SharePoint nicht bis zur Reserve, ist der Export gesperrt
 		const { saveStorage } = await import('./storage.ts');
 		await saveStorage({ quotaGb: 100, reservePercent: 10, auto: false }, 95, ids.actor);
-		const tight = (await waveExport(ids.wave))!;
+		const tight = (await areaExport(ids.fin))!;
 		expect(tight.ready).toBe(false);
 		expect(tight.storageProblem).toContain('Der Platz in SharePoint reicht nicht');
 		await saveStorage({ quotaGb: 100, reservePercent: 10, auto: false }, 50, ids.actor);
-		expect((await waveExport(ids.wave))!.storageProblem).toBeNull();
+		expect((await areaExport(ids.fin))!.storageProblem).toBeNull();
 		await saveStorage({ quotaGb: null, reservePercent: 10, auto: false }, null, ids.actor);
 
 		const csv = leftoversCsv(plan);
@@ -201,7 +205,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 	it('sperrt wieder, wenn ein Blocker dazukommt', async () => {
 		const { getDb } = await import('./db/index.ts');
 		const s = await import('./db/schema.ts');
-		const { waveExport } = await import('./export-plan.ts');
+		const { areaExport } = await import('./export-plan.ts');
 		const db = getDb();
 		const [scan] = await db.select().from(s.scans).limit(1);
 		const [src] = await db.select().from(s.sources).limit(1);
@@ -212,23 +216,23 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			rule: 'invalid_char',
 			severity: 'blocker'
 		});
-		const plan = await waveExport(ids.wave);
+		const plan = await areaExport(ids.fin);
 		expect(plan?.ready).toBe(false);
 		expect(plan?.rows[0].problems).toEqual(['1 offene Blocker im Bereich']);
 	});
 
-	it('kennt leere und unbekannte Wellen', async () => {
+	it('kennt leere und unbekannte Bereiche', async () => {
 		const { getDb } = await import('./db/index.ts');
 		const s = await import('./db/schema.ts');
-		const { waveExport } = await import('./export-plan.ts');
-		expect(await waveExport('00000000-0000-4000-8000-00000000ffff')).toBeNull();
-		const [empty] = await getDb().insert(s.waves).values({ name: 'Leer' }).returning();
-		expect(await waveExport(empty.id)).toMatchObject({ rows: [], ready: false });
+		const { areaExport } = await import('./export-plan.ts');
+		expect(await areaExport('00000000-0000-4000-8000-00000000ffff')).toBeNull();
+		const [empty] = await getDb().insert(s.areas).values({ name: 'Leer' }).returning();
+		expect(await areaExport(empty.id)).toMatchObject({ rows: [], ready: false });
 	});
 	it('sieht am Ziel nach und entfernt nur, was sicher ist', async () => {
 		const { getDb } = await import('./db/index.ts');
 		const s = await import('./db/schema.ts');
-		const { cleanupWave } = await import('./cleanup.ts');
+		const { cleanupArea } = await import('./cleanup.ts');
 		const { createMapping } = await import('./mappings.ts');
 		const db = getDb();
 
@@ -304,10 +308,10 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 				return ok();
 			}
 		};
-		const states = (r: Awaited<ReturnType<typeof cleanupWave>>) =>
+		const states = (r: Awaited<ReturnType<typeof cleanupArea>>) =>
 			Object.fromEntries(r!.items.map((i) => [i.targetPath, i.state]));
 
-		const check = await cleanupWave(ids.wave, 'check', client);
+		const check = await cleanupArea(ids.fin, 'check', client);
 		expect(states(check)).toEqual({
 			'General/Altbestand': 'found',
 			'General/Controlling': 'found',
@@ -322,15 +326,15 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		expect(calls.some((c) => c.includes('General/Sicherung'))).toBe(false);
 
 		// Vor der Erstkopie wird nichts entfernt
-		const early = await cleanupWave(ids.wave, 'delete', client);
+		const early = await cleanupArea(ids.fin, 'delete', client);
 		expect(early).toMatchObject({ ok: false, items: [] });
 		expect(early!.error).toContain('erst nach der Erstkopie');
 
-		await db.update(s.waves).set({ phase: 'quiet' }).where(eq(s.waves.id, ids.wave));
+		await db.update(s.areas).set({ phase: 'quiet' }).where(eq(s.areas.id, ids.fin));
 		// Eine Site, die fileshift nicht (mehr) kennt, bleibt unberührt
 		await db.delete(s.provisionedChannels).where(eq(s.provisionedChannels.nameKey, 'controlling'));
 		calls.length = 0;
-		const done = await cleanupWave(ids.wave, 'delete', client);
+		const done = await cleanupArea(ids.fin, 'delete', client);
 		expect(done!.ok).toBe(true);
 		expect(states(done)).toMatchObject({
 			'General/Altbestand': 'deleted',
@@ -349,9 +353,9 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 
 		// Fehlende Berechtigung: verständliche Meldung, Abbruch
 		denied = true;
-		const refused = await cleanupWave(ids.wave, 'delete', client);
+		const refused = await cleanupArea(ids.fin, 'delete', client);
 		expect(refused!.ok).toBe(false);
 		expect(refused!.error).toContain('Schreibzugriff');
-		expect(await cleanupWave('00000000-0000-4000-8000-00000000ffff', 'check', client)).toBeNull();
+		expect(await cleanupArea('00000000-0000-4000-8000-00000000ffff', 'check', client)).toBeNull();
 	});
 });
