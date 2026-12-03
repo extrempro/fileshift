@@ -1,14 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Entry from '#lib/components/Entry.svelte';
 </script>
 
 <svelte:head><title>Abgemeldet · fileshift</title></svelte:head>
 
-<main class="center">
-	<div class="card box">
-		<h1>Du bist abgemeldet</h1>
-		<a class="btn btn-secondary" href={resolve('/anmelden')} data-sveltekit-reload>
-			Wieder anmelden
-		</a>
-	</div>
-</main>
+<Entry>
+	<h2>Du bist abgemeldet</h2>
+	<p>Deine Eingaben sind gespeichert. Du kannst jederzeit weitermachen.</p>
+	<a class="btn" href={resolve('/anmelden')} data-sveltekit-reload>Wieder anmelden</a>
+	<p class="fine">
+		Bei Microsoft 365 bist du weiter angemeldet. An einem gemeinsam genutzten Rechner melde dich
+		dort bitte ebenfalls ab.
+	</p>
+</Entry>
