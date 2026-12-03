@@ -1,6 +1,9 @@
 <script lang="ts">
 	import Chip from '#lib/components/Chip.svelte';
+	import SubFolders from '#lib/components/SubFolders.svelte';
+	import TeamsPreview from '#lib/components/TeamsPreview.svelte';
 	import Why from '#lib/components/Why.svelte';
+	import { resolve } from '$app/paths';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	import { describeTargetPlain } from '#lib/mapping.ts';
 	import { shareName } from '#lib/findings.ts';
@@ -22,6 +25,17 @@
 </header>
 
 <Why step={1} />
+
+{#if data.rows.length > 0}
+	<section class="card">
+		<h3>So sieht es in Teams aus</h3>
+		<p class="muted small">
+			Alle eure Ordner auf einen Blick: links der neue Ort, rechts der bisherige Ordner. Darunter
+			bestätigst du jeden Ordner einzeln.
+		</p>
+		<TeamsPreview preview={data.preview} shareName={shareName(data.help.shareName)} />
+	</section>
+{/if}
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
@@ -66,6 +80,13 @@
 								· {formatNumber(r.filesTotal)} Dateien · {formatBytes(r.bytesTotal)}
 							{/if}
 						</p>
+						{#if !r.missing}
+							<SubFolders
+								endpoint={resolve('/bereich/[id]/ordner', { id: data.area.id })}
+								sourceId={r.sourceId}
+								path={r.sourcePath}
+							/>
+						{/if}
 					</div>
 					<div class="arrow" aria-hidden="true">→</div>
 					<div>

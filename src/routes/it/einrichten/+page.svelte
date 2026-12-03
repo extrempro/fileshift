@@ -1,0 +1,263 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import FolderTree from '#lib/components/FolderTree.svelte';
+	import RoleForm from '#lib/components/RoleForm.svelte';
+	import TeamsPreview from '#lib/components/TeamsPreview.svelte';
+	import { formatBytes } from '#lib/findings.ts';
+	let { data, form } = $props();
+	let onlyOpen = $state(false);
+	const cov = $derived(data.tree.coverage);
+	const setup = $derived(data.setup);
+	const teamName = $derived(setup?.preview.teams[0]?.name ?? '');
+	const areaHref = (id: string) => `${resolve('/it/einrichten')}?bereich=${id}`;
+	const pct = $derived(cov.folders > 0 ? Math.round((cov.assigned / cov.folders) * 100) : 0);
+</script>
+
+<svelte:head><title>Bereiche einrichten · fileshift</title></svelte:head>
+
+<header class="page-head">
+	<div>
+		<h1>Bereiche einrichten</h1>
+		<p class="lead">
+			Links siehst du die Ordner aus dem letzten Scan. Hake an, was zusammengehört, und mach daraus
+			einen Bereich. Rechts legst du fest, was aus jedem Ordner wird: ein Team, ein Kanal oder ein
+			Archiv.
+		</p>
+	</div>
+	<div class="actions">
+		<a class="btn btn-secondary" href={resolve('/it/mapping')}>Alle Zuordnungen als Liste</a>
+		<a class="btn btn-secondary" href={resolve('/it/zustaendigkeiten')}>Bereiche und Personen</a>
+	</div>
+</header>
+
+<details class="card guide">
+	<summary>Wann ein Team, wann ein Kanal?</summary>
+	<ul>
+		<li>
+			<strong>Team:</strong> eine Gruppe von Menschen, die zusammenarbeitet. In der Regel ein Team je
+			Bereich.
+		</li>
+		<li><strong>Kanal:</strong> ein Thema dieser Gruppe. Alle im Team sehen ihn.</li>
+		<li>
+			<strong>Privater Kanal:</strong> ein Thema für einen Teil der Gruppe, zum Beispiel Löhne. Teams
+			erlaubt je Team höchstens 30 davon.
+		</li>
+		<li>
+			<strong>Ordner im Kanal:</strong> ein Unterordner, der nichts Eigenes braucht. Er kommt einfach
+			mit.
+		</li>
+		<li><strong>Archiv:</strong> Altes zum Nachschlagen, ohne eigenes Team.</li>
+		<li>
+			<strong>Neue Ablage:</strong> was nicht nach Teams gehört, etwa Programme oder Datenbanken.
+		</li>
+	</ul>
+</details>
+
+{#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
+{#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
+
+{#if !data.tree.scanned}
+	<p class="note">
+		Es gibt noch keinen abgeschlossenen Scan. Starte zuerst die Prüfung im
+		<a href={resolve('/it/pruefbericht')}>Prüfbericht</a>.
+	</p>
+{:else}
+	<div class="cols">
+		<form method="POST" class="card tree">
+			<div class="card-head">
+				<h2>Ordner</h2>
+				<span class="muted small">
+					{cov.assigned} von {cov.folders} zugeordnet ({pct} %) ·
+					{formatBytes(Number(cov.assignedBytes))} von {formatBytes(Number(cov.bytes))}
+				</span>
+			</div>
+			<label class="check">
+				<input type="checkbox" bind:checked={onlyOpen} />
+				Nur zeigen, was noch keinen Bereich hat
+			</label>
+
+			{#each data.tree.sources as s (s.id)}
+				<h3 class="source">Laufwerk „{s.name}“</h3>
+				{#if s.nodes.length === 0}
+					<p class="muted small">Im letzten Scan gab es hier keine Ordner.</p>
+				{:else}
+					<FolderTree
+						nodes={s.nodes}
+						{onlyOpen}
+						readonly={!data.isAdmin}
+						currentArea={setup?.area.id ?? null}
+					/>
+				{/if}
+			{/each}
+
+			{#if data.isAdmin}
+				<div class="picked">
+					<p class="small"><strong>Mit den angehakten Ordnern:</strong></p>
+					<div class="inline">
+						<label class="grow">
+							Name des neuen Bereichs
+							<input type="text" name="name" maxlength="80" value={form?.name ?? ''} />
+						</label>
+						<button class="btn" type="submit" formaction="?/neu">Neuer Bereich aus Auswahl</button>
+					</div>
+					{#if data.areas.length > 0}
+						<div class="inline">
+							<label class="grow">
+								Bestehender Bereich
+								<select name="areaId" value={setup?.area.id ?? ''}>
+									<option value="">bitte wählen</option>
+									{#each data.areas as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
+								</select>
+							</label>
+							<button class="btn btn-secondary" type="submit" formaction="?/hinzu">
+								Zu Bereich hinzufügen
+							</button>
+						</div>
+					{/if}
+					<p class="muted small">
+						Ein Ordner gilt für alles darunter. Einen Unterordner kannst du trotzdem eigens anhaken,
+						wenn er etwas Eigenes werden soll.
+					</p>
+				</div>
+			{/if}
+		</form>
+
+		<div class="side">
+			{#if setup}
+				<section class="card">
+					<div class="card-head">
+						<h2>Bereich „{setup.area.name}“</h2>
+						<a class="small" href={resolve('/it/einrichten')}>schließen</a>
+					</div>
+					<h3>So sieht es in Teams aus</h3>
+					<TeamsPreview preview={setup.preview} />
+					{#if setup.preview.privateChannels > 30}
+						<p class="note warn">
+							Teams erlaubt je Team höchstens 30 private Kanäle. Mach aus einigen einen gewöhnlichen
+							Kanal oder ein eigenes Team.
+						</p>
+					{/if}
+
+					<h3>Was aus jedem Ordner wird</h3>
+					{#if setup.folders.length === 0}
+						<p class="muted">Dieser Bereich hat noch keine Ordner. Hake links welche an.</p>
+					{/if}
+					{#each setup.folders as f (f.id + f.role)}
+						<RoleForm
+							areaId={setup.area.id}
+							mappingId={f.id}
+							path={f.sourcePath}
+							role={f.role}
+							target={f.target}
+							{teamName}
+							locked={!data.isAdmin || ['provisioned', 'migrated', 'done'].includes(f.status)}
+							error={form?.roleFor === f.id ? form.roleError : ''}
+						/>
+					{/each}
+					{#if setup.area.released}
+						<p class="note warn">
+							Dieser Bereich ist schon freigegeben. Änderst du ein Ziel, muss der Bereich neu
+							freigeben.
+						</p>
+					{/if}
+
+					<div class="go">
+						<a class="btn" href={resolve('/it/zustaendigkeiten/[id]', { id: setup.area.id })}>
+							Weiter: Verantwortliche und Frist eintragen
+						</a>
+					</div>
+				</section>
+			{:else}
+				<section class="card">
+					<h2>Bereiche</h2>
+					{#if data.areas.length === 0}
+						<p class="muted">
+							Noch kein Bereich. Hake links Ordner an und wähle „Neuer Bereich aus Auswahl“, oder
+							übernimm einen Vorschlag an einem Ordner.
+						</p>
+					{:else}
+						<p class="muted small">
+							Wähle einen Bereich, um seine Ordner und ihre Rollen zu sehen.
+						</p>
+						<ul class="areas">
+							{#each data.areas as a (a.id)}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- areaHref() baut mit resolve() -->
+								<li><a href={areaHref(a.id)}>{a.name}</a></li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+			{/if}
+		</div>
+	</div>
+{/if}
+
+<style>
+	.cols {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+		gap: 16px;
+		align-items: start;
+	}
+	@media (max-width: 1100px) {
+		.cols {
+			grid-template-columns: 1fr;
+		}
+	}
+	.side {
+		position: sticky;
+		top: 16px;
+		max-height: calc(100dvh - 32px);
+		overflow-y: auto;
+	}
+	@media (max-width: 1100px) {
+		.side {
+			position: static;
+			max-height: none;
+		}
+	}
+	.guide ul {
+		margin: 10px 0 0;
+		padding-left: 20px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.guide summary {
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.source {
+		margin: 16px 0 6px;
+		font-size: 14px;
+	}
+	.check {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		font-weight: 400;
+	}
+	.picked {
+		margin-top: 14px;
+		padding-top: 12px;
+		border-top: 1px solid var(--border-strong);
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.picked p {
+		margin: 0;
+	}
+	.side h3 {
+		margin: 16px 0 8px;
+	}
+	.areas {
+		margin: 0;
+		padding-left: 20px;
+	}
+	.go {
+		border-top: 1px solid var(--border);
+		margin-top: 8px;
+		padding-top: 14px;
+	}
+</style>

@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.36.0 · 03.12.2026 · Bereiche im Ordnerbaum einrichten
+
+- Neue Seite „Bereiche einrichten“ (ersetzt im Menü „Vorschläge“, „Mapping“ und „Zuständigkeiten“): links der Ordnerbaum aus dem letzten Scan mit Größe, Rechten, Alter, Hindernissen und Zuordnung; rechts der Bereich.
+- Ordner anhaken und daraus einen Bereich machen oder sie zu einem Bereich hinzufügen. fileshift schlägt je Ordner vor, was daraus wird, und sagt warum.
+- Je Ordner wählst du die Rolle: eigenes Team, Kanal, privater Kanal, Ordner im Kanal, Archiv oder neue Ablage. Die Vorschau „So sieht es in Teams aus“ zeigt das Ergebnis sofort.
+- Fertige Vorschläge lassen sich direkt am Ordner übernehmen; Sammelordner legst du im Baum fest.
+- Für die Verantwortlichen: Schritt 1 zeigt dieselbe Vorschau, und an jedem Ordner lassen sich die Unterordner aufklappen.
+- Die Mapping-Liste und die Seite je Bereich gibt es weiter; sie sind von der neuen Seite aus erreichbar.
+
 ## 0.35.0 · 03.12.2026 · Jeder Bereich zieht für sich um, mit Frist
 
 - Wellen gibt es nicht mehr. Jeder Bereich hat seinen eigenen Tag des Umzugs und seinen eigenen Stand (Vorbereitung, Ruhephase, Tag des Umzugs, abgeschlossen). Termine bestehender Wellen sind auf ihre Bereiche übergegangen.

@@ -1,0 +1,186 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import { areaOptions } from '#lib/server/areas.ts';
+import { isItAdmin } from '#lib/server/auth/access.ts';
+import { audit } from '#lib/server/audit.ts';
+import { isUuid } from '#lib/server/report.ts';
+import {
+	addFoldersToArea,
+	areaSetup,
+	createAreaFromFolders,
+	setFolderRole,
+	treeRoots,
+	type Pick
+} from '#lib/server/setup.ts';
+import {
+	applySuggestion,
+	loadSuggestions,
+	splitFolder,
+	unsplitFolder
+} from '#lib/server/suggestions.ts';
+import { isFolderRole } from '#lib/setup.ts';
+
+export async function load({ url, locals }) {
+	const chosen = url.searchParams.get('bereich');
+	const [tree, areas, setup] = await Promise.all([
+		treeRoots(),
+		areaOptions(),
+		isUuid(chosen) ? areaSetup(chosen) : null
+	]);
+	return { tree, areas, setup, isAdmin: isItAdmin(locals.principal) };
+}
+
+const MAX_PICKS = 200;
+
+/** Ein Ordner aus dem Formular: Kennung der Quelle (36 Zeichen), Schrägstrich, Pfad. */
+function parsePick(value: unknown): Pick | null {
+	if (typeof value !== 'string' || value.length < 38 || value.length > 4100) return null;
+	const sourceId = value.slice(0, 36);
+	const path = value.slice(37);
+	return isUuid(sourceId) && value[36] === '/' && path.length > 0 ? { sourceId, path } : null;
+}
+
+function picksOf(form: FormData): Pick[] {
+	return form
+		.getAll('ordner')
+		.slice(0, MAX_PICKS)
+		.map(parsePick)
+		.filter((p): p is Pick => p !== null);
+}
+
+function admin(locals: App.Locals): string {
+	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+	return locals.principal!.accountId;
+}
+
+const to = (areaId: string) => `/it/einrichten?bereich=${areaId}`;
+
+export const actions = {
+	/** Neuer Bereich aus den angehakten Ordnern. */
+	neu: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '');
+		const picks = picksOf(form);
+		const result = await createAreaFromFolders(name, picks);
+		if (!result.ok) return fail(400, { error: result.error, name: name.slice(0, 80) });
+		await audit({
+			accountId: actor,
+			action: 'bereich.aus_ordnern_angelegt',
+			objectType: 'area',
+			objectId: result.areaId,
+			after: { name: name.trim(), folders: picks.map((p) => p.path).slice(0, 50) }
+		});
+		redirect(303, to(result.areaId));
+	},
+
+	/** Angehakte Ordner in einen bestehenden Bereich aufnehmen. */
+	hinzu: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const form = await request.formData();
+		const areaId = form.get('areaId');
+		if (!isUuid(areaId)) return fail(400, { error: 'Bitte wähle einen Bereich.' });
+		const picks = picksOf(form);
+		const result = await addFoldersToArea(areaId, picks);
+		if (!result.ok) return fail(400, { error: result.error });
+		await audit({
+			accountId: actor,
+			action: 'bereich.ordner_aufgenommen',
+			objectType: 'area',
+			objectId: areaId,
+			after: { folders: picks.map((p) => p.path).slice(0, 50) }
+		});
+		redirect(303, to(areaId));
+	},
+
+	/** Rolle eines Ordners im Bereich ändern. */
+	rolle: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const form = await request.formData();
+		const areaId = form.get('areaId');
+		const mappingId = form.get('mappingId');
+		const role = form.get('role');
+		if (!isUuid(areaId) || !isUuid(mappingId) || !isFolderRole(role))
+			error(400, 'Ungültige Angabe.');
+		const result = await setFolderRole(areaId, mappingId, role, {
+			team: String(form.get('team') ?? '').slice(0, 200),
+			channel: String(form.get('channel') ?? '').slice(0, 200)
+		});
+		if (!result.ok) return fail(400, { roleFor: mappingId, roleError: result.error });
+		await audit({
+			accountId: actor,
+			action: result.after ? 'mapping.geaendert' : 'mapping.geloescht',
+			objectType: 'mapping',
+			objectId: mappingId,
+			before: result.before,
+			after: result.after ?? undefined
+		});
+		return { message: 'Die Rolle ist gespeichert.' };
+	},
+
+	/** Fertigen Vorschlag für einen Ordner übernehmen: Bereich, Team und private Kanäle. */
+	vorschlag: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const pick = parsePick((await request.formData()).get('vorschlag'));
+		if (!pick) error(400, 'Ungültige Angabe.');
+		const s = (await loadSuggestions()).find(
+			(x) => x.sourceId === pick.sourceId && x.path === pick.path
+		);
+		const result = await applySuggestion(pick.sourceId, pick.path, {
+			channelPaths: s?.channels.map((c) => c.path) ?? [],
+			ownerId: null
+		});
+		if (!result.ok) {
+			return fail(400, {
+				error:
+					result.reason === 'team'
+						? 'Ein Team oder Archiv mit diesem Namen gehört schon zu einem anderen Bereich. Hake den Ordner an und lege den Bereich selbst an.'
+						: 'Für diesen Ordner gibt es keinen fertigen Vorschlag (mehr). Hake ihn an und lege den Bereich selbst an.'
+			});
+		}
+		await audit({
+			accountId: actor,
+			action: 'vorschlag.uebernommen',
+			objectType: 'area',
+			objectId: result.areaId,
+			after: { path: pick.path, mappings: result.mappings }
+		});
+		redirect(303, to(result.areaId));
+	},
+
+	/** Ordner als Sammelordner behandeln: Zugeordnet werden dann die Ordner darunter. */
+	sammel: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const pick = parsePick((await request.formData()).get('sammel'));
+		if (!pick) error(400, 'Ungültige Angabe.');
+		const result = await splitFolder(pick.sourceId, pick.path);
+		if (result !== 'ok') {
+			return fail(400, {
+				error:
+					result === 'mapped'
+						? 'Dieser Ordner ist schon zugeordnet. Nimm ihn zuerst aus seinem Bereich.'
+						: result === 'empty'
+							? 'Dieser Ordner hat keine Unterordner.'
+							: 'Diesen Ordner gibt es im letzten Scan nicht mehr.'
+			});
+		}
+		await audit({ accountId: actor, action: 'ordner.aufgeteilt', after: { path: pick.path } });
+		return {
+			message: 'Der Ordner ist jetzt ein Sammelordner: Zugeordnet werden die Ordner darunter.'
+		};
+	},
+
+	/** Sammelordner wieder als gewöhnlichen Ordner behandeln. */
+	einzeln: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const pick = parsePick((await request.formData()).get('sammel'));
+		if (!pick) error(400, 'Ungültige Angabe.');
+		if (!(await unsplitFolder(pick.sourceId, pick.path)))
+			return fail(400, { error: 'Dieser Ordner war kein Sammelordner.' });
+		await audit({
+			accountId: actor,
+			action: 'ordner.aufteilung_aufgehoben',
+			after: { path: pick.path }
+		});
+		return { message: 'Der Ordner ist kein Sammelordner mehr.' };
+	}
+};

@@ -14,7 +14,7 @@
 	const links = {
 		'/it/quellen': resolve('/it/quellen'),
 		'/it/pruefbericht': resolve('/it/pruefbericht'),
-		'/it/vorschlaege': resolve('/it/vorschlaege'),
+		'/it/einrichten': resolve('/it/einrichten'),
 		'/it/zustaendigkeiten': resolve('/it/zustaendigkeiten'),
 		'/it/rueckfragen': resolve('/it/rueckfragen'),
 
@@ -42,7 +42,7 @@
 				note: 'Ordner mit Ziel',
 				pct: pct(f.mapped, folders),
 				kind: folders > 0 && f.unmapped === 0 ? 'done' : '',
-				href: links['/it/mapping']
+				href: links['/it/einrichten']
 			},
 			{
 				label: '3 · Abstimmung',
@@ -231,9 +231,8 @@
 	</div>
 	{#if data.areas.length === 0}
 		<p class="muted pad">
-			Noch kein Bereich. Übernimm einen <a href={links['/it/vorschlaege']}>Vorschlag</a> oder lege
-			unter
-			<a href={links['/it/zustaendigkeiten']}>Zuständigkeiten</a> einen Bereich an.
+			Noch kein Bereich. Unter <a href={links['/it/einrichten']}>Bereiche einrichten</a> machst du aus
+			Ordnern Bereiche.
 		</p>
 	{:else}
 		<div class="scroll">

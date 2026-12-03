@@ -43,6 +43,7 @@ export async function areaStructure(areaId: string) {
 		const own = wishes.filter((w) => w.reference === m.id);
 		return {
 			id: m.id,
+			sourceId: m.sourceId,
 			sourceName: m.sourceName,
 			sourcePath: m.sourcePath,
 			target: m.target,

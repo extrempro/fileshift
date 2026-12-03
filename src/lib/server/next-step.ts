@@ -16,7 +16,7 @@ export interface NextStep {
 	path:
 		| '/it/quellen'
 		| '/it/pruefbericht'
-		| '/it/vorschlaege'
+		| '/it/einrichten'
 		| '/it/zustaendigkeiten'
 		| '/it/rueckfragen'
 		| '/it/teams';
@@ -119,10 +119,10 @@ export function itNextStep(f: FlowNumbers): NextStep | null {
 	}
 	if (f.unmapped > 0) {
 		return {
-			title: `${n(f.unmapped, 'Ordner hat', 'Ordner haben')} noch kein Ziel.`,
-			text: 'Für jeden gibt es einen Vorschlag aus den bisherigen Rechten.',
-			path: '/it/vorschlaege',
-			label: 'Vorschläge ansehen'
+			title: `${n(f.unmapped, 'Ordner hat', 'Ordner haben')} noch keinen Bereich.`,
+			text: 'Im Ordnerbaum machst du aus Ordnern Bereiche; für viele gibt es einen Vorschlag.',
+			path: '/it/einrichten',
+			label: 'Bereiche einrichten'
 		};
 	}
 	if (f.areasWithoutOwner > 0) {

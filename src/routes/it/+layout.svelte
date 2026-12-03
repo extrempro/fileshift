@@ -13,6 +13,8 @@
 		label: string;
 		icon: IconName;
 		count?: number;
+		/** Weitere Pfade, bei denen der Punkt als aktuell gilt */
+		also?: string[];
 	}
 	// Das Menü folgt dem Ablauf des Umzugs. Nur fertige Bereiche erscheinen darin.
 	const groups: { label: string; items: Item[] }[] = $derived([
@@ -37,18 +39,13 @@
 			label: '2 · Planung',
 			items: [
 				{
-					path: '/it/vorschlaege',
-					href: resolve('/it/vorschlaege'),
-					label: 'Vorschläge',
-					icon: 'bulb',
-					count: data.openFolders
-				},
-				{ path: '/it/mapping', href: resolve('/it/mapping'), label: 'Mapping', icon: 'swap' },
-				{
-					path: '/it/zustaendigkeiten',
-					href: resolve('/it/zustaendigkeiten'),
-					label: 'Zuständigkeiten',
-					icon: 'users'
+					path: '/it/einrichten',
+					href: resolve('/it/einrichten'),
+					label: 'Bereiche einrichten',
+					icon: 'users',
+					count: data.openFolders,
+					// Die Seiten dahinter gehören dazu: Liste der Zuordnungen, Seite je Bereich
+					also: ['/it/mapping', '/it/zustaendigkeiten', '/it/vorschlaege']
 				}
 			]
 		},
@@ -87,8 +84,9 @@
 
 	// Unterseiten (z. B. ein einzelnes Mapping) gehören zum selben Menüpunkt. Verglichen
 	// wird mit dem festen Pfad: resolve() liefert auf dem Server relative Adressen.
-	const isCurrent = (path: string) =>
+	const under = (path: string) =>
 		page.url.pathname === path || (path !== '/it' && page.url.pathname.startsWith(path + '/'));
+	const isCurrent = (path: string, also: string[] = []) => under(path) || also.some(under);
 </script>
 
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -103,7 +101,7 @@
 				<div class="group-label" aria-hidden="true">{group.label}</div>
 				{#each group.items as item (item.path)}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
-					<a href={item.href} aria-current={isCurrent(item.path) ? 'page' : undefined}>
+					<a href={item.href} aria-current={isCurrent(item.path, item.also) ? 'page' : undefined}>
 						<span class="label"><Icon name={item.icon} /> {item.label}</span>
 						{#if item.count}
 							<span class="count">{item.count}<span class="visually-hidden"> offen</span></span>

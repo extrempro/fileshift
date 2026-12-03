@@ -233,6 +233,7 @@
 		<label>
 			Wie heißt die neue Ablage für Dateien, die nicht nach Teams umziehen?
 			<input
+				type="text"
 				name="shareName"
 				maxlength="60"
 				value={data.help.shareName}
@@ -270,6 +271,7 @@
 		<label>
 			Volume der NAS
 			<input
+				type="text"
 				name="volume"
 				maxlength="20"
 				value={nas.volume}
@@ -286,6 +288,7 @@
 		<label>
 			Name der Freigabe für die neue Ablage
 			<input
+				type="text"
 				name="share"
 				maxlength="80"
 				value={nas.share}
@@ -312,6 +315,7 @@
 		<label>
 			Name der Domäne, wie er dort steht
 			<input
+				type="text"
 				name="domain"
 				maxlength="64"
 				value={nas.domain}
@@ -323,6 +327,7 @@
 		<label>
 			Muster für die Gruppennamen
 			<input
+				type="text"
 				name="groupPattern"
 				maxlength="60"
 				value={nas.groupPattern}

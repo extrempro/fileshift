@@ -98,7 +98,7 @@
 	<p class="muted small">
 		Ordner der obersten Ebene und Unterordner von Sammelordnern aus dem letzten Scan, für die es
 		keine Zeile gibt. Unter
-		<a href={resolve('/it/vorschlaege')}>Vorschläge</a> steht für jeden ein Entwurf aus den Rechten.
+		<a href={resolve('/it/einrichten')}>Bereiche einrichten</a> ordnest du sie im Ordnerbaum zu.
 	</p>
 	<div class="scroll">
 		<table>

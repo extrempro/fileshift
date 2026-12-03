@@ -31,7 +31,7 @@ describe('itNextStep', () => {
 		};
 		expect(itNextStep({ ...all, sources: 0 })!.path).toBe('/it/quellen');
 		expect(itNextStep({ ...all, hasScan: false })!.path).toBe('/it/pruefbericht');
-		expect(itNextStep(all)!.path).toBe('/it/vorschlaege');
+		expect(itNextStep(all)!.path).toBe('/it/einrichten');
 		expect(itNextStep({ ...all, unmapped: 0 })!.path).toBe('/it/zustaendigkeiten');
 		expect(itNextStep({ ...all, unmapped: 0, areasWithoutOwner: 0 })!.path).toBe('/it/rueckfragen');
 		// Erst die Teams, dann der Tag des Umzugs, dann überschrittene Fristen
@@ -48,8 +48,8 @@ describe('itNextStep', () => {
 	});
 
 	it('formuliert Einzahl und Mehrzahl', () => {
-		expect(itNextStep({ ...base, unmapped: 1 })!.title).toBe('1 Ordner hat noch kein Ziel.');
-		expect(itNextStep({ ...base, unmapped: 3 })!.title).toBe('3 Ordner haben noch kein Ziel.');
+		expect(itNextStep({ ...base, unmapped: 1 })!.title).toBe('1 Ordner hat noch keinen Bereich.');
+		expect(itNextStep({ ...base, unmapped: 3 })!.title).toBe('3 Ordner haben noch keinen Bereich.');
 		expect(itNextStep({ ...base, openRequests: 1 })!.title).toContain('1 Rückfrage wartet');
 	});
 });
