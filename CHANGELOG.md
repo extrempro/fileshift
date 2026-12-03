@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.41.1 · 03.12.2026 · Bereiche einrichten springt nicht mehr zurück
+
+- Nach „Speichern“, „Zuordnung aufheben“, „Hinzufügen“ und den anderen Knöpfen bleibt die Seite, wo sie ist: Der Bereich rechts bleibt geöffnet, der Baum bleibt aufgeklappt, die Seite springt nicht nach oben.
+- Die Rückmeldung („Die Rolle ist gespeichert.“) steht jetzt in der rechten Spalte, die beim Scrollen sichtbar bleibt.
+
 ## 0.41.0 · 03.12.2026 · Rolle beim Anhaken wählen, Zuordnung aufheben, Version im Menü
 
 - Bereiche einrichten: An jedem angehakten Ordner wählst du unter „Wird zu“ gleich, was er wird: eigenes Team, Kanal, privater Kanal, Archiv oder neue Ablage. Ohne Angabe gilt der Vorschlag.

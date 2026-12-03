@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick, untrack } from 'svelte';
 	import FolderTree from './FolderTree.svelte';
 	import { resolve } from '$app/paths';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
@@ -10,7 +11,9 @@
 		level = 1,
 		onlyOpen = false,
 		readonly = false,
-		currentArea = null
+		currentArea = null,
+		keep = '',
+		onrefresh
 	}: {
 		nodes: TreeNode[];
 		level?: number;
@@ -19,6 +22,10 @@
 		readonly?: boolean;
 		/** Der Bereich, der rechts geöffnet ist: seine Ordner sind hervorgehoben */
 		currentArea?: string | null;
+		/** Hängt an jede Aktion, damit der geöffnete Bereich offen bleibt ("&bereich=…") */
+		keep?: string;
+		/** Wird gerufen, wenn nachgeladene Unterordner neu vom Server gekommen sind */
+		onrefresh?: () => void;
 	} = $props();
 
 	let open = $state<Record<string, boolean>>({});
@@ -33,6 +40,13 @@
 	const pickValue = (n: TreeNode) => `${n.sourceId}/${n.path}`;
 	const day = (d: Date | null) => (d ? new Date(d).toLocaleDateString('de-DE') : '–');
 
+	async function fetchKids(n: TreeNode): Promise<TreeNode[]> {
+		const url = `${resolve('/api/ordner')}?quelle=${n.sourceId}&pfad=${encodeURIComponent(n.path)}`;
+		const res = await fetch(url);
+		if (!res.ok) throw new Error(String(res.status));
+		return (await res.json()).nodes;
+	}
+
 	async function toggle(n: TreeNode) {
 		const next = !isOpen(n);
 		open[n.path] = next;
@@ -40,10 +54,7 @@
 		busy[n.path] = true;
 		failed[n.path] = false;
 		try {
-			const url = `${resolve('/api/ordner')}?quelle=${n.sourceId}&pfad=${encodeURIComponent(n.path)}`;
-			const res = await fetch(url);
-			if (!res.ok) throw new Error(String(res.status));
-			loaded[n.path] = (await res.json()).nodes;
+			loaded[n.path] = await fetchKids(n);
 		} catch {
 			failed[n.path] = true;
 			open[n.path] = false;
@@ -51,6 +62,29 @@
 			busy[n.path] = false;
 		}
 	}
+
+	// Nach einer Änderung kommen die Ordner neu vom Server: Nachgeladene Unterordner dann auch
+	// neu holen, damit ihre Zuordnung stimmt. Aufgeklappt bleibt, was aufgeklappt war.
+	let first = true;
+	$effect(() => {
+		const current = nodes;
+		if (first) {
+			first = false;
+			return;
+		}
+		untrack(() => {
+			for (const n of current) {
+				if (!loaded[n.path]) continue;
+				fetchKids(n)
+					.then(async (fresh) => {
+						loaded[n.path] = fresh;
+						await tick();
+						onrefresh?.();
+					})
+					.catch(() => {});
+			}
+		});
+	});
 </script>
 
 <ul class="level" role={level === 1 ? 'tree' : 'group'}>
@@ -130,7 +164,7 @@
 								· Rechte wie der Ordner darüber
 							{/if}
 						</div>
-						{#if ticked[n.path]}
+						{#if ticked[n.path] && !readonly && !n.container && !a?.own}
 							<label class="becomes">
 								Wird zu
 								<select name="rolle-{pickValue(n)}">
@@ -153,7 +187,7 @@
 									<button
 										class="linkbtn"
 										type="submit"
-										formaction="?/vorschlag"
+										formaction="?/vorschlag{keep}"
 										name="vorschlag"
 										value={pickValue(n)}
 									>
@@ -164,7 +198,7 @@
 									<button
 										class="linkbtn"
 										type="submit"
-										formaction="?/aufheben"
+										formaction="?/aufheben{keep}"
 										formnovalidate
 										name="aufheben"
 										value={a.mappingId}
@@ -177,7 +211,7 @@
 									<button
 										class="linkbtn"
 										type="submit"
-										formaction="?/einzeln"
+										formaction="?/einzeln{keep}"
 										name="sammel"
 										value={pickValue(n)}
 									>
@@ -187,7 +221,7 @@
 									<button
 										class="linkbtn"
 										type="submit"
-										formaction="?/sammel"
+										formaction="?/sammel{keep}"
 										name="sammel"
 										value={pickValue(n)}
 										title="Zugeordnet werden dann die Ordner darunter, nicht dieser Ordner selbst"
@@ -208,7 +242,15 @@
 					{#if kids(n)!.length === 0}
 						<p class="muted small indent">Keine Unterordner im letzten Scan.</p>
 					{:else}
-						<FolderTree nodes={kids(n)!} level={level + 1} {onlyOpen} {readonly} {currentArea} />
+						<FolderTree
+							nodes={kids(n)!}
+							level={level + 1}
+							{onlyOpen}
+							{readonly}
+							{currentArea}
+							{keep}
+							{onrefresh}
+						/>
 					{/if}
 				{/if}
 			</li>

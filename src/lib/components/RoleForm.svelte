@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import {
 		FOLDER_ROLES,
 		FOLDER_ROLE_LABEL,
@@ -35,7 +36,15 @@
 	const last = $derived(path.split('/').pop() ?? path);
 </script>
 
-<form method="POST" action="?/rolle" class="role">
+<!-- Ohne Neuladen: Die Seite bleibt, wo sie ist, und der Bereich bleibt geöffnet -->
+<form
+	method="POST"
+	action="?/rolle&bereich={areaId}"
+	class="role"
+	use:enhance={() =>
+		({ update }) =>
+			update({ reset: false })}
+>
 	<input type="hidden" name="areaId" value={areaId} />
 	<input type="hidden" name="mappingId" value={mappingId} />
 	<p class="path">{path}</p>
@@ -83,7 +92,7 @@
 			<button
 				class="undo"
 				type="submit"
-				formaction="?/aufheben"
+				formaction="?/aufheben&bereich={areaId}"
 				formnovalidate
 				name="aufheben"
 				value={mappingId}

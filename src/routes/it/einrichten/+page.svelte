@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import type { SubmitFunction } from '$app/forms';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import FolderTree from '#lib/components/FolderTree.svelte';
@@ -15,6 +18,9 @@
 		type PickRole
 	} from '#lib/setup.ts';
 	let { data, form } = $props();
+	const setup = $derived(data.setup);
+	// Der geöffnete Bereich bleibt offen, auch ohne JavaScript
+	const keep = $derived(setup ? `&bereich=${setup.area.id}` : '');
 	let onlyOpen = $state(false);
 	// Auswahl im Baum: nur für die Leiste unten; ohne JavaScript bleibt sie bedienbar
 	let picked = $state<{ name: string; role: PickRole | null }[]>([]);
@@ -22,10 +28,10 @@
 	let mode = $state<AddMode>('channels');
 	// svelte-ignore state_referenced_locally
 	let areaName = $state(form?.name ?? '');
-	function recount(e: Event) {
-		const boxes = (e.currentTarget as HTMLFormElement).querySelectorAll<HTMLInputElement>(
-			'input[name="ordner"]:checked'
-		);
+	let treeForm = $state<HTMLFormElement>();
+	function recount() {
+		if (!treeForm) return;
+		const boxes = treeForm.querySelectorAll<HTMLInputElement>('input[name="ordner"]:checked');
 		picked = [...boxes].map((b) => {
 			const role = b.closest('.row')?.querySelector('select')?.value;
 			return {
@@ -35,13 +41,25 @@
 		});
 		counted = true;
 	}
+	// Speichern ohne Neuladen: Die Seite bleibt an ihrer Stelle, der Baum bleibt aufgeklappt
+	const stay: SubmitFunction =
+		() =>
+		async ({ result, update }) => {
+			if (result.type === 'redirect') {
+				// eslint-disable-next-line svelte/no-navigation-without-resolve -- Adresse kommt von der eigenen Aktion
+				await goto(result.location, { refreshAll: true, reset: false });
+			} else {
+				await update({ reset: false });
+			}
+			await tick();
+			recount();
+		};
 	const none = $derived(counted && picked.length === 0);
 	// Mit JavaScript ist die Leiste klein, bis etwas angehakt ist
 	onMount(() => {
 		counted = true;
 	});
 	const cov = $derived(data.tree.coverage);
-	const setup = $derived(data.setup);
 	const teamName = $derived(setup?.preview.teams[0]?.name ?? '');
 	const areaHref = (id: string) => `${resolve('/it/einrichten')}?bereich=${id}`;
 	const pct = $derived(cov.folders > 0 ? Math.round((cov.assigned / cov.folders) * 100) : 0);
@@ -88,9 +106,6 @@
 	</ul>
 </details>
 
-{#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
-{#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
-
 {#if !data.tree.scanned}
 	<p class="note">
 		Es gibt noch keinen abgeschlossenen Scan. Starte zuerst die Prüfung im
@@ -98,11 +113,17 @@
 	</p>
 {:else}
 	<div class="cols">
-		<form method="POST" class="card tree" onchange={recount}>
+		<form
+			method="POST"
+			class="card tree"
+			onchange={recount}
+			bind:this={treeForm}
+			use:enhance={stay}
+		>
 			<!-- Die Eingabetaste im Namensfeld legt den Bereich an und löst keinen Knopf im Baum aus -->
 			<button
 				type="submit"
-				formaction="?/neu"
+				formaction="?/neu{keep}"
 				class="visually-hidden"
 				tabindex="-1"
 				aria-hidden="true"
@@ -131,6 +152,8 @@
 						{onlyOpen}
 						readonly={!data.isAdmin}
 						currentArea={setup?.area.id ?? null}
+						{keep}
+						onrefresh={recount}
 					/>
 				{/if}
 			{/each}
@@ -169,7 +192,7 @@
 							Name des neuen Bereichs
 							<input type="text" name="name" maxlength="80" bind:value={areaName} />
 						</label>
-						<button class="btn" type="submit" formaction="?/neu" disabled={none}>
+						<button class="btn" type="submit" formaction="?/neu{keep}" disabled={none}>
 							Neuen Bereich anlegen
 						</button>
 						{#if data.areas.length > 0}
@@ -180,7 +203,12 @@
 									{#each data.areas as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
 								</select>
 							</label>
-							<button class="btn btn-secondary" type="submit" formaction="?/hinzu" disabled={none}>
+							<button
+								class="btn btn-secondary"
+								type="submit"
+								formaction="?/hinzu{keep}"
+								disabled={none}
+							>
 								Hinzufügen
 							</button>
 						{/if}
@@ -194,6 +222,9 @@
 		</form>
 
 		<div class="side">
+			<!-- Rückmeldungen stehen hier, weil diese Spalte beim Scrollen sichtbar bleibt -->
+			{#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
+			{#if form?.error}<p class="note bad" role="alert">{form.error}</p>{/if}
 			{#if setup}
 				<section class="card">
 					<div class="card-head">
@@ -252,7 +283,7 @@
 								Bis hierhin ist in Microsoft 365 nichts angelegt; das passiert erst unter „Teams“.
 								Danach lässt sich die Zuordnung hier nicht mehr aufheben.
 							</p>
-							<form method="POST" action="?/aufloesen" class="inline">
+							<form method="POST" action="?/aufloesen" class="inline" use:enhance>
 								<input type="hidden" name="areaId" value={setup.area.id} />
 								<label class="check">
 									<input type="checkbox" name="sicher" value="1" />
@@ -305,6 +336,9 @@
 		.cols {
 			grid-template-columns: 1fr;
 		}
+	}
+	.side .note {
+		margin: 0 0 12px;
 	}
 	.side {
 		position: sticky;
