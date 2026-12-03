@@ -138,9 +138,6 @@ Einmalig vorzubereiten:
    Name der Freigabe, Schreibweise der Konten, Name der Domäne und das Muster für die Gruppennamen.
 5. Je Welle: die Gruppen im AD anlegen, die die Schritt-für-Schritt-Seite nennt (zwei je Bereich).
 
-Die Datei `docker-compose.sonderdaten.yml` und die Variablen `SONDERDATEN_UNC`, `NAS_SHARE_USER`
-und `NAS_SHARE_PASSWORD` werden dafür nicht gebraucht.
-
 ## 4. Teams anlegen (ab Version 0.17.0)
 
 fileshift legt Teams und Kanäle erst an, wenn du es je Team auslöst. Dafür braucht die

@@ -3,7 +3,7 @@
 #
 # Zugangsdaten nur in .env. Weitere Quellen nach dem Muster von quelle-1 ergänzen
 # und in fileshift unter „Quellen“ eintragen.
-# Die Sonderdaten-Freigabe (erst ab Etappe 6 nötig) steht in docker-compose.sonderdaten.yml.
+# Die neue Ablage außerhalb von Teams wird nicht eingebunden: fileshift schreibt nie auf die NAS.
 services:
   worker:
     environment:

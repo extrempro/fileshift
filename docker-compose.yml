@@ -1,8 +1,7 @@
 # fileshift: Anwendung, Worker und Datenbank. Werte kommen aus .env (Vorlage: .env.example).
 # Keine Secrets ins Repo. Zertifikat und Schlüssel der App-Registrierung liegen als
 # Dateien in ./secrets/ (nicht im Repo) und werden als Docker-Secrets eingebunden.
-# Freigaben der NAS: zusätzlich docker-compose.nas.yml (ab dem ersten Scan),
-# später docker-compose.sonderdaten.yml für die Sonderdaten-Freigabe.
+# Freigaben der NAS: zusätzlich docker-compose.nas.yml (ab dem ersten Scan).
 #   docker compose up -d
 #   docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d
 
