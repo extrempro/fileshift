@@ -2,7 +2,7 @@
  * Erklärtexte der Bereichsansicht: was geschieht, wie und warum
  * (docs/spec.md, Abschnitt 9). Keine Server-Abhängigkeiten.
  */
-import { AREA_RULES } from './findings.ts';
+import { AREA_RULES, decisionLabel, shareName } from './findings.ts';
 
 export type AreaStep = 1 | 2 | 3 | 4 | 5;
 
@@ -53,7 +53,7 @@ export const STEP_HELP: Record<AreaStep, StepHelp> = {
 		short: 'Du entscheidest über Dateien, die nicht gut nach Teams passen, und über alte Ordner.',
 		task: 'Entscheide für jede Gruppe, was mit den Dateien geschehen soll. Dann speichern.',
 		doneWhen:
-			'jede Gruppe entschieden und gespeichert ist. Bleiben Dateien auf dem Laufwerk, legst du ganz unten noch fest, wer sie dort öffnen darf',
+			'jede Gruppe entschieden und gespeichert ist. Kommen Dateien nicht mit nach Teams, legst du ganz unten noch fest, wer sie an ihrem neuen Ort öffnen darf',
 		why: 'Manche Dateien lassen sich in Teams schlecht benutzen, zum Beispiel Datenbanken oder sehr große Dateien. Anderes wird vielleicht gar nicht mehr gebraucht.',
 		then: 'Deine Entscheidung wird festgehalten. Verschoben oder gelöscht wird dadurch nichts; löschen könnt nur ihr selbst auf dem Laufwerk. Bis zur Freigabe kannst du jede Entscheidung ändern.'
 	},
@@ -171,36 +171,42 @@ export const NOT_MOVING: { title: string; text: string }[] = [
 	}
 ];
 
+/** Was nicht nach Teams umzieht; die neue Ablage trägt den Namen, den die IT eingetragen hat. */
+export function notMoving(customShareName = ''): { title: string; text: string }[] {
+	return NOT_MOVING.map((n, i) =>
+		i === 0 ? { ...n, text: `${n.text} Sie kommen in „${shareName(customShareName)}“.` } : n
+	);
+}
+
 /** Was jede Entscheidung in Schritt 4 konkret bedeutet. */
-export const DECISION_HELP: { label: string; where: string; when: string }[] = [
-	{
-		label: 'Zieht mit um',
-		where: 'An den neuen Ort in Teams, wie alle anderen Dateien.',
-		when: 'Am Tag des Umzugs.'
-	},
-	{
-		label: 'Zieht mit um, danach ist etwas zu tun',
-		where: 'An den neuen Ort in Teams.',
-		when: 'Am Tag des Umzugs. Danach richtet ihr die Dateien am neuen Ort neu ein; die IT hilft, wenn ihr nicht weiterkommt.'
-	},
-	{
-		label: 'Kommt woanders hin',
-		where: 'An einen Ort, den die IT mit dir abspricht, zum Beispiel ins Postfach.',
-		when: 'Die IT meldet sich vor dem Umzug bei dir.'
-	},
-	{
-		label: 'Bleibt auf dem Laufwerk',
-		where:
-			'In einen eigenen Ordner eures Bereichs auf dem bisherigen Speicher. Du legst fest, wer die Dateien dort öffnen oder ändern darf.',
-		when: 'Die IT verschiebt die Dateien am Tag des Umzugs dorthin.'
-	},
-	{
-		label: 'Wird nicht mehr gebraucht',
-		where:
-			'Nirgendwohin: Ihr löscht die Dateien selbst auf dem Laufwerk. Löscht sie niemand, bleiben sie auf dem alten Laufwerk liegen und sind weg, wenn es abgeschaltet wird.',
-		when: 'Vor der Ruhephase. fileshift und die IT löschen nichts für euch.'
-	}
-];
+export function decisionHelp(
+	customShareName = ''
+): { label: string; where: string; when: string }[] {
+	return [
+		{
+			label: decisionLabel('move'),
+			where: 'An den neuen Ort in Teams, wie alle anderen Dateien.',
+			when: 'Am Tag des Umzugs.'
+		},
+		{
+			label: decisionLabel('move_rework'),
+			where: 'An den neuen Ort in Teams.',
+			when: 'Am Tag des Umzugs. Danach richtet ihr die Dateien am neuen Ort neu ein; die IT hilft, wenn ihr nicht weiterkommt.'
+		},
+		{
+			label: decisionLabel('keep_nas', customShareName),
+			where:
+				'Nicht nach Teams, sondern in einen eigenen Ordner eures Bereichs auf dem Speicher der IT. Du legst fest, wer die Dateien dort öffnen oder ändern darf.',
+			when: 'Die IT verschiebt die Dateien am Tag des Umzugs dorthin.'
+		},
+		{
+			label: decisionLabel('delete'),
+			where:
+				'Nirgendwohin: Ihr löscht die Dateien selbst auf dem Laufwerk. Löscht sie niemand, bleiben sie auf dem alten Laufwerk liegen und sind weg, wenn es abgeschaltet wird.',
+			when: 'Vor der Ruhephase. fileshift und die IT löschen nichts für euch.'
+		}
+	];
+}
 
 /** Ein Schritt mit seinem Stand, wie ihn die Bereichsansicht kennt. */
 export interface GuideStep {

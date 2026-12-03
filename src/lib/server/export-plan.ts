@@ -35,7 +35,7 @@ import { loadStorage } from './storage.ts';
 import { waveForecasts } from './waves.ts';
 
 /** Entscheidungen aus Schritt 4, bei denen die Dateien nicht ans Ziel gehören. */
-const STAYS: string[] = ['keep_nas', 'delete', 'other_target'];
+const STAYS: string[] = ['keep_nas', 'delete'];
 const PROVISIONED = ['provisioned', 'migrated', 'done'];
 
 export async function loadLibraryName(): Promise<string> {

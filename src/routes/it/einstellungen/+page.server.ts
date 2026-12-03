@@ -46,7 +46,11 @@ export const actions = {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
 		const form = await request.formData();
 		const result = await saveHelpTexts(
-			{ contact: form.get('contact'), special: form.get('special') },
+			{
+				contact: form.get('contact'),
+				special: form.get('special'),
+				shareName: form.get('shareName')
+			},
 			locals.principal!.accountId
 		);
 		await audit({
@@ -55,8 +59,16 @@ export const actions = {
 			objectType: 'setting',
 			objectId: 'help.texts',
 			// nur ob etwas eingetragen ist: Die Texte können Namen enthalten
-			before: { contact: result.before.contact !== '', special: result.before.special !== '' },
-			after: { contact: result.after.contact !== '', special: result.after.special !== '' }
+			before: {
+				contact: result.before.contact !== '',
+				special: result.before.special !== '',
+				shareName: result.before.shareName !== ''
+			},
+			after: {
+				contact: result.after.contact !== '',
+				special: result.after.special !== '',
+				shareName: result.after.shareName !== ''
+			}
 		});
 		return {
 			helpMessage: 'Die Texte sind gespeichert und erscheinen ab sofort in der Bereichsansicht.'

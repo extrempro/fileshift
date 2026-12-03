@@ -85,6 +85,13 @@
       "when": 1796248794086,
       "tag": "0011_migration_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796299689148,
+      "tag": "0012_remove_other_target",
+      "breakpoints": true
     }
   ]
 }

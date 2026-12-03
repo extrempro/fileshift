@@ -84,7 +84,7 @@ export async function areaChecklist(areaId: string) {
 					: special.progress.pendingGroups > 0
 						? `${plural(special.progress.pendingGroups, 'Gruppe ist', 'Gruppen sind')} noch offen`
 						: special.progress.pendingRights > 0
-							? `Zugriff auf dem Laufwerk: ${plural(special.progress.pendingRights, 'Person', 'Personen')} offen`
+							? `Zugriff außerhalb von Teams: ${plural(special.progress.pendingRights, 'Person', 'Personen')} offen`
 							: `${plural(special.progress.groups, 'Gruppe', 'Gruppen')} entschieden`
 		}
 	];

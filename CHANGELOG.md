@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.31.0 · 03.12.2026 · Schritt 4: neue Ablage außerhalb von Teams statt „Bleibt auf dem Laufwerk“
+
+- „Bleibt auf dem Laufwerk“ heißt jetzt „Kommt in die Ablage außerhalb von Teams“. Gemeint war schon immer der neue Ordner des Bereichs außerhalb von Teams, nicht das alte Laufwerk.
+- Den Namen dieser Ablage legt die IT in den Einstellungen fest; er erscheint dann überall in der Bereichsansicht.
+- „Kommt woanders hin“ gibt es nicht mehr. Bereiche, die das gewählt hatten, entscheiden für diese Gruppen neu; ihre Freigabe ist dafür aufgehoben.
+- Für alte E-Mail-Archive aus Outlook ist der Vorschlag jetzt die neue Ablage.
+- Der Hinweis für die IT ist bei jeder Entscheidung freiwillig.
+
 ## 0.30.1 · 03.12.2026 · Nur umbenennen, nichts verschieben
 
 - Schritt 2 sagt jetzt deutlich: Bitte nur umbenennen, nichts verschieben, und die Ordner aus Schritt 1 selbst so lassen. Dazu steht, warum.

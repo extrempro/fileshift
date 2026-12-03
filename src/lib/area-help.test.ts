@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	DECISION_HELP,
 	HELP_STEPS,
 	NOT_MOVING,
 	STEP_HELP,
@@ -11,6 +10,8 @@ import {
 	referenceStep,
 	stepGuide,
 	stepReference,
+	decisionHelp,
+	notMoving,
 	type GuideStep
 } from './area-help.ts';
 
@@ -35,7 +36,7 @@ describe('Texte der Schritte', () => {
 			...Object.values(STEP_HELP).flatMap((h) => Object.values(h)),
 			...TERMS.flatMap((t) => [t.term, t.meaning]),
 			...NOT_MOVING.flatMap((n) => [n.title, n.text]),
-			...DECISION_HELP.flatMap((d) => [d.label, d.where, d.when])
+			...decisionHelp().flatMap((d) => [d.label, d.where, d.when])
 		].join(' ');
 		for (const word of [
 			'Pfad',
@@ -47,6 +48,21 @@ describe('Texte der Schritte', () => {
 		]) {
 			expect(all).not.toContain(word);
 		}
+	});
+});
+
+describe('Neue Ablage außerhalb von Teams', () => {
+	it('heißt so, wie die IT sie nennt, sonst nach dem Standard', () => {
+		expect(decisionHelp().map((d) => d.label)).toEqual([
+			'Zieht mit um',
+			'Zieht mit um, danach ist etwas zu tun',
+			'Kommt in die Ablage außerhalb von Teams',
+			'Wird nicht mehr gebraucht'
+		]);
+		expect(decisionHelp(' Sonderablage ')[2].label).toBe('Kommt nach „Sonderablage“');
+		expect(notMoving()[0].text).toContain('„Ablage außerhalb von Teams“');
+		expect(notMoving('Sonderablage')[0].text).toContain('„Sonderablage“');
+		expect(notMoving('Sonderablage')[1]).toEqual(NOT_MOVING[1]);
 	});
 });
 

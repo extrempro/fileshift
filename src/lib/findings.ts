@@ -259,30 +259,50 @@ export function areaHint(rule: string, path: string, details: unknown): string {
  * Schritt „Alte Daten und Sonderfälle“: Dateien, über die der Bereich entscheidet
  * (docs/spec.md, Abschnitt 12).
  */
-export type SpecialDecision = 'move' | 'move_rework' | 'other_target' | 'keep_nas' | 'delete';
+export type SpecialDecision = 'move' | 'move_rework' | 'keep_nas' | 'delete';
+
+export const SPECIAL_DECISION_ORDER: SpecialDecision[] = [
+	'move',
+	'move_rework',
+	'keep_nas',
+	'delete'
+];
+
+/** So heißt die neue Ablage für Dateien, die nicht nach Teams umziehen, solange die IT keinen Namen einträgt. */
+export const SHARE_NAME_DEFAULT = 'Ablage außerhalb von Teams';
+export const MAX_SHARE_NAME = 60;
 
 export const SPECIAL_DECISIONS: Record<SpecialDecision, { label: string; meaning: string }> = {
-	move: { label: 'Zieht mit um', meaning: 'Die Dateien kommen mit an den neuen Ort.' },
+	move: { label: 'Zieht mit um', meaning: 'Die Dateien kommen mit an den neuen Ort in Teams.' },
 	move_rework: {
 		label: 'Zieht mit um, danach ist etwas zu tun',
 		meaning:
-			'Die Dateien kommen mit. Danach richtet ihr sie am neuen Ort neu ein; die IT hilft, wenn ihr nicht weiterkommt.'
-	},
-	other_target: {
-		label: 'Kommt woanders hin',
-		meaning: 'Die IT sucht mit dir einen passenden Ort. Schreib kurz dazu, was du brauchst.'
+			'Die Dateien kommen mit nach Teams. Danach richtet ihr sie am neuen Ort neu ein; die IT hilft, wenn ihr nicht weiterkommt.'
 	},
 	keep_nas: {
-		label: 'Bleibt auf dem Laufwerk',
+		label: `Kommt in die ${SHARE_NAME_DEFAULT}`,
 		meaning:
-			'Die Dateien kommen in einen eigenen Ordner eures Bereichs auf dem bisherigen Speicher.'
+			'Die Dateien ziehen nicht nach Teams. Sie kommen in einen eigenen Ordner eures Bereichs auf dem Speicher der IT. Wer sie dort öffnen darf, legst du unten fest.'
 	},
 	delete: {
 		label: 'Wird nicht mehr gebraucht',
 		meaning:
-			'Ihr löscht die Dateien selbst auf dem Laufwerk, bevor die Ruhephase beginnt. fileshift löscht nichts. Was niemand löscht, bleibt auf dem alten Laufwerk zurück.'
+			'Ihr löscht die Dateien selbst auf dem Laufwerk, bevor die Ruhephase beginnt. fileshift löscht nichts. Was niemand löscht, bleibt auf dem alten Laufwerk zurück und ist weg, wenn es abgeschaltet wird.'
 	}
 };
+
+/** Der Name der neuen Ablage: der Eintrag der IT oder der Standard. */
+export function shareName(custom: string | null | undefined): string {
+	return custom?.trim() || SHARE_NAME_DEFAULT;
+}
+
+/** Bezeichnung einer Entscheidung; die neue Ablage trägt den Namen, den die IT eingetragen hat. */
+export function decisionLabel(decision: SpecialDecision, customShareName = ''): string {
+	const custom = customShareName.trim();
+	return decision === 'keep_nas' && custom
+		? `Kommt nach „${custom}“`
+		: SPECIAL_DECISIONS[decision].label;
+}
 
 export interface SpecialRuleText {
 	title: string;
@@ -292,14 +312,14 @@ export interface SpecialRuleText {
 	options: SpecialDecision[];
 }
 
-const ALL: SpecialDecision[] = ['move', 'move_rework', 'other_target', 'keep_nas', 'delete'];
+const ALL: SpecialDecision[] = SPECIAL_DECISION_ORDER;
 
 export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
 	too_large: {
 		title: 'Dateien über 250 GB',
 		why: 'So große Dateien nimmt Teams nicht an. Sie können nicht mit umziehen.',
 		suggested: 'keep_nas',
-		options: ['keep_nas', 'other_target', 'delete']
+		options: ['keep_nas', 'delete']
 	},
 	very_large: {
 		title: 'Sehr große Dateien',
@@ -315,8 +335,8 @@ export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
 	},
 	type_pst: {
 		title: 'Alte E-Mail-Archive aus Outlook',
-		why: 'Das sind Dateien mit der Endung .pst, in denen Outlook früher E-Mails abgelegt hat. In Teams lassen sie sich nicht öffnen; die E-Mails gehören ins Postfach.',
-		suggested: 'other_target',
+		why: 'Das sind Dateien mit der Endung .pst, in denen Outlook früher E-Mails abgelegt hat. In Teams lassen sie sich nicht öffnen. Braucht ihr die E-Mails noch im Postfach, bitte die IT um Hilfe.',
+		suggested: 'keep_nas',
 		options: ALL
 	},
 	type_onenote: {
@@ -346,5 +366,5 @@ export const OLD_GROUP: SpecialRuleText = {
 	title: 'Alter Ordner',
 	why: 'In diesem Ordner wurde seit über drei Jahren fast nichts mehr geändert. Vielleicht muss nicht alles mit nach Teams.',
 	suggested: 'move',
-	options: ['move', 'other_target', 'keep_nas', 'delete']
+	options: ['move', 'keep_nas', 'delete']
 };

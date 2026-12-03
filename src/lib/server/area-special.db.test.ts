@@ -130,8 +130,13 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 		expect(await save('too_large', 'move')).toBe('invalid'); // über 250 GB kann nicht umziehen
 		expect(await save('very_large', 'quatsch')).toBe('invalid');
 		expect(await save(`old:${ids.m2}`, 'move_rework')).toBe('invalid');
-		expect(await save('very_large', 'other_target', ' ')).toBe('note');
-		expect(await save('very_large', 'other_target', '  Bitte auf den Videoserver  ')).toBe('ok');
+		// „Kommt woanders hin“ gibt es nicht mehr
+		expect(await save('very_large', 'other_target', 'Bitte auf den Videoserver')).toBe('invalid');
+		expect(await save('very_large', 'keep_nas', '  Bitte bald  ')).toBe('ok');
+		expect((await specialGroups(ids.area)).find((x) => x.key === 'very_large')).toMatchObject({
+			decision: 'keep_nas',
+			note: 'Bitte bald'
+		});
 		expect(await save('very_large', 'move')).toBe('ok');
 		const g = (await specialGroups(ids.area)).find((x) => x.key === 'very_large')!;
 		expect(g).toMatchObject({ decision: 'move', note: '' });

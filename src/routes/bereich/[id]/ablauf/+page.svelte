@@ -2,13 +2,14 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
-		NOT_MOVING,
 		STEP_HELP,
 		TERMS,
 		TIMELINE,
+		notMoving,
 		firstOpenStep,
 		type AreaStep
 	} from '#lib/area-help.ts';
+	import { shareName } from '#lib/findings.ts';
 	import { formatDay } from '#lib/waves.ts';
 	let { data } = $props();
 	const stepNrs: AreaStep[] = [1, 2, 3, 4, 5];
@@ -121,10 +122,12 @@
 	<h3>Was nicht nach Teams umzieht</h3>
 	<p>
 		Nicht alles ist in Teams gut aufgehoben. Nichts davon verschwindet einfach: In Schritt 4
-		entscheidest du je Gruppe, was damit geschieht.
+		entscheidest du je Gruppe, was damit geschieht. Was nicht nach Teams soll, kommt in „{shareName(
+			data.help.shareName
+		)}“: einen eigenen Ordner eures Bereichs, der nicht in Teams liegt.
 	</p>
 	<dl class="terms">
-		{#each NOT_MOVING as n (n.title)}
+		{#each notMoving(data.help.shareName) as n (n.title)}
 			<div>
 				<dt>{n.title}</dt>
 				<dd>{n.text}</dd>
@@ -133,7 +136,7 @@
 	</dl>
 	{#if data.help.special}
 		<p class="special">
-			<strong>Dateien, die auf dem Laufwerk bleiben:</strong>
+			<strong>So erreichst du später „{shareName(data.help.shareName)}“:</strong>
 			{data.help.special}
 		</p>
 	{/if}

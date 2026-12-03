@@ -271,12 +271,12 @@ Erklärungen für die Verantwortlichen:
 - **„IT um Hilfe bitten“** steht unter jedem Schritt und führt auf die Seite „Hilfe von der IT“: Bitte zu einem Schritt oder allgemein, dazu alle Bitten des Bereichs mit den Antworten. Die Bitte ist eine Rückfrage der Art „Hilfe“ mit dem Bezug `step:<Nr>` (0 = allgemein).
 - **Nur umbenennen, nicht verschieben**: Schritt 2 und „So läuft der Umzug“ sagen ausdrücklich, dass der Bereich Namen ändert, aber nichts an eine andere Stelle verschiebt und die Ordner aus Schritt 1 selbst nicht umbenennt. Sonst stimmen Zuordnung und Zugriffslisten nicht mehr. Die Kürz-Vorschläge nennen nur Ordner unterhalb des zugeordneten Ordners.
 - **Sprache**: einfache Wörter ohne Fachbegriffe („Laufwerk“, „Tag des Umzugs“, „lange Namen“ statt „Pfad“). Besitzer sehen das neue Team schon vor dem Umzug; die Texte sagen, dass sie sich umsehen dürfen, dort aber noch nicht arbeiten.
-- **Texte der IT** (Einstellungen): wer bei Fragen hilft und wie man die Dateien erreicht, die auf dem Laufwerk bleiben. Beide sind freiwillig, höchstens 600 Zeichen lang und werden als reiner Text gezeigt.
+- **Texte der IT** (Einstellungen): wer bei Fragen hilft, wie die neue Ablage außerhalb von Teams für die Bereiche heißt (höchstens 60 Zeichen, eine Zeile; leer: „Ablage außerhalb von Teams“) und wie man sie erreicht. Alle sind freiwillig, die beiden Texte höchstens 600 Zeichen lang; gezeigt wird alles als reiner Text.
 
 1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
 2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So behebst du es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
 3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, Hinweisen aus Entra (andere Abteilung, Konto deaktiviert), Rolle (Besitzer oder Mitglied) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
-4. **Alte Daten und Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, anderes Ziel, bleibt auf der NAS, löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
+4. **Alte Daten und Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, neue Ablage außerhalb von Teams (Sonderdaten-Freigabe), löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
 5. **Freigeben** – nur möglich, wenn keine Blocker offen sind und alle Entscheidungen getroffen sind.
 
 Einzelheiten zu Schritt 1:
@@ -312,10 +312,10 @@ Einzelheiten zu Schritt 3:
 Einzelheiten zu Schritt 4:
 
 - Gruppen: je Art der Funde im Bereich (über 250 GB, sehr groß, Access, PST, OneNote, CAD, Programme) und je zugeordnetem Ordner, in dem über 90 % der Dateien seit 3 Jahren unverändert sind („Alter Bestand“).
-- Je Gruppe schlägt fileshift eine Entscheidung vor; die Vorschläge sind fest hinterlegt. Dateien über 250 GB können nicht umziehen, Altbestand kennt keine Nacharbeit. „Kommt woanders hin“ braucht einen Hinweis für die IT.
+- Je Gruppe schlägt fileshift eine Entscheidung vor; die Vorschläge sind fest hinterlegt. Dateien über 250 GB können nicht umziehen, Altbestand kennt keine Nacharbeit. Ein Hinweis für die IT ist freiwillig. Dass Dateien auf dem alten Laufwerk bleiben oder die IT von Hand einen anderen Ort sucht, gibt es als Entscheidung nicht: Was nicht nach Teams umzieht, kommt in die Sonderdaten-Freigabe. In der Bereichsansicht heißt sie so, wie die IT sie in den Einstellungen nennt.
 - „Wird nicht mehr gebraucht“ heißt: Der Bereich löscht selbst auf dem Laufwerk. fileshift löscht nichts.
-- Bleibt mindestens eine Gruppe auf der NAS, legt der Bereich die Rechte auf dem Bereichsordner der Sonderdaten-Freigabe fest. Zur Wahl stehen die Personen, die in Schritt 3 Zugriff bekommen; Verantwortliche und Vertretung haben immer „Ändern“. Reine Cloud-Konten können keine Rechte erhalten.
-- Der Schritt ist fertig, wenn jede Gruppe entschieden ist und, falls etwas auf der NAS bleibt, für jede mögliche Person ein Recht gewählt ist.
+- Kommt mindestens eine Gruppe in die Sonderdaten-Freigabe, legt der Bereich die Rechte auf dem Bereichsordner der Sonderdaten-Freigabe fest. Zur Wahl stehen die Personen, die in Schritt 3 Zugriff bekommen; Verantwortliche und Vertretung haben immer „Ändern“. Reine Cloud-Konten können keine Rechte erhalten.
+- Der Schritt ist fertig, wenn jede Gruppe entschieden ist und, falls etwas in die Sonderdaten-Freigabe kommt, für jede mögliche Person ein Recht gewählt ist.
 - Hier werden nur Entscheidungen gespeichert. Angewendet werden sie beim Export (Etappe 5) und beim Verschieben auf die Sonderdaten-Freigabe (Etappe 6).
 
 Einzelheiten zu Schritt 5:
@@ -357,7 +357,7 @@ Einzelheiten zu Schritt 5:
 - Der Quellpfad ist der UNC-Pfad der Quelle (Sicht des Windows-Agenten, an der Quelle einstellbar) plus Ordner.
 - Site und Ordner stammen aus der Adresse des Dateiordners, die bei der Teams-Anlage gespeichert wurde. Die fünfte Spalte ist der angezeigte Name der Bibliothek; er lässt sich aus der Adresse nicht ableiten und ist deshalb einstellbar (Vorgabe „Documents“).
 - **Gesperrt**, solange nicht jede Zeile bereit ist: Bereich freigegeben, kein offener Blocker im Bereich, Team bzw. Kanal angelegt, Adresse des Dateiordners bekannt. Exportiert wird nur die ganze Welle.
-- Nicht in der Datei: Ordner mit Ziel „Bleibt auf der NAS“ und Altbestand, der laut Schritt 4 bleibt, gelöscht wird oder woanders hinkommt.
+- Nicht in der Datei: Ordner mit Ziel „Bleibt auf der NAS“ und Altbestand, der laut Schritt 4 in die Sonderdaten-Freigabe kommt oder gelöscht wird.
 - **Nacharbeit am Ziel:** Migration Manager kopiert jeden Ordner vollständig und kann Unterordner oder einzelne Dateien nicht auslassen. fileshift listet deshalb, was mitkopiert wird, aber nicht an dieses Ziel gehört: Unterordner mit eigener Zeile (eigenes Ziel, auch aus anderen Wellen, oder Verbleib) und Dateien, die laut Schritt 4 bleiben, gelöscht werden oder woanders hinkommen – jeweils mit dem Ort am Ziel. Die Liste gibt es zum Herunterladen.
 - **Entfernen am Ziel:** fileshift sieht über Graph nach, welche Einträge der Nacharbeit am Ziel liegen („Am Ziel nachsehen“, ändert nichts), und entfernt sie nach Bestätigung durch die IT-Verwaltung. Entfernt wird erst ab der Ruhephase der Welle, nur in Sites, deren Adresse an einem von fileshift angelegten Kanal oder Archiv hängt, und nie an einer Stelle, an der (oder in der oder über der) auch das Ziel einer anderen Zeile der Welle liegt; solche Einträge prüft die IT von Hand. Ein Ordner wird nur entfernt, wenn dort ein Ordner liegt, eine Datei nur, wenn dort eine Datei liegt. Entferntes landet im Papierkorb der Site. Je Durchgang höchstens 200 Einträge; der nächste macht weiter. Jeder Durchgang steht mit den entfernten Pfaden im Verlauf.
 - Automatisch ausgeschlossene Dateien lässt Migration Manager nur über seine eigenen Einstellungen aus (versteckte Dateien, Dateiendungen).
@@ -427,9 +427,8 @@ Der Speicher im Tenant reicht nicht für alle Wellen auf einmal. fileshift über
 Für Funde der Arten „sehr groß“, „über 250 GB“, Dateitypen mit Warnung und inaktive Altbestände entscheiden die Verantwortlichen je Dateigruppe:
 
 - umziehen
-- umziehen mit Nacharbeit (fileshift erinnert nach dem Stichtag, z. B. Excel-Verknüpfungen neu setzen)
-- anderes Ziel (z. B. `.pst` ins Postfach-Archiv, Access in eine Liste/App; wird als Aufgabe für die IT geführt)
-- bleibt auf der NAS
+- umziehen mit Nacharbeit (z. B. Excel-Verknüpfungen neu setzen; eine Erinnerung nach dem Stichtag ist noch nicht umgesetzt)
+- kommt in die Sonderdaten-Freigabe (in der Bereichsansicht: „Ablage außerhalb von Teams“ oder der Name aus den Einstellungen)
 - löschen
 
 fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-Entscheidungen vorgibt, ist noch nicht umgesetzt. Jede Entscheidung wird mit Person und Zeitpunkt gespeichert.

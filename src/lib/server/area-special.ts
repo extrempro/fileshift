@@ -1,12 +1,13 @@
 /**
  * Bereichsansicht Schritt 4: alte Daten und Sonderfälle (docs/spec.md, Abschnitt 12).
  * Der Bereich entscheidet je Dateigruppe, was mit ihr geschieht, und legt fest, wer
- * an die Dateien darf, die auf dem bisherigen Speicher bleiben.
+ * an die Dateien darf, die in die neue Ablage außerhalb von Teams kommen.
  * Hier werden nur Entscheidungen gespeichert; angewendet werden sie später.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
 	OLD_GROUP,
+	SPECIAL_DECISION_ORDER,
 	SPECIAL_RULES,
 	SPECIAL_RULE_ORDER,
 	type SpecialDecision,
@@ -59,7 +60,7 @@ export interface SharePerson {
 }
 
 const isDecision = (v: string): v is SpecialDecision =>
-	['move', 'move_rework', 'other_target', 'keep_nas', 'delete'].includes(v);
+	(SPECIAL_DECISION_ORDER as string[]).includes(v);
 
 /** Dateigruppen des Bereichs mit Entscheidung. */
 export async function specialGroups(areaId: string): Promise<SpecialGroup[]> {
@@ -230,7 +231,7 @@ export async function areaSpecial(areaId: string) {
 	};
 }
 
-export type SaveResult = 'ok' | 'unknown' | 'invalid' | 'note';
+export type SaveResult = 'ok' | 'unknown' | 'invalid';
 
 /** Speichert die Entscheidung für eine Dateigruppe des Bereichs. */
 export async function saveSpecialDecision(
@@ -244,8 +245,7 @@ export async function saveSpecialDecision(
 	if (!group) return { result: 'unknown' };
 	if (!isDecision(decision) || !group.text.options.includes(decision)) return { result: 'invalid' };
 	const text = note.trim().slice(0, MAX_NOTE);
-	// „Kommt woanders hin“ braucht einen Hinweis für die IT
-	if (decision === 'other_target' && text.length < 3) return { result: 'note' };
+
 	const values = { decision, note: text || null, decidedBy: actor, decidedAt: new Date() };
 	await getDb()
 		.insert(specialDecisions)
@@ -257,11 +257,11 @@ export async function saveSpecialDecision(
 	return { result: 'ok', before: group.decision };
 }
 
-/** Übernimmt für alle offenen Gruppen den Vorschlag (außer „Kommt woanders hin“: braucht einen Hinweis). */
+/** Übernimmt für alle offenen Gruppen den Vorschlag. */
 export async function acceptSpecialSuggestions(areaId: string, actor: string) {
 	const done: { key: string; decision: SpecialDecision }[] = [];
 	for (const g of await specialGroups(areaId)) {
-		if (g.decision !== '' || g.text.suggested === 'other_target') continue;
+		if (g.decision !== '') continue;
 		await saveSpecialDecision(areaId, g.key, g.text.suggested, '', actor);
 		done.push({ key: g.key, decision: g.text.suggested });
 	}

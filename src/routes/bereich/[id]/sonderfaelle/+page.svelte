@@ -2,17 +2,23 @@
 	import Chip from '#lib/components/Chip.svelte';
 	import Why from '#lib/components/Why.svelte';
 	import { resolve } from '$app/paths';
-	import { DECISION_HELP } from '#lib/area-help.ts';
-	import { SPECIAL_DECISIONS, formatBytes, formatNumber } from '#lib/findings.ts';
+	import { decisionHelp } from '#lib/area-help.ts';
+	import {
+		SPECIAL_DECISIONS,
+		decisionLabel,
+		formatBytes,
+		formatNumber,
+		shareName
+	} from '#lib/findings.ts';
 	let { data, form } = $props();
 	const v = $derived(data.special);
 	const exportLink = (rule: string) =>
 		resolve('/bereich/[id]/dateien/export', { id: data.area.id }) +
 		`?art=${encodeURIComponent(rule)}`;
 	const rightLabel = { read: 'Lesen', change: 'Ändern', none: 'Kein Zugriff' };
-	const canSuggest = $derived(
-		v.groups.filter((g) => g.decision === '' && g.text.suggested !== 'other_target').length
-	);
+	const canSuggest = $derived(v.groups.filter((g) => g.decision === '').length);
+	const share = $derived(shareName(data.help.shareName));
+	const label = (d: Parameters<typeof decisionLabel>[0]) => decisionLabel(d, data.help.shareName);
 </script>
 
 <svelte:head><title>{data.area.name} · Alte Daten und Sonderfälle · fileshift</title></svelte:head>
@@ -37,7 +43,7 @@
 			<table>
 				<thead><tr><th>Entscheidung</th><th>Wohin die Dateien kommen</th><th>Wann</th></tr></thead>
 				<tbody>
-					{#each DECISION_HELP as d (d.label)}
+					{#each decisionHelp(data.help.shareName) as d (d.label)}
 						<tr><td><strong>{d.label}</strong></td><td>{d.where}</td><td>{d.when}</td></tr>
 					{/each}
 				</tbody>
@@ -45,7 +51,7 @@
 		</div>
 		{#if data.help.special}
 			<p class="special">
-				<strong>So erreichst du später, was auf dem Laufwerk bleibt:</strong>
+				<strong>So erreichst du später „{share}“:</strong>
 				{data.help.special}
 			</p>
 		{/if}
@@ -86,7 +92,7 @@
 				<h3>{g.text.title}{g.folder ? `: ${g.folder}` : ''}</h3>
 				<Chip
 					kind={g.decision === '' ? 'wait' : 'done'}
-					label={g.decision === '' ? 'offen' : SPECIAL_DECISIONS[g.decision].label}
+					label={g.decision === '' ? 'offen' : label(g.decision)}
 				/>
 			</div>
 			<p class="muted small">
@@ -116,7 +122,7 @@
 						<label class="radio">
 							<input type="radio" name="decision" value={o} checked={g.decision === o} required />
 							<span>
-								<strong>{SPECIAL_DECISIONS[o].label}</strong>
+								<strong>{label(o)}</strong>
 								{#if g.text.suggested === o}<span class="tag">Vorschlag</span>{/if}
 								<span class="muted small block">{SPECIAL_DECISIONS[o].meaning}</span>
 							</span>
@@ -124,7 +130,7 @@
 					{/each}
 				</fieldset>
 				<label class="note-field">
-					Hinweis für die IT (nötig bei „Kommt woanders hin“)
+					Hinweis für die IT (freiwillig)
 					<textarea
 						name="note"
 						rows="2"
@@ -148,10 +154,11 @@
 
 	{#if v.keeps}
 		<section class="card" id="rechte">
-			<h3>Wer darf an die Dateien, die auf dem Laufwerk bleiben?</h3>
+			<h3>Wer darf an die Dateien in „{share}“?</h3>
 			<p>
-				Diese Dateien kommen in einen eigenen Ordner eures Bereichs. Lege fest, wer sie dort öffnen
-				oder ändern darf. Verantwortliche und Vertretung haben immer Zugriff.
+				Diese Dateien ziehen nicht nach Teams. Sie kommen in einen eigenen Ordner eures Bereichs.
+				Lege fest, wer sie dort öffnen oder ändern darf. Verantwortliche und Vertretung haben immer
+				Zugriff.
 			</p>
 			{#if form?.rights && form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 			<form method="POST" action="?/rechte#rechte" class="stack">

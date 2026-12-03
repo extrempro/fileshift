@@ -229,7 +229,21 @@
 			>
 		</label>
 		<label>
-			Wie erreicht man Dateien, die auf dem Laufwerk bleiben?
+			Wie heißt die neue Ablage für Dateien, die nicht nach Teams umziehen?
+			<input
+				name="shareName"
+				maxlength="60"
+				value={data.help.shareName}
+				placeholder="Ablage außerhalb von Teams"
+				aria-describedby="h-share"
+			/>
+			<span class="hint" id="h-share">
+				Unter diesem Namen erscheint sie in Schritt 4 als Möglichkeit, zum Beispiel „Kommt nach
+				„Sonderablage““. Leer lassen für „Ablage außerhalb von Teams“.
+			</span>
+		</label>
+		<label>
+			Wie erreicht man die Dateien in dieser Ablage?
 			<textarea
 				name="special"
 				rows="3"

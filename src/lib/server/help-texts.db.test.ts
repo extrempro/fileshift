@@ -20,24 +20,31 @@ describe.skipIf(!testDbUrl)('Erklärtexte', () => {
 
 	it('sind leer, solange nichts eingetragen ist', async () => {
 		const { loadHelpTexts } = await import('./help-texts.ts');
-		expect(await loadHelpTexts()).toEqual({ contact: '', special: '' });
+		expect(await loadHelpTexts()).toEqual({ contact: '', special: '', shareName: '' });
 	});
 
 	it('speichert gekürzt und ohne Leerraum am Rand', async () => {
 		const { loadHelpTexts, saveHelpTexts } = await import('./help-texts.ts');
 		const r = await saveHelpTexts(
-			{ contact: '  IT, Raum 1  ', special: 'x'.repeat(MAX_HELP_TEXT + 50) },
+			{
+				contact: '  IT, Raum 1  ',
+				special: 'x'.repeat(MAX_HELP_TEXT + 50),
+				shareName: '  „Sonder-\nablage“  ' + 'y'.repeat(80)
+			},
 			actor
 		);
-		expect(r.before).toEqual({ contact: '', special: '' });
+		expect(r.before).toEqual({ contact: '', special: '', shareName: '' });
 		expect(r.after.contact).toBe('IT, Raum 1');
 		expect(r.after.special).toHaveLength(MAX_HELP_TEXT);
+		// Name: eine Zeile, ohne Anführungszeichen, höchstens 60 Zeichen
+		expect(r.after.shareName.startsWith('Sonder- ablage yyy')).toBe(true);
+		expect(r.after.shareName).toHaveLength(60);
 		expect(await loadHelpTexts()).toEqual(r.after);
 	});
 
 	it('nimmt nur Text an', async () => {
 		const { saveHelpTexts } = await import('./help-texts.ts');
-		const r = await saveHelpTexts({ contact: 42, special: null }, actor);
-		expect(r.after).toEqual({ contact: '', special: '' });
+		const r = await saveHelpTexts({ contact: 42, special: null, shareName: ['x'] }, actor);
+		expect(r.after).toEqual({ contact: '', special: '', shareName: '' });
 	});
 });

@@ -36,10 +36,7 @@ export const actions = {
 			return fail(400, {
 				key,
 				note: note.slice(0, 1000),
-				error:
-					result === 'note'
-						? 'Bitte schreib kurz dazu, wohin die Dateien sollen oder was du brauchst.'
-						: 'Bitte wähle eine der Möglichkeiten.'
+				error: 'Bitte wähle eine der Möglichkeiten.'
 			});
 		}
 		await audit({

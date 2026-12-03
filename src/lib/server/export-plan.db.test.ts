@@ -173,13 +173,13 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			[
 				'Finanzen/Controlling/Plan.accdb',
 				'file',
-				'Access-Datenbanken: Bleibt auf dem Laufwerk',
+				'Access-Datenbanken: Kommt in die Ablage außerhalb von Teams',
 				'Controlling/Ablage/Plan.accdb'
 			],
 			[
 				'Finanzen/Kasse.accdb',
 				'file',
-				'Access-Datenbanken: Bleibt auf dem Laufwerk',
+				'Access-Datenbanken: Kommt in die Ablage außerhalb von Teams',
 				'General/Kasse.accdb'
 			]
 		]);
