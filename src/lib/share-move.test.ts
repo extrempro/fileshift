@@ -9,6 +9,9 @@ import {
 	areaFolderName,
 	buildMoveScript,
 	currentMoveStep,
+	groupName,
+	groupPowerShell,
+	groupSlug,
 	isScriptSafePath,
 	missingNasSettings,
 	nasPathOfUnc,
@@ -32,7 +35,8 @@ describe('Einstellungen zur NAS', () => {
 			volume: '/volume1',
 			share: 'sonderdaten',
 			accountFormat: 'backslash',
-			domain: 'FIRMA-A'
+			domain: 'FIRMA-A',
+			groupPattern: 'fs-ablage-{bereich}-{recht}'
 		});
 		expect(missingNasSettings(r.settings)).toEqual([]);
 	});
@@ -45,7 +49,13 @@ describe('Einstellungen zur NAS', () => {
 			domain: 'x y; rm'
 		});
 		expect(Object.keys(r.errors).sort()).toEqual(['accountFormat', 'domain', 'share', 'volume']);
-		expect(r.settings).toEqual({ volume: '', share: '', accountFormat: '', domain: '' });
+		expect(r.settings).toEqual({
+			volume: '',
+			share: '',
+			accountFormat: '',
+			domain: '',
+			groupPattern: 'fs-ablage-{bereich}-{recht}'
+		});
 		expect(parseNasSettings({ share: '..' }).errors.share).toBeDefined();
 		expect(parseNasSettings({ share: "a'b" }).errors.share).toBeDefined();
 		expect(missingNasSettings(parseNasSettings(null).settings)).toHaveLength(4);
@@ -87,6 +97,49 @@ describe('Pfade und Namen', () => {
 		expect(aclAccount('at', 'example.com', 'ina.beispiel')).toBe('ina.beispiel@example.com');
 		expect(aclAccount('', 'FIRMA-A', 'ina')).toBeNull();
 		expect(aclAccount('at', 'example.com', "ina'; rm -rf /")).toBeNull();
+	});
+});
+
+describe('Gruppen je Bereich', () => {
+	it('prüft das Muster', () => {
+		expect(parseNasSettings({ groupPattern: 'abl_{bereich}.{recht}' }).errors).toEqual({});
+		expect(
+			parseNasSettings({ groupPattern: 'ablage-{bereich}' }).errors.groupPattern
+		).toBeDefined();
+		expect(
+			parseNasSettings({ groupPattern: '{bereich}-{recht}-{x}' }).errors.groupPattern
+		).toBeDefined();
+		expect(
+			parseNasSettings({ groupPattern: "{bereich} {recht}'" }).errors.groupPattern
+		).toBeDefined();
+	});
+
+	it('bildet Gruppennamen aus dem Bereichsnamen', () => {
+		expect(groupSlug('Öffentlichkeit & Presse')).toBe('oeffentlichkeit-presse');
+		expect(groupSlug('  Café – Küche/Straße ')).toBe('cafe-kueche-strasse');
+		expect(groupSlug('???')).toBe('');
+		expect(groupName('fs-ablage-{bereich}-{recht}', 'Finanzen', 'change')).toBe(
+			'fs-ablage-finanzen-aendern'
+		);
+		expect(groupName('fs-ablage-{bereich}-{recht}', 'Finanzen', 'read')).toBe(
+			'fs-ablage-finanzen-lesen'
+		);
+		expect(groupName('fs-ablage-{bereich}-{recht}', '???', 'read')).toBeNull();
+	});
+
+	it('schreibt PowerShell-Befehle mit sicheren Anführungszeichen', () => {
+		expect(
+			groupPowerShell([
+				{ name: 'fs-a-lesen', description: "Bereich 'A'", members: ['ina.beispiel', 'max.muster'] },
+				{ name: 'fs-b-lesen', description: 'B', members: [] }
+			])
+		).toBe(
+			[
+				"New-ADGroup -Name 'fs-a-lesen' -SamAccountName 'fs-a-lesen' -GroupScope Global -GroupCategory Security -Description 'Bereich ''A'''",
+				"Add-ADGroupMember -Identity 'fs-a-lesen' -Members 'ina.beispiel', 'max.muster'",
+				"New-ADGroup -Name 'fs-b-lesen' -SamAccountName 'fs-b-lesen' -GroupScope Global -GroupCategory Security -Description 'B'"
+			].join('\n')
+		);
 	});
 });
 
@@ -177,8 +230,8 @@ describe('Skript', () => {
 				name: 'Finanzen',
 				folder: dst,
 				rights: [
-					{ account: 'FIRMA-A\\ina.beispiel', right: 'change' },
-					{ account: 'FIRMA-A\\nina.muster', right: 'read' }
+					{ principal: 'group:FIRMA-A\\fs-ablage-finanzen-aendern', right: 'change' },
+					{ principal: 'group:FIRMA-A\\nachlese', right: 'read' }
 				],
 				readme: 'Zeile 1\nFILESHIFT_LIESMICH_0\n$(echo nein)',
 				items: [
@@ -212,7 +265,9 @@ describe('Skript', () => {
 	it('zählt Einträge und Rechte', () => {
 		expect(built.count).toBe(2);
 		expect(built.rights).toBe(2);
-		expect(built.script).toContain(`'user:FIRMA-A\\ina.beispiel' ${ACL_PERMS.change}`);
+		expect(built.script).toContain(
+			`'group:FIRMA-A\\fs-ablage-finanzen-aendern' ${ACL_PERMS.change}`
+		);
 	});
 
 	it('Probelauf ändert nichts', () => {
@@ -225,9 +280,9 @@ describe('Skript', () => {
 			failed: 0,
 			rights: 0
 		});
-		expect(out).toContain('RECHT        user:FIRMA-A\\ina.beispiel');
+		expect(out).toContain('RECHT        group:FIRMA-A\\fs-ablage-finanzen-aendern');
 		// Ein Rückstrich vor „n“ wird nicht zum Zeilenumbruch
-		expect(out).toContain('user:FIRMA-A\\nina.muster');
+		expect(out).toContain('group:FIRMA-A\\nachlese');
 		expect(existsSync(dst)).toBe(false);
 		expect(existsSync(join(src, 'Finanzen', odd))).toBe(true);
 		expect(existsSync(acl)).toBe(false);
@@ -251,8 +306,8 @@ describe('Skript', () => {
 			'Zeile 1\n FILESHIFT_LIESMICH_0\n$(echo nein)\n'
 		);
 		expect(readFileSync(acl, 'utf8').trim().split('\n')).toEqual([
-			`user:FIRMA-A\\ina.beispiel:allow:${ACL_PERMS.change}:fd--`,
-			`user:FIRMA-A\\nina.muster:allow:${ACL_PERMS.read}:fd--`
+			`group:FIRMA-A\\fs-ablage-finanzen-aendern:allow:${ACL_PERMS.change}:fd--`,
+			`group:FIRMA-A\\nachlese:allow:${ACL_PERMS.read}:fd--`
 		]);
 		expect(run('run').result).toMatchObject({ ok: 2, failed: 0, rights: 2 });
 		expect(readFileSync(acl, 'utf8').trim().split('\n')).toHaveLength(2);
@@ -273,6 +328,38 @@ describe('Skript', () => {
 		expect(r.result).toMatchObject({ ok: 1, blocked: 1 });
 		expect(readFileSync(join(dst, 'Quelle', 'Finanzen', odd), 'utf8')).toBe('a');
 		expect(readFileSync(join(src, 'Finanzen', odd), 'utf8')).toBe('neu');
+	});
+
+	it('verschiebt nichts, wenn eine Gruppe nicht eingetragen werden kann', () => {
+		writeFileSync(join(bin, 'synoacltool'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+		const other = buildMoveScript({
+			waveName: 'Welle 1',
+			token: 'ab12cd34',
+			areas: [
+				{
+					name: 'Einkauf',
+					folder: join(root, 'ablage', 'Einkauf'),
+					rights: [{ principal: 'group:FIRMA-A\\gibt-es-nicht', right: 'change' }],
+					readme: 'x',
+					items: [
+						{
+							from: join(src, 'Finanzen', 'bleibt.txt'),
+							to: join(root, 'ablage', 'Einkauf', 'bleibt.txt')
+						}
+					]
+				}
+			]
+		});
+		writeFileSync(file, other.script);
+		let out = '';
+		try {
+			run('run');
+		} catch (e) {
+			out = String((e as { stdout?: string }).stdout);
+		}
+		expect(out).toContain('ABBRUCH');
+		expect(parseResultLine(out)).toMatchObject({ ok: 0, failed: 1, rights: 0 });
+		expect(existsSync(join(src, 'Finanzen', 'bleibt.txt'))).toBe(true);
 	});
 
 	it('verlangt einen gültigen Aufruf', () => {

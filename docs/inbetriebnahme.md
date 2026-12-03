@@ -135,7 +135,8 @@ Einmalig vorzubereiten:
    `sudo synoacltool -get "/volume1/abteilungen/ein-ordner"` – entweder `FIRMA-A\ina.beispiel`
    oder `ina.beispiel@example.com`.
 4. In fileshift unter Einstellungen › „Neue Ablage auf der NAS“ eintragen: Volume (`/volume1`),
-   Name der Freigabe, Schreibweise der Konten, Name der Domäne.
+   Name der Freigabe, Schreibweise der Konten, Name der Domäne und das Muster für die Gruppennamen.
+5. Je Welle: die Gruppen im AD anlegen, die die Schritt-für-Schritt-Seite nennt (zwei je Bereich).
 
 Die Datei `docker-compose.sonderdaten.yml` und die Variablen `SONDERDATEN_UNC`, `NAS_SHARE_USER`
 und `NAS_SHARE_PASSWORD` werden dafür nicht gebraucht.

@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.33.0 · 03.12.2026 · Neue Ablage: Rechte über zwei Gruppen je Bereich
+
+- Die Rechte in der neuen Ablage hängen jetzt an zwei Gruppen je Bereich im AD (ändern, lesen) statt an einzelnen Konten. Wechsel erledigst du künftig über die Mitgliedschaft.
+- Die Schritt-für-Schritt-Seite nennt je Bereich die Gruppennamen und die Mitglieder, auch als PowerShell-Befehle zum Kopieren. In Schritt 2 bestätigst du, dass die Gruppen angelegt sind.
+- Einstellungen: Muster für die Gruppennamen.
+- Das Skript verschiebt nichts, wenn es Ordner oder Rechte nicht anlegen konnte, zum Beispiel weil die NAS eine Gruppe nicht kennt.
+
 ## 0.32.0 · 03.12.2026 · Neue Ablage – Schritt für Schritt
 
 - Neue Seite je Welle: „Neue Ablage – Schritt für Schritt“. Sie führt durch das Verschieben der Dateien, die nicht nach Teams umziehen: vorab prüfen, Snapshot, Skript, Probelauf, verschieben, Ergebnis prüfen, Abschluss. Offen ist immer nur der nächste Schritt.

@@ -320,6 +320,24 @@
 			/>
 			{#if nasErrors.domain}<span class="err" role="alert">{nasErrors.domain}</span>{/if}
 		</label>
+		<label>
+			Muster für die Gruppennamen
+			<input
+				name="groupPattern"
+				maxlength="60"
+				value={nas.groupPattern}
+				aria-invalid={nasErrors.groupPattern ? 'true' : undefined}
+				aria-describedby="h-pattern"
+			/>
+			<span class="hint" id="h-pattern">
+				Je Bereich gibt es zwei Gruppen im AD, eine für „ändern“ und eine für „lesen“. {'{bereich}'}
+				wird durch den Namen des Bereichs ersetzt (klein, ohne Umlaute), {'{recht}'} durch „aendern“ oder
+				„lesen“. Die Gruppen legst du selbst an; die Schritt-für-Schritt-Seite nennt Namen und Mitglieder.
+			</span>
+			{#if nasErrors.groupPattern}<span class="err" role="alert">
+					{nasErrors.groupPattern}
+				</span>{/if}
+		</label>
 		{#if !ro}<div><button class="btn" type="submit">Angaben speichern</button></div>{/if}
 	</fieldset>
 </form>

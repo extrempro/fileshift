@@ -52,7 +52,8 @@ export const actions = {
 			volume: form.get('volume'),
 			share: form.get('share'),
 			accountFormat: form.get('accountFormat'),
-			domain: form.get('domain')
+			domain: form.get('domain'),
+			groupPattern: form.get('groupPattern')
 		};
 		const result = await saveNasSettings(input, locals.principal!.accountId);
 		if (Object.keys(result.errors).length > 0) {

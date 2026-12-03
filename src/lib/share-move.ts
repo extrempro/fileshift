@@ -14,9 +14,19 @@ export interface NasSettings {
 	/** Wie die NAS Konten der Domäne schreibt: DOMÄNE\name oder name@domäne */
 	accountFormat: AccountFormat;
 	domain: string;
+	/** Muster für die Namen der beiden Gruppen je Bereich, mit {bereich} und {recht} */
+	groupPattern: string;
 }
 
-export const NAS_DEFAULTS: NasSettings = { volume: '', share: '', accountFormat: '', domain: '' };
+export const GROUP_PATTERN_DEFAULT = 'fs-ablage-{bereich}-{recht}';
+
+export const NAS_DEFAULTS: NasSettings = {
+	volume: '',
+	share: '',
+	accountFormat: '',
+	domain: '',
+	groupPattern: GROUP_PATTERN_DEFAULT
+};
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -36,11 +46,21 @@ export function parseNasSettings(input: Partial<Record<keyof NasSettings, unknow
 	if (domain && !/^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$/.test(domain))
 		errors.domain =
 			'Bitte nur den Namen der Domäne angeben, zum Beispiel FIRMA-A oder example.com.';
+	const pattern = str(input?.groupPattern) || GROUP_PATTERN_DEFAULT;
+	if (
+		!/^[A-Za-z0-9._{}-]{1,60}$/.test(pattern) ||
+		!pattern.includes('{bereich}') ||
+		!pattern.includes('{recht}') ||
+		/[{}]/.test(pattern.replace('{bereich}', '').replace('{recht}', ''))
+	)
+		errors.groupPattern =
+			'Das Muster braucht {bereich} und {recht}; sonst sind nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich erlaubt.';
 	const settings: NasSettings = {
 		volume: errors.volume ? '' : volume,
 		share: errors.share ? '' : share,
 		accountFormat: errors.accountFormat ? '' : (format as AccountFormat),
-		domain: errors.domain ? '' : domain
+		domain: errors.domain ? '' : domain,
+		groupPattern: errors.groupPattern ? GROUP_PATTERN_DEFAULT : pattern
 	};
 	return { settings, errors };
 }
@@ -95,7 +115,48 @@ export const ACL_PERMS: Record<ShareRightKind, string> = {
 	change: 'rwxpdDaARWc--'
 };
 
-/** Ein Konto der Domäne in der Schreibweise der NAS; null, wenn der Name nicht passt. */
+/** Der Bereichsname als Teil eines Gruppennamens: klein, ohne Umlaute und Sonderzeichen. */
+export function groupSlug(area: string): string {
+	const map: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
+	return area
+		.toLowerCase()
+		.replace(/[äöüß]/g, (c) => map[c])
+		.normalize('NFD')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '')
+		.slice(0, 40)
+		.replace(/-+$/, '');
+}
+
+export const RIGHT_WORD: Record<ShareRightKind, string> = { read: 'lesen', change: 'aendern' };
+
+/** Name der Gruppe eines Bereichs für ein Recht; null, wenn aus dem Bereichsnamen nichts Brauchbares wird. */
+export function groupName(pattern: string, area: string, right: ShareRightKind): string | null {
+	const slug = groupSlug(area);
+	if (!slug) return null;
+	const name = pattern.replace('{bereich}', slug).replace('{recht}', RIGHT_WORD[right]);
+	return /^[A-Za-z0-9._-]{1,64}$/.test(name) ? name : null;
+}
+
+const psQuote = (v: string) => `'${v.replace(/'/g, "''")}'`;
+
+/** PowerShell-Zeilen, mit denen die IT die Gruppen im AD anlegen und befüllen kann. */
+export function groupPowerShell(
+	groups: { name: string; description: string; members: string[] }[]
+) {
+	return groups
+		.flatMap((g) => [
+			`New-ADGroup -Name ${psQuote(g.name)} -SamAccountName ${psQuote(g.name)} -GroupScope Global -GroupCategory Security -Description ${psQuote(g.description)}`,
+			...(g.members.length > 0
+				? [
+						`Add-ADGroupMember -Identity ${psQuote(g.name)} -Members ${g.members.map(psQuote).join(', ')}`
+					]
+				: [])
+		])
+		.join('\n');
+}
+
+/** Ein Konto oder eine Gruppe der Domäne in der Schreibweise der NAS; null, wenn der Name nicht passt. */
 export function aclAccount(format: AccountFormat, domain: string, sam: string): string | null {
 	if (!format || !domain || !/^[A-Za-z0-9._$-]{1,64}$/.test(sam)) return null;
 	return format === 'backslash' ? `${domain}\\${sam}` : `${sam}@${domain}`;
@@ -111,7 +172,8 @@ export interface MoveArea {
 	name: string;
 	/** Ordner des Bereichs in der neuen Ablage, voller Pfad auf der NAS */
 	folder: string;
-	rights: { account: string; right: ShareRightKind }[];
+	/** Wem der Ordner gehört: Einträge wie group:FIRMA-A\\name */
+	rights: { principal: string; right: ShareRightKind }[];
 	/** Text der Liesmich-Datei */
 	readme: string;
 	items: MoveItem[];
@@ -186,18 +248,19 @@ export function buildMoveScript(input: { waveName: string; token: string; areas:
 	];
 	let count = 0;
 	let rightCount = 0;
+	// Zuerst Ordner, Rechte und Liesmich-Datei aller Bereiche …
 	areas.forEach((a, i) => {
 		lines.push(`# Bereich: ${a.name.replace(/\p{Cc}/gu, ' ')}`);
 		lines.push(`area ${shQuote(a.folder)}`);
 		for (const r of a.rights) {
-			lines.push(
-				`right ${shQuote(a.folder)} ${shQuote(`user:${r.account}`)} ${ACL_PERMS[r.right]}`
-			);
+			lines.push(`right ${shQuote(a.folder)} ${shQuote(r.principal)} ${ACL_PERMS[r.right]}`);
 			rightCount++;
 		}
 		const readme = `${a.folder}/${README_NAME}`;
 		const mark = `FILESHIFT_LIESMICH_${i}`;
-		lines.push(`if [ "$MODE" = "run" ] && ! there ${shQuote(readme)}; then`);
+		lines.push(
+			`if [ "$MODE" = "run" ] && [ -d ${shQuote(a.folder)} ] && ! there ${shQuote(readme)}; then`
+		);
 		lines.push(`cat > ${shQuote(readme)} <<'${mark}'`);
 		// Eine Zeile, die wie die Endmarke aussieht, darf im Text nicht vorkommen
 		lines.push(
@@ -206,13 +269,25 @@ export function buildMoveScript(input: { waveName: string; token: string; areas:
 				.split('\n')
 				.map((l) => (l.startsWith('FILESHIFT_LIESMICH_') ? ` ${l}` : l))
 		);
-		lines.push(mark, 'fi');
+		lines.push(mark, 'fi', '');
+	});
+	// … und nur wenn das geklappt hat, wird verschoben: Ohne Rechte käme niemand an die Dateien
+	lines.push(
+		'if [ "$MODE" = "run" ] && [ "$failed" -gt 0 ]; then',
+		'  echo "ABBRUCH: Ordner oder Rechte konnten nicht angelegt werden. Es wurde nichts verschoben."',
+		'  echo "ERGEBNIS $MODE $TOKEN $ok $missing $blocked $failed $rights"',
+		'  exit 1',
+		'fi',
+		''
+	);
+	for (const a of areas) {
+		lines.push(`# Bereich: ${a.name.replace(/\p{Cc}/gu, ' ')}`);
 		for (const item of a.items) {
 			lines.push(`move ${shQuote(item.from)} ${shQuote(item.to)}`);
 			count++;
 		}
 		lines.push('');
-	});
+	}
 	lines.push(
 		'echo',
 		'echo "ERGEBNIS $MODE $TOKEN $ok $missing $blocked $failed $rights"',
@@ -286,7 +361,7 @@ export function resultProblems(
 /** Die Schritte der Seite „Neue Ablage – Schritt für Schritt“. */
 export const MOVE_STEPS = [
 	{ nr: 1, label: 'Vorab prüfen' },
-	{ nr: 2, label: 'Snapshot anlegen' },
+	{ nr: 2, label: 'Gruppen und Snapshot anlegen' },
 	{ nr: 3, label: 'Skript auf die NAS bringen' },
 	{ nr: 4, label: 'Probelauf' },
 	{ nr: 5, label: 'Verschieben' },

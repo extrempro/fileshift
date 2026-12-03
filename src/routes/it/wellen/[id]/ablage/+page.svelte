@@ -88,7 +88,7 @@
 						<strong>{data.areas.length}</strong>
 						{data.areas.length === 1 ? 'Bereich' : 'Bereichen'}, dazu
 						<strong>{expectedRights}</strong>
-						{expectedRights === 1 ? 'Recht' : 'Rechte'}.
+						{expectedRights === 1 ? 'Gruppe' : 'Gruppen'} mit Rechten.
 						{#if data.target}Ziel auf der NAS: <code>{data.target}</code>{/if}
 					</p>
 					{#if data.problems.length > 0}
@@ -117,45 +117,78 @@
 						</ul>
 					{/if}
 					{#if data.areas.length > 0}
-						<details>
-							<summary>Bereiche, Ordner und Rechte ansehen</summary>
-							<div class="scroll">
-								<table>
-									<thead>
-										<tr>
-											<th>Bereich</th><th>Ordner in der neuen Ablage</th><th>Einträge</th><th>
-												Rechte
-											</th>
-										</tr>
-									</thead>
-									<tbody>
-										{#each data.areas as a (a.id)}
+						<h3>Gruppen im AD</h3>
+						<p class="small">
+							Die Rechte hängen an zwei Gruppen je Bereich. Leg sie im AD an und nimm die genannten
+							Personen auf; das Skript trägt nur die Gruppen am Ordner ein. Wer später dazukommt
+							oder geht, wird nur noch in der Gruppe geändert.
+						</p>
+						<div class="scroll">
+							<table>
+								<thead>
+									<tr><th>Bereich</th><th>Gruppe</th><th>Recht</th><th>Mitglieder</th></tr>
+								</thead>
+								<tbody>
+									{#each data.areas as a (a.id)}
+										{#each a.groups as g (g.name)}
 											<tr>
 												<td>{a.name}</td>
-												<td><code>{a.folder}</code></td>
-												<td>{a.items}</td>
+												<td><code>{g.name}</code></td>
+												<td>{g.right === 'change' ? 'ändern' : 'lesen'}</td>
 												<td>
-													{#each a.rights as r (r.account)}
-														<div>{r.displayName}: {r.right === 'change' ? 'ändern' : 'lesen'}</div>
+													{#each g.members as m (m.sam)}
+														<div>{m.displayName} <span class="muted">({m.sam})</span></div>
 													{/each}
 												</td>
 											</tr>
 										{/each}
-									</tbody>
-								</table>
-							</div>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+						{#if data.powerShell}
+							<details>
+								<summary>Als PowerShell-Befehle zum Kopieren</summary>
+								<p class="small">
+									Auf einem Rechner mit den AD-Werkzeugen. Die Gruppen entstehen im
+									Standard-Container; ergänze <code>-Path</code>, wenn sie in eine bestimmte OU
+									gehören.
+								</p>
+								<pre><code>{data.powerShell}</code></pre>
+							</details>
+						{/if}
+						<details>
+							<summary>Ordner der Bereiche ansehen</summary>
+							<ul class="small plain">
+								{#each data.areas as a (a.id)}
+									<li>
+										{a.name}: <code>{a.folder}</code> · {a.items}
+										{a.items === 1 ? 'Eintrag' : 'Einträge'}
+									</li>
+								{/each}
+							</ul>
 						</details>
 					{/if}
 				{/if}
 
 				{#if s.nr === 2 && state === 'now'}
-					<p>
-						Leg in DSM im Paket „Snapshot Replication“ für jede Quell-Freigabe und für die neue
-						Ablage einen Schnappschuss an. Damit lässt sich alles zurückholen, falls etwas
-						schiefgeht.
-					</p>
+					<ol>
+						<li>
+							Leg die Gruppen aus Schritt 1 im AD an und nimm die Mitglieder auf. Warte, bis die NAS
+							sie kennt (in DSM bei den Einstellungen zur Domäne die Domänendaten aktualisieren).
+						</li>
+						<li>
+							Leg in DSM im Paket „Snapshot Replication“ für jede Quell-Freigabe und für die neue
+							Ablage einen Schnappschuss an. Damit lässt sich alles zurückholen, falls etwas
+							schiefgeht.
+						</li>
+					</ol>
 					{#if !ro}
 						<form method="POST" action="?/snapshot" class="stack">
+							<label class="check">
+								<input type="checkbox" name="gruppen" value="1" required />
+								Die Gruppen sind im AD angelegt und befüllt, und die NAS kennt sie.
+							</label>
 							<label class="check">
 								<input type="checkbox" name="bestaetigt" value="1" required />
 								Die Schnappschüsse sind angelegt.
@@ -218,8 +251,9 @@
 					{:else if s.nr === 5}
 						<p>
 							<strong>Jetzt wird verschoben.</strong> Das Skript legt die Ordner der Bereiche an, setzt
-							die Rechte, schreibt die Liesmich-Datei und verschiebt die Einträge. Bricht die Verbindung
-							ab, starte es einfach noch einmal: Was schon verschoben ist, überspringt es.
+							die Rechte und schreibt die Liesmich-Datei. Nur wenn das klappt, verschiebt es die Einträge;
+							kennt die NAS eine Gruppe nicht, bricht es vorher ab. Bricht die Verbindung ab, starte es
+							einfach noch einmal: Was schon verschoben ist, überspringt es.
 						</p>
 					{:else}
 						<p>
@@ -240,8 +274,8 @@
 						Die Zahlen bedeuten: in Ordnung · {mode === 'check'
 							? 'noch in der Quelle'
 							: 'fehlt in der Quelle'}
-						· Ziel schon belegt · Fehler · gesetzte Rechte. Zeilen mit FEHLT, ZIEL BELEGT oder FEHLER
-						in der Ausgabe nennen die betroffenen Einträge.
+						· Ziel schon belegt · Fehler · gesetzte Rechte (eins je Gruppe). Zeilen mit FEHLT, ZIEL BELEGT
+						oder FEHLER in der Ausgabe nennen die betroffenen Einträge.
 					</p>
 					{#if !ro}
 						<form method="POST" action="?/ergebnis" class="stack">

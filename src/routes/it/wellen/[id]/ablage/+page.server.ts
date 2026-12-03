@@ -3,14 +3,14 @@ import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 import {
-	confirmSnapshot,
+	confirmPrepared,
 	finishMove,
 	keepScript,
 	moveView,
 	submitResult,
 	type MoveActionResult
 } from '#lib/server/share-move.ts';
-import { MOVE_MODES, type MoveMode } from '#lib/share-move.ts';
+import { MOVE_MODES, groupPowerShell, type MoveMode } from '#lib/share-move.ts';
 
 export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Diese Welle gibt es nicht.');
@@ -27,6 +27,16 @@ export async function load({ params, locals }) {
 		count: plan.count,
 		rightCount: plan.rightCount,
 		areas: plan.areas,
+		// Zum Kopieren: so lassen sich die Gruppen im AD anlegen
+		powerShell: groupPowerShell(
+			plan.areas.flatMap((area) =>
+				area.groups.map((g) => ({
+					name: g.name,
+					description: `fileshift: ${g.right === 'change' ? 'Ändern' : 'Lesen'} in der neuen Ablage, Bereich ${area.name}`,
+					members: g.members.map((m) => m.sam)
+				}))
+			)
+		),
 		sourcePaths: plan.sourcePaths,
 		target:
 			plan.settings.volume && plan.settings.share
@@ -64,14 +74,17 @@ export const actions = {
 	snapshot: async ({ request, params, locals }) => {
 		const actor = guard(params, locals);
 		const form = await request.formData();
-		if (form.get('bestaetigt') !== '1')
-			return fail(400, { error: 'Bitte bestätige, dass es den Snapshot gibt.', problems: [] });
+		if (form.get('gruppen') !== '1' || form.get('bestaetigt') !== '1')
+			return fail(400, {
+				error: 'Bitte bestätige beides: die Gruppen im AD und die Schnappschüsse.',
+				problems: []
+			});
 		return done(
-			await confirmSnapshot(params.id, actor),
+			await confirmPrepared(params.id, actor),
 			params.id,
 			actor,
 			'welle.ablage_snapshot',
-			'Snapshot bestätigt.'
+			'Gruppen und Schnappschüsse bestätigt.'
 		);
 	},
 

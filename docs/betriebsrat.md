@@ -22,7 +22,7 @@ fileshift unterstützt den Umzug der Abteilungs- und Transferlaufwerke nach Micr
 | Zuständigkeiten: wer für welchen Bereich verantwortlich ist oder vertritt  | Eingaben der IT in fileshift | Die richtigen Personen entscheiden über ihre Ordner                              |
 | Entscheidungen, Freigaben, Rückfragen                                      | Eingaben in fileshift        | Nachvollziehbarkeit des Umzugs                                                   |
 
-Für Dateien, die nicht nach Teams umziehen, schreibt fileshift ein Skript für die NAS. Es enthält die Anmeldenamen der Personen, die laut Entscheidung des Bereichs Zugriff bekommen, und legt im Ordner des Bereichs eine Liesmich-Datei mit den Namen der Verantwortlichen ab. Das Skript sieht nur die IT-Verwaltung.
+Für Dateien, die nicht nach Teams umziehen, schreibt fileshift ein Skript für die NAS. Der Zugriff läuft über zwei Gruppen je Bereich im Active Directory; fileshift zeigt der IT-Verwaltung, welche Personen laut Entscheidung des Bereichs in welche Gruppe gehören. Das Skript selbst enthält nur die Gruppennamen und legt im Ordner des Bereichs eine Liesmich-Datei mit den Namen der Verantwortlichen ab. Das Skript sieht nur die IT-Verwaltung.
 
 **Nicht** verarbeitet werden Dateiinhalte. Einzige Ausnahme: Bei Excel-Arbeitsmappen liest fileshift, ob sie auf Dateien in anderen Laufwerken verweisen. Gespeichert wird dabei nur der Pfad, auf den verwiesen wird, kein Inhalt der Tabellen.
 

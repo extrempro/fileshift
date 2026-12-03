@@ -8,6 +8,7 @@ import { SPECIAL_RULES } from '../findings.ts';
 import {
 	NAS_DEFAULTS,
 	aclAccount,
+	groupName,
 	areaFolderName,
 	buildMoveScript,
 	currentMoveStep,
@@ -63,7 +64,12 @@ export interface MovePlanArea {
 	name: string;
 	folder: string;
 	items: number;
-	rights: { displayName: string; account: string; right: 'read' | 'change' }[];
+	/** Die Gruppen des Bereichs im AD; die IT legt sie an, das Skript trägt sie am Ordner ein */
+	groups: {
+		name: string;
+		right: 'read' | 'change';
+		members: { displayName: string; sam: string }[];
+	}[];
 }
 
 export interface MovePlan {
@@ -123,6 +129,7 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 	const unsafe: string[] = [];
 	const usedSources = new Map<string, { name: string; path: string | null }>();
 	const usedFolders = new Set<string>();
+	const usedGroups = new Set<string>();
 
 	if (areaIds.length > 0) {
 		const [decisions, sourceRows, own, roleRows, rightRows] = await Promise.all([
@@ -230,24 +237,44 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 			const responsible = roleRows.filter((x) => x.areaId === area.id);
 			for (const r of responsible)
 				rights.set(r.accountId, { displayName: r.displayName, sam: r.sam, right: 'change' });
-			const acl: MovePlanArea['rights'] = [];
-			for (const r of [...rights.values()].sort((a, b) =>
+			// Zwei Gruppen je Bereich: eine für „ändern“, eine für „lesen“ (nur, wenn jemand nur lesen soll)
+			const groups: MovePlanArea['groups'] = [];
+			const acl: MoveArea['rights'] = [];
+			const people = [...rights.values()].sort((a, b) =>
 				a.displayName.localeCompare(b.displayName, 'de')
-			)) {
-				const account = r.sam ? aclAccount(settings.accountFormat, settings.domain, r.sam) : null;
-				if (account) acl.push({ displayName: r.displayName, account, right: r.right });
-				else if (settings.accountFormat && settings.domain)
+			);
+			for (const p of people.filter((x) => !x.sam))
+				problems.push(
+					`„${p.displayName}“ (Bereich „${area.name}“) hat kein Konto im lokalen Verzeichnis und kann in keine Gruppe aufgenommen werden.`
+				);
+			for (const right of ['change', 'read'] as const) {
+				const members = people
+					.filter((x) => x.right === right && x.sam)
+					.map((x) => ({ displayName: x.displayName, sam: x.sam! }));
+				if (members.length === 0) continue;
+				const name = groupName(settings.groupPattern, area.name, right);
+				const principal = name ? aclAccount(settings.accountFormat, settings.domain, name) : null;
+				if (!name) {
 					problems.push(
-						`„${r.displayName}“ (Bereich „${area.name}“) hat kein Konto im lokalen Verzeichnis; das Recht kann nicht gesetzt werden.`
+						`Aus dem Namen des Bereichs „${area.name}“ lässt sich kein Gruppenname bilden.`
 					);
+				} else if (usedGroups.has(name.toLowerCase())) {
+					problems.push(
+						`Der Gruppenname „${name}“ ergibt sich für mehr als einen Bereich. Bitte einen der Bereiche umbenennen.`
+					);
+				} else {
+					usedGroups.add(name.toLowerCase());
+					groups.push({ name, right, members });
+					if (principal) acl.push({ principal: `group:${principal}`, right });
+				}
 			}
-			if (acl.length === 0 && settings.accountFormat && settings.domain)
+			if (people.length === 0)
 				problems.push(`Für den Bereich „${area.name}“ ist niemand mit Zugriff eingetragen.`);
 
 			moveAreas.push({
 				name: area.name,
 				folder,
-				rights: acl.map((r) => ({ account: r.account, right: r.right })),
+				rights: acl,
 				readme: readme(
 					area.name,
 					wave.name,
@@ -256,7 +283,7 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 				),
 				items
 			});
-			planAreas.push({ id: area.id, name: area.name, folder, items: items.length, rights: acl });
+			planAreas.push({ id: area.id, name: area.name, folder, items: items.length, groups });
 		}
 	}
 	for (const s of usedSources.values())
@@ -346,8 +373,8 @@ const upsert = async (
 export type MoveActionResult = { ok: true } | { ok: false; error: string };
 const no = (error: string): MoveActionResult => ({ ok: false, error });
 
-/** Schritt 2: Die IT bestätigt, dass es einen Snapshot der Quellen gibt. */
-export async function confirmSnapshot(waveId: string, actor: string): Promise<MoveActionResult> {
+/** Schritt 2: Die IT bestätigt, dass die Gruppen im AD angelegt sind und es Schnappschüsse gibt. */
+export async function confirmPrepared(waveId: string, actor: string): Promise<MoveActionResult> {
 	const view = await moveView(waveId);
 	if (!view) return no('Diese Welle gibt es nicht.');
 	if (view.step !== 2) return no('Dieser Schritt ist gerade nicht dran.');

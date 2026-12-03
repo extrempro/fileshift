@@ -113,7 +113,8 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			volume: '/volume1',
 			share: 'sonderdaten',
 			accountFormat: 'backslash',
-			domain: 'FIRMA-A'
+			domain: 'FIRMA-A',
+			groupPattern: 'fs-ablage-{bereich}-{recht}'
 		});
 	});
 
@@ -130,11 +131,23 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			name: 'Finanzen',
 			folder: '/volume1/sonderdaten/Finanzen',
 			items: 2,
-			rights: [
-				{ displayName: 'Ina Beispiel', account: 'FIRMA-A\\ina.beispiel', right: 'change' },
-				{ displayName: 'Max Muster', account: 'FIRMA-A\\max.muster', right: 'read' }
+			groups: [
+				{
+					name: 'fs-ablage-finanzen-aendern',
+					right: 'change',
+					members: [{ displayName: 'Ina Beispiel', sam: 'ina.beispiel' }]
+				},
+				{
+					name: 'fs-ablage-finanzen-lesen',
+					right: 'read',
+					members: [{ displayName: 'Max Muster', sam: 'max.muster' }]
+				}
 			]
 		});
+		expect(plan.script).toContain(
+			"right '/volume1/sonderdaten/Finanzen' 'group:FIRMA-A\\fs-ablage-finanzen-aendern' rwxpdDaARWc--"
+		);
+		expect(plan.script).not.toContain('ina.beispiel');
 		expect(plan.count).toBe(2);
 		expect(plan.rightCount).toBe(2);
 		// Der alte Ordner als Ganzes; die Datei darin wird nicht noch einmal genannt
@@ -162,7 +175,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			.set({ right: 'change' })
 			.where(eq(s.shareRights.accountId, ids.cloud));
 		expect((await movePlan(ids.wave))!.problems).toEqual([
-			'„Cora Cloud“ (Bereich „Finanzen“) hat kein Konto im lokalen Verzeichnis; das Recht kann nicht gesetzt werden.'
+			'„Cora Cloud“ (Bereich „Finanzen“) hat kein Konto im lokalen Verzeichnis und kann in keine Gruppe aufgenommen werden.'
 		]);
 		await db
 			.update(s.shareRights)
@@ -178,8 +191,8 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(
 			(await m.submitResult(ids.wave, 'probe', 'ERGEBNIS probe 00000000 2 0 0 0 0', ids.ina)).ok
 		).toBe(false);
-		expect((await m.confirmSnapshot(ids.wave, ids.ina)).ok).toBe(true);
-		expect((await m.confirmSnapshot(ids.wave, ids.ina)).ok).toBe(false);
+		expect((await m.confirmPrepared(ids.wave, ids.ina)).ok).toBe(true);
+		expect((await m.confirmPrepared(ids.wave, ids.ina)).ok).toBe(false);
 		expect(await step()).toBe(3);
 		expect((await m.keepScript(ids.wave, ids.ina)).ok).toBe(true);
 		const view = (await m.moveView(ids.wave))!;
@@ -225,10 +238,10 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(
 			(await m.submitResult(ids.wave, 'probe', `ERGEBNIS probe ${t} 2 0 0 0 0`, ids.ina)).ok
 		).toBe(true);
-		expect((await m.submitResult(ids.wave, 'run', `ERGEBNIS run ${t} 2 0 0 0 1`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.wave, 'run', `ERGEBNIS run ${t} 2 0 0 0 0`, ids.ina)).ok).toBe(
 			false
 		);
-		expect((await m.submitResult(ids.wave, 'run', `ERGEBNIS run ${t} 2 0 0 0 2`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.wave, 'run', `ERGEBNIS run ${t} 2 0 0 0 1`, ids.ina)).ok).toBe(
 			true
 		);
 		expect((await m.moveView(ids.wave))!.step).toBe(6);
@@ -248,7 +261,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect((await m.finishMove(ids.wave, ids.ina)).ok).toBe(false);
 		const t = view.kept!.token;
 		expect(
-			(await m.submitResult(ids.wave, 'check', `ERGEBNIS check ${t} 2 0 0 0 2`, ids.ina)).ok
+			(await m.submitResult(ids.wave, 'check', `ERGEBNIS check ${t} 2 0 0 0 1`, ids.ina)).ok
 		).toBe(true);
 		expect((await m.finishMove(ids.wave, ids.ina)).ok).toBe(true);
 		view = (await m.moveView(ids.wave))!;
