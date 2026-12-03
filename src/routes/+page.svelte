@@ -8,7 +8,7 @@
 <Entry>
 	<h2>Anmelden</h2>
 	<p>
-		Melde dich mit deinem Microsoft-Konto aus dem Haus an. Ein eigenes Kennwort für fileshift gibt
+		Melde dich mit deinem dienstlichen Microsoft-Konto an. Ein eigenes Kennwort für fileshift gibt
 		es nicht.
 	</p>
 	<a class="btn" href={resolve('/anmelden')} data-sveltekit-reload>Mit Microsoft anmelden</a>

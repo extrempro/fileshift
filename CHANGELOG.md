@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.37.0 · 03.12.2026 · Neue Anmeldeseite
+
+- Die Anmeldeseite sagt jetzt, worum es geht: links kurz der Umzug in drei Schritten, rechts die Anmeldung mit dem Microsoft-Konto.
+- „Abgemeldet“ und „Kein Zugriff“ sehen genauso aus. „Abgemeldet“ weist darauf hin, dass du bei Microsoft 365 weiter angemeldet bist; „Kein Zugriff“ hat jetzt eine Schaltfläche zum Abmelden.
+
 ## 0.36.0 · 03.12.2026 · Bereiche im Ordnerbaum einrichten
 
 - Neue Seite „Bereiche einrichten“ (ersetzt im Menü „Vorschläge“, „Mapping“ und „Zuständigkeiten“): links der Ordnerbaum aus dem letzten Scan mit Größe, Rechten, Alter, Hindernissen und Zuordnung; rechts der Bereich.

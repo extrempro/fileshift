@@ -64,3 +64,7 @@ Farbe allein trägt nie eine Bedeutung (WCAG 2.2 AA). Neue Zustände bekommen ei
 ## Prüfen
 
 Jede geänderte Seite wird hell und dunkel angesehen, mit der Tastatur bedient und auf schmaler Breite geprüft.
+
+## Seiten vor der Anmeldung
+
+Anmelden, „Abgemeldet“ und „Kein Zugriff“ teilen sich einen Rahmen (`Entry.svelte`): links auf dunklem Grund Logo, ein Satz zum Umzug und die drei Schritte Ansehen, Entscheiden, Freigeben; rechts eine Karte mit genau einer Aktion. Auf schmalen Bildschirmen steht der dunkle Teil oben, ohne die Schritte. Kein Markenzeichen von Microsoft, keine Kontaktdaten: Die Seite ist ohne Anmeldung sichtbar.
