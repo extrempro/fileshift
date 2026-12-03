@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.39.1 · 03.12.2026 · Systemordner von Windows ausgeschlossen
+
+- Der Scan lässt jetzt auch `DfsrPrivate` (DFS-Replikation), `System Volume Information`, `$RECYCLE.BIN` und `#snapshot` aus. Sie tauchen nach dem nächsten Scan nicht mehr im Ordnerbaum und im Prüfbericht auf.
+
 ## 0.39.0 · 03.12.2026 · Hinweisbox auf den IT-Seiten, zwei alte Seiten entfernt
 
 - Quellen, Prüfbericht, Berechtigungen, Bereiche einrichten, Rückfragen, Teams und Export zeigen oben eine Hinweisbox: was du hier tust, wann es fertig ist und wohin es danach geht. Dasselbe bei Export und Berichten eines Bereichs.

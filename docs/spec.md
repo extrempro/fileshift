@@ -193,7 +193,8 @@ Jede Regel hat eine Stufe: **Blocker** (verhindert die Freigabe des Bereichs), *
 
 Ausgeschlossene Dateien werden je Ordner und Regel zu einem Fund mit Anzahl zusammengefasst; Systemordner der NAS werden nicht durchsucht.
 
-- Synology: `@eaDir`, `#recycle`, `@SynoResource`, `.SynologyWorkingDirectory`
+- Synology: `@eaDir`, `#recycle`, `#snapshot`, `@SynoResource`, `.SynologyWorkingDirectory`
+- Windows-Systemordner: `DfsrPrivate` (DFS-Replikation), `System Volume Information`, `$RECYCLE.BIN`
 - Windows: `Thumbs.db`, `desktop.ini`, `~$*`, `*.tmp`
 - macOS: `.DS_Store`, `._*`
 - Verknüpfungen `*.lnk` (Standard: ausgeschlossen, pro Bereich änderbar)

@@ -14,9 +14,14 @@ import {
 const rules = (hits: { rule: string }[]) => hits.map((h) => h.rule);
 
 describe('Ausschlüsse', () => {
-	it('erkennt Systemordner der Synology', () => {
+	it('erkennt Systemordner der Synology und von Windows', () => {
 		expect(isExcludedDir('@eaDir')).toBe(true);
 		expect(isExcludedDir('#recycle')).toBe(true);
+		expect(isExcludedDir('#snapshot')).toBe(true);
+		expect(isExcludedDir('DfsrPrivate')).toBe(true);
+		expect(isExcludedDir('System Volume Information')).toBe(true);
+		expect(isExcludedDir('$RECYCLE.BIN')).toBe(true);
+		expect(isExcludedDir('Dfsr')).toBe(false);
 		expect(isExcludedDir('Archiv')).toBe(false);
 	});
 

@@ -60,9 +60,20 @@ export function mergeRules(stored: unknown): RuleConfig {
 	return out;
 }
 
-const EXCLUDED_DIRS = new Set(['@eadir', '#recycle', '@synoresource', '.synologyworkingdirectory']);
+const EXCLUDED_DIRS = new Set([
+	// Synology
+	'@eadir',
+	'#recycle',
+	'#snapshot',
+	'@synoresource',
+	'.synologyworkingdirectory',
+	// Windows: DFS-Replikation, Systemordner am Laufwerksanfang, Papierkorb
+	'dfsrprivate',
+	'system volume information',
+	'$recycle.bin'
+]);
 
-/** Systemordner der Synology: werden nicht durchsucht und nicht migriert. */
+/** Systemordner der Synology und von Windows: werden nicht durchsucht und nicht migriert. */
 export function isExcludedDir(name: string): boolean {
 	return EXCLUDED_DIRS.has(name.toLowerCase());
 }
