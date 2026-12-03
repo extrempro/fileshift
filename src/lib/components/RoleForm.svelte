@@ -78,7 +78,19 @@
 				/>
 			</label>
 		{/if}
-		{#if !locked}<button class="btn btn-secondary" type="submit">Speichern</button>{/if}
+		{#if !locked}
+			<button class="btn btn-secondary" type="submit">Speichern</button>
+			<button
+				class="undo"
+				type="submit"
+				formaction="?/aufheben"
+				formnovalidate
+				name="aufheben"
+				value={mappingId}
+			>
+				Zuordnung aufheben<span class="visually-hidden">: {path}</span>
+			</button>
+		{/if}
 	</div>
 	<p class="muted small">
 		{FOLDER_ROLE_MEANING[chosen]}
@@ -105,6 +117,17 @@
 	}
 	.grow {
 		flex: 1 1 160px;
+	}
+	.undo {
+		min-height: 40px;
+		border: 0;
+		background: none;
+		padding: 0 4px;
+		color: var(--danger);
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 	p.small {
 		margin: 6px 0 0;

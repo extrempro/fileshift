@@ -118,23 +118,45 @@ describe('Auswahl', () => {
 });
 
 describe('pickSummary', () => {
-	it('sagt, ob ein Team mit Kanälen oder mehrere Teams entstehen', async () => {
-		const { isAddMode, pickSummary } = await import('./setup.ts');
+	it('sagt, was aus den angehakten Ordnern entsteht', async () => {
+		const { isAddMode, isPickRole, pickSummary } = await import('./setup.ts');
+		const auto = (...names: string[]) => names.map((name) => ({ name, role: null }));
 		expect(pickSummary('channels', [], '')).toBe('Noch kein Ordner angehakt.');
-		expect(pickSummary('channels', ['Finanzen'], 'Finanzen')).toBe(
-			'Es entsteht ein Team „Finanzen“. Der Ordner „Finanzen“ wird das Team; hat der Bereich schon eins, wird er ein Kanal darin.'
+		expect(pickSummary('channels', auto('Finanzen'), 'Finanzen')).toBe(
+			'Es entsteht: ein Team „Finanzen“ aus dem Ordner „Finanzen“.'
 		);
-		expect(pickSummary('channels', ['A', 'B'], ' Einkauf ')).toBe(
-			'Es entsteht ein Team „Einkauf“ mit 2 Kanälen: „A“, „B“.'
+		expect(pickSummary('channels', auto('A', 'B'), ' Einkauf ')).toBe(
+			'Es entsteht: 2 Kanäle im Team „Einkauf“: „A“, „B“.'
 		);
-		expect(pickSummary('channels', ['A', 'B'], '')).toBe(
-			'Es entsteht ein Team mit dem Namen des Bereichs mit 2 Kanälen: „A“, „B“.'
+		expect(pickSummary('channels', auto('A', 'B'), '')).toBe(
+			'Es entsteht: 2 Kanäle im Team mit dem Namen des Bereichs: „A“, „B“.'
 		);
-		expect(pickSummary('teams', ['A'], 'X')).toBe('Es entsteht ein Team „A“.');
-		expect(pickSummary('teams', ['A', 'B', 'C', 'D', 'E', 'F'], 'X')).toBe(
-			'Es entstehen 6 Teams: „A“, „B“, „C“, „D“ und 2 weitere.'
+		expect(pickSummary('teams', auto('A'), 'X')).toBe('Es entsteht: ein eigenes Team: „A“.');
+		expect(pickSummary('teams', auto('A', 'B', 'C', 'D', 'E', 'F'), 'X')).toBe(
+			'Es entsteht: 6 eigene Teams: „A“, „B“, „C“, „D“ und 2 weitere.'
 		);
 		expect(isAddMode('teams')).toBe(true);
 		expect(isAddMode('team')).toBe(false);
+		expect(isPickRole('private')).toBe(true);
+		expect(isPickRole('inherit')).toBe(false);
+	});
+
+	it('eigene Angaben je Ordner gehen vor', async () => {
+		const { pickSummary } = await import('./setup.ts');
+		expect(
+			pickSummary(
+				'channels',
+				[
+					{ name: 'Finanzen', role: 'team' },
+					{ name: 'Löhne', role: 'private' },
+					{ name: 'Berichte', role: null },
+					{ name: 'Alt', role: 'archive' },
+					{ name: 'Programme', role: 'share' }
+				],
+				'Finanzen'
+			)
+		).toBe(
+			'Es entsteht: 2 Kanäle im Team „Finanzen“: „Löhne“, „Berichte“ (1 privat); ein eigenes Team: „Finanzen“; ein Archiv: „Alt“; 1 Ordner für die neue Ablage: „Programme“.'
+		);
 	});
 });

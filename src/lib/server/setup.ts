@@ -14,7 +14,8 @@ import {
 	teamsPreview,
 	topMost,
 	type AddMode,
-	type FolderRole
+	type FolderRole,
+	type PickRole
 } from '../setup.ts';
 import { createArea, listAreas, validateAreaName } from './areas.ts';
 import { getDb } from './db/index.ts';
@@ -66,6 +67,8 @@ export interface TreeNode {
 		role: FolderRole;
 		own: boolean;
 		mappingId: string | null;
+		/** Das Ziel ist in Microsoft 365 schon angelegt: Die Zuordnung lässt sich nicht mehr aufheben */
+		locked: boolean;
 	} | null;
 	/** Fertiger Vorschlag für einen Ordner ohne Bereich */
 	suggestion: { kind: 'team' | 'archive'; teamName: string; channels: number } | null;
@@ -90,6 +93,7 @@ interface Context {
 		areaId: string | null;
 		areaName: string | null;
 		target: MappingTarget;
+		status: string;
 	}[];
 	containers: Set<string>;
 	suggestions: Map<string, TreeNode['suggestion']>;
@@ -117,7 +121,8 @@ async function context(): Promise<Context | null> {
 			sourcePath: r.m.sourcePath,
 			areaId: r.m.areaId,
 			areaName: r.areaName,
-			target: toTarget(r.m)
+			target: toTarget(r.m),
+			status: r.m.status
 		})),
 		containers: new Set(split.map((s) => key(s.sourceId, s.path))),
 		suggestions: new Map(
@@ -231,7 +236,8 @@ async function children(
 						areaName: hit.areaName,
 						role: own ? roleOfTarget(own.target) : 'inherit',
 						own: !!own,
-						mappingId: own?.id ?? null
+						mappingId: own?.id ?? null,
+						locked: !!own && ['provisioned', 'migrated', 'done'].includes(own.status)
 					}
 				: null,
 			suggestion: hit ? null : (ctx.suggestions.get(key(sourceId, r.path)) ?? null)
@@ -299,6 +305,8 @@ export async function treeRoots() {
 export interface Pick {
 	sourceId: string;
 	path: string;
+	/** Beim Anhaken gewählte Rolle; ohne Angabe gilt der Vorschlag */
+	role?: PickRole | null;
 }
 
 export type SetupResult =
@@ -312,7 +320,12 @@ async function resolvePicks(picks: Pick[]) {
 	if (!scanId || picks.length === 0) return null;
 	const db = getDb();
 	const out = [];
-	for (const p of topMost(picks)) {
+	// Ein Ordner unter einem gewählten entfällt, außer er hat ausdrücklich eine eigene Rolle
+	const top = topMost(picks);
+	const wanted = picks
+		.filter((p) => top.includes(p) || p.role)
+		.sort((a, b) => a.path.localeCompare(b.path));
+	for (const p of wanted) {
 		const [row] = await db
 			.select()
 			.from(folders)
@@ -321,7 +334,7 @@ async function resolvePicks(picks: Pick[]) {
 			)
 			.limit(1);
 		if (!row) return null;
-		out.push(row);
+		out.push({ ...row, pickRole: p.role ?? null });
 	}
 	return out;
 }
@@ -366,19 +379,13 @@ async function addFolders(
 	const teams = new Set(
 		all.filter((m) => m.targetKind !== 'nas' && m.teamName).map((m) => m.teamName!.toLowerCase())
 	);
+	// Das Team des Bereichs: Der Ordner, der es wird, liegt im Kanal „Allgemein“
+	let rootTaken = own.some((m) => m.targetKind === 'team' && !m.channelName);
 	// Mehrere Ordner auf einmal: jeder Ordner wird ein Kanal
 	const several = rows.length > 1;
 	let added = 0;
 	for (const r of rows) {
-		if (mode === 'teams') {
-			const own = targetForRole('team', {
-				team: uniqueName(applyPattern(pattern, teamNameFrom(folderName(r.path))), teams, 120),
-				channel: ''
-			})!;
-			await createMapping(r.sourceId, r.path, r.inode, { ...own, areaId });
-			added++;
-			continue;
-		}
+		const name = folderName(r.path);
 		const under = own.some((m) => m.sourceId === r.sourceId && isBelow(r.path, m.sourcePath));
 		const hint = suggestRole({
 			hasTeam: team !== null || several,
@@ -387,23 +394,32 @@ async function addFolders(
 			inactiveShare3y: r.inactiveShare3y
 		});
 		// „Ordner im Kanal“ braucht keine eigene Zeile; ausdrücklich gewählt wird er trotzdem ein Kanal
-		const role: FolderRole = hint.role === 'inherit' ? 'channel' : hint.role;
-		const name = folderName(r.path);
+		const role: FolderRole =
+			r.pickRole ?? (mode === 'teams' ? 'team' : hint.role === 'inherit' ? 'channel' : hint.role);
 		let target: MappingTarget | null;
-		if (role === 'archive') {
+		if (role === 'share') {
+			target = targetForRole('share', { team: '', channel: '' });
+		} else if (role === 'archive') {
 			target = targetForRole('archive', {
 				team: applyPattern(pattern, teamNameFrom(`${name} Archiv`)),
 				channel: ''
 			});
+		} else if (role === 'team' && ((mode === 'teams' && !r.pickRole) || rootTaken)) {
+			// Ein eigenes Team neben dem Team des Bereichs: heißt wie der Ordner
+			target = targetForRole('team', {
+				team: uniqueName(applyPattern(pattern, teamNameFrom(name)), teams, 120),
+				channel: ''
+			});
 		} else {
 			team ??= applyPattern(pattern, teamNameFrom(areaName));
+			if (role === 'team') rootTaken = true;
 			target = targetForRole(role, {
 				team,
 				channel: role === 'team' ? '' : uniqueName(channelNameFrom(name), channels, 50)
 			});
 		}
 		if (!target) continue;
-		const owner = await teamOwner({ ...target, areaId });
+		const owner = target.targetKind === 'nas' ? null : await teamOwner({ ...target, areaId });
 		if (owner)
 			return fail(
 				`„${target.teamName}“ gehört schon zum Bereich „${owner}“. Gib dem Bereich einen anderen Namen oder ordne den Ordner von Hand zu.`
@@ -520,6 +536,49 @@ export async function setFolderRole(
 		};
 	await updateMapping(row.id, { ...target, areaId });
 	return { ok: true, before, after: target };
+}
+
+const LOCKED = ['provisioned', 'migrated', 'done'];
+
+/** Nimmt die Zuordnung eines Ordners zurück: Er steht danach wieder ohne Bereich da. */
+export async function removeFolder(
+	mappingId: string
+): Promise<
+	| { ok: true; areaId: string | null; path: string; before: MappingTarget }
+	| { ok: false; error: string }
+> {
+	const [row] = await getDb().select().from(mappings).where(eq(mappings.id, mappingId)).limit(1);
+	if (!row) return { ok: false, error: 'Diese Zuordnung gibt es nicht (mehr).' };
+	if (LOCKED.includes(row.status))
+		return {
+			ok: false,
+			error:
+				'Für diesen Ordner ist das Ziel in Microsoft 365 schon angelegt. Die Zuordnung lässt sich hier nicht mehr aufheben.'
+		};
+	await deleteMapping(row.id);
+	return { ok: true, areaId: row.areaId, path: row.sourcePath, before: toTarget(row) };
+}
+
+/**
+ * Löst einen Bereich auf: alle Zuordnungen weg, der Bereich weg. Die Ordner stehen danach wieder
+ * ohne Bereich da. Geht nicht mehr, sobald ein Ziel in Microsoft 365 angelegt ist.
+ */
+export async function dissolveArea(
+	areaId: string
+): Promise<{ ok: true; name: string; folders: string[] } | { ok: false; error: string }> {
+	const db = getDb();
+	const [area] = await db.select().from(areas).where(eq(areas.id, areaId)).limit(1);
+	if (!area) return { ok: false, error: 'Diesen Bereich gibt es nicht (mehr).' };
+	const rows = await db.select().from(mappings).where(eq(mappings.areaId, areaId));
+	if (rows.some((m) => LOCKED.includes(m.status)))
+		return {
+			ok: false,
+			error:
+				'Für diesen Bereich ist in Microsoft 365 schon etwas angelegt. Er lässt sich hier nicht mehr auflösen.'
+		};
+	await db.delete(mappings).where(eq(mappings.areaId, areaId));
+	await db.delete(areas).where(eq(areas.id, areaId));
+	return { ok: true, name: area.name, folders: rows.map((m) => m.sourcePath) };
 }
 
 export interface SubFolder {

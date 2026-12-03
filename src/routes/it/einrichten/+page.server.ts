@@ -7,6 +7,8 @@ import {
 	addFoldersToArea,
 	areaSetup,
 	createAreaFromFolders,
+	dissolveArea,
+	removeFolder,
 	setFolderRole,
 	treeRoots,
 	type Pick
@@ -17,7 +19,7 @@ import {
 	splitFolder,
 	unsplitFolder
 } from '#lib/server/suggestions.ts';
-import { isAddMode, isFolderRole, type AddMode } from '#lib/setup.ts';
+import { isAddMode, isFolderRole, isPickRole, type AddMode } from '#lib/setup.ts';
 
 export async function load({ url, locals }) {
 	const chosen = url.searchParams.get('bereich');
@@ -43,8 +45,13 @@ function picksOf(form: FormData): Pick[] {
 	return form
 		.getAll('ordner')
 		.slice(0, MAX_PICKS)
-		.map(parsePick)
-		.filter((p): p is Pick => p !== null);
+		.flatMap((value): Pick[] => {
+			const pick = parsePick(value);
+			if (!pick) return [];
+			// Rolle, die beim Anhaken gewählt wurde; alles andere heißt „Vorschlag“
+			const role = form.get(`rolle-${value}`);
+			return [{ ...pick, role: isPickRole(role) ? role : null }];
+		});
 }
 
 /** Was aus den angehakten Ordnern wird; ohne gültige Angabe gilt „ein Team für den Bereich“. */
@@ -75,7 +82,11 @@ export const actions = {
 			action: 'bereich.aus_ordnern_angelegt',
 			objectType: 'area',
 			objectId: result.areaId,
-			after: { name: name.trim(), mode, folders: picks.map((p) => p.path).slice(0, 50) }
+			after: {
+				name: name.trim(),
+				mode,
+				folders: picks.map((p) => (p.role ? `${p.path} (${p.role})` : p.path)).slice(0, 50)
+			}
 		});
 		redirect(303, to(result.areaId));
 	},
@@ -95,7 +106,10 @@ export const actions = {
 			action: 'bereich.ordner_aufgenommen',
 			objectType: 'area',
 			objectId: areaId,
-			after: { mode, folders: picks.map((p) => p.path).slice(0, 50) }
+			after: {
+				mode,
+				folders: picks.map((p) => (p.role ? `${p.path} (${p.role})` : p.path)).slice(0, 50)
+			}
 		});
 		redirect(303, to(areaId));
 	},
@@ -123,6 +137,43 @@ export const actions = {
 			after: result.after ?? undefined
 		});
 		return { message: 'Die Rolle ist gespeichert.' };
+	},
+
+	/** Zuordnung eines Ordners zurücknehmen: Er steht danach wieder ohne Bereich da. */
+	aufheben: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const mappingId = (await request.formData()).get('aufheben');
+		if (!isUuid(mappingId)) error(400, 'Ungültige Angabe.');
+		const result = await removeFolder(mappingId);
+		if (!result.ok) return fail(400, { error: result.error });
+		await audit({
+			accountId: actor,
+			action: 'mapping.geloescht',
+			objectType: 'mapping',
+			objectId: mappingId,
+			before: { ...result.before, path: result.path }
+		});
+		return { message: `Die Zuordnung von „${result.path}“ ist aufgehoben.` };
+	},
+
+	/** Bereich auflösen: alle Zuordnungen und der Bereich selbst. */
+	aufloesen: async ({ request, locals }) => {
+		const actor = admin(locals);
+		const form = await request.formData();
+		const areaId = form.get('areaId');
+		if (!isUuid(areaId)) error(400, 'Ungültige Angabe.');
+		if (form.get('sicher') !== '1')
+			return fail(400, { error: 'Bitte bestätige das Auflösen mit dem Häkchen.' });
+		const result = await dissolveArea(areaId);
+		if (!result.ok) return fail(400, { error: result.error });
+		await audit({
+			accountId: actor,
+			action: 'bereich.aufgeloest',
+			objectType: 'area',
+			objectId: areaId,
+			before: { name: result.name, folders: result.folders.slice(0, 50) }
+		});
+		redirect(303, '/it/einrichten');
 	},
 
 	/** Fertigen Vorschlag für einen Ordner übernehmen: Bereich, Team und private Kanäle. */

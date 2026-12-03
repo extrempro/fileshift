@@ -6,11 +6,18 @@
 	import RoleForm from '#lib/components/RoleForm.svelte';
 	import TeamsPreview from '#lib/components/TeamsPreview.svelte';
 	import { formatBytes } from '#lib/findings.ts';
-	import { ADD_MODE_LABEL, ADD_MODE_MEANING, pickSummary, type AddMode } from '#lib/setup.ts';
+	import {
+		ADD_MODE_LABEL,
+		ADD_MODE_MEANING,
+		isPickRole,
+		pickSummary,
+		type AddMode,
+		type PickRole
+	} from '#lib/setup.ts';
 	let { data, form } = $props();
 	let onlyOpen = $state(false);
 	// Auswahl im Baum: nur für die Leiste unten; ohne JavaScript bleibt sie bedienbar
-	let picked = $state<string[]>([]);
+	let picked = $state<{ name: string; role: PickRole | null }[]>([]);
 	let counted = $state(false);
 	let mode = $state<AddMode>('channels');
 	// svelte-ignore state_referenced_locally
@@ -19,7 +26,13 @@
 		const boxes = (e.currentTarget as HTMLFormElement).querySelectorAll<HTMLInputElement>(
 			'input[name="ordner"]:checked'
 		);
-		picked = [...boxes].map((b) => b.value.slice(37).split('/').pop() ?? '');
+		picked = [...boxes].map((b) => {
+			const role = b.closest('.row')?.querySelector('select')?.value;
+			return {
+				name: b.value.slice(37).split('/').pop() ?? '',
+				role: isPickRole(role) ? role : null
+			};
+		});
 		counted = true;
 	}
 	const none = $derived(counted && picked.length === 0);
@@ -86,6 +99,16 @@
 {:else}
 	<div class="cols">
 		<form method="POST" class="card tree" onchange={recount}>
+			<!-- Die Eingabetaste im Namensfeld legt den Bereich an und löst keinen Knopf im Baum aus -->
+			<button
+				type="submit"
+				formaction="?/neu"
+				class="visually-hidden"
+				tabindex="-1"
+				aria-hidden="true"
+			>
+				Neuen Bereich anlegen
+			</button>
 			<div class="card-head">
 				<h2>Ordner</h2>
 				<span class="muted small">
@@ -117,8 +140,8 @@
 					<p class="count" aria-live="polite">
 						{#if none}
 							<span class="muted">
-								Hake Ordner an. Hier legst du dann fest, ob daraus ein Team mit Kanälen oder mehrere
-								Teams werden.
+								Hake Ordner an. An jedem angehakten Ordner wählst du gleich, was er wird: Team,
+								Kanal, Archiv oder neue Ablage.
 							</span>
 						{:else}
 							<strong>
@@ -130,7 +153,7 @@
 						{/if}
 					</p>
 					<fieldset class="modes">
-						<legend>Was soll daraus werden?</legend>
+						<legend>Vorschlag für Ordner ohne eigene Angabe</legend>
 						{#each ['channels', 'teams'] as const as m (m)}
 							<label class="mode">
 								<input type="radio" name="als" value={m} bind:group={mode} />
@@ -163,8 +186,8 @@
 						{/if}
 					</div>
 					<p class="muted small">
-						Altes wird als Archiv vorgeschlagen, eigene Rechte als privater Kanal. Rechts kannst du
-						danach jeden Ordner ändern.
+						An jedem angehakten Ordner kannst du unter „Wird zu“ selbst festlegen, was er wird.
+						Sonst gilt der Vorschlag: Altes wird Archiv, eigene Rechte ergeben einen privaten Kanal.
 					</p>
 				</div>
 			{/if}
@@ -207,6 +230,37 @@
 							Dieser Bereich ist schon freigegeben. Änderst du ein Ziel, muss der Bereich neu
 							freigeben.
 						</p>
+					{/if}
+
+					{#if data.isAdmin}
+						<details class="undo">
+							<summary>Etwas falsch zugeordnet?</summary>
+							<ul>
+								<li>
+									<strong>Ein Ordner ist falsch:</strong> „Zuordnung aufheben“ am Ordner, hier oder links
+									im Baum. Er steht danach wieder ohne Bereich da.
+								</li>
+								<li>
+									<strong>Team statt Kanal oder umgekehrt:</strong> oben bei „Wird zu“ umstellen und speichern.
+								</li>
+								<li>
+									<strong>Alles zurück:</strong> Bereich auflösen. Alle Ordner stehen wieder ohne Bereich
+									da; eingetragene Verantwortliche und was der Bereich schon entschieden hat, gehen verloren.
+								</li>
+							</ul>
+							<p class="muted small">
+								Bis hierhin ist in Microsoft 365 nichts angelegt; das passiert erst unter „Teams“.
+								Danach lässt sich die Zuordnung hier nicht mehr aufheben.
+							</p>
+							<form method="POST" action="?/aufloesen" class="inline">
+								<input type="hidden" name="areaId" value={setup.area.id} />
+								<label class="check">
+									<input type="checkbox" name="sicher" value="1" />
+									Ja, Bereich „{setup.area.name}“ auflösen
+								</label>
+								<button class="btn btn-secondary" type="submit">Bereich auflösen</button>
+							</form>
+						</details>
 					{/if}
 
 					<div class="go">
@@ -349,6 +403,18 @@
 	.areas {
 		margin: 0;
 		padding-left: 20px;
+	}
+	.undo {
+		border-top: 1px solid var(--border);
+		margin-top: 8px;
+		padding-top: 10px;
+	}
+	.undo ul {
+		margin: 8px 0;
+		padding-left: 20px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
 	}
 	.go {
 		border-top: 1px solid var(--border);

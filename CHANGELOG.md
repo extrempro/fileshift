@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.41.0 · 03.12.2026 · Rolle beim Anhaken wählen, Zuordnung aufheben, Version im Menü
+
+- Bereiche einrichten: An jedem angehakten Ordner wählst du unter „Wird zu“ gleich, was er wird: eigenes Team, Kanal, privater Kanal, Archiv oder neue Ablage. Ohne Angabe gilt der Vorschlag.
+- Ein Unterordner mit eigener Angabe bleibt erhalten, auch wenn der Ordner darüber angehakt ist. So entsteht in einem Schritt zum Beispiel ein Team mit einem privaten Kanal.
+- Der Satz in der Leiste nennt jetzt alles, was entsteht: Team, Kanäle, Archive, neue Ablage.
+- Zurücknehmen: „Zuordnung aufheben“ steht an jedem zugeordneten Ordner, links im Baum und rechts beim Bereich. Der Ordner steht danach wieder ohne Bereich da.
+- „Bereich auflösen“ rechts beim Bereich nimmt alles auf einmal zurück. Beides geht nur, solange in Microsoft 365 noch nichts angelegt ist.
+- Unten im Menü der IT-Ansicht steht jetzt die Version von fileshift.
+
 ## 0.40.0 · 03.12.2026 · Bereiche einrichten: Leiste bleibt sichtbar, Team oder Kanäle wählbar
 
 - Die Leiste mit den Knöpfen bleibt am unteren Rand stehen, auch wenn der Ordnerbaum lang ist. Solange nichts angehakt ist, ist sie nur eine Zeile hoch.

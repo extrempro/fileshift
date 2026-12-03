@@ -118,6 +118,7 @@
 			<form method="POST" action="/abmelden">
 				<button type="submit" class="logout">Abmelden</button>
 			</form>
+			<p class="version">fileshift Version {__APP_VERSION__}</p>
 		</div>
 	</nav>
 	<main id="inhalt" tabindex="-1" class="page">
@@ -241,6 +242,12 @@
 		color: #98a2b3;
 		font-size: 12px;
 		font-weight: 400;
+	}
+	.version {
+		margin: 0;
+		color: #98a2b3;
+		font-size: 12px;
+		text-align: center;
 	}
 	.logout {
 		width: 100%;

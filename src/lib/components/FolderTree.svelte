@@ -2,7 +2,7 @@
 	import FolderTree from './FolderTree.svelte';
 	import { resolve } from '$app/paths';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
-	import { FOLDER_ROLE_LABEL } from '#lib/setup.ts';
+	import { FOLDER_ROLE_LABEL, PICK_ROLES } from '#lib/setup.ts';
 	import type { TreeNode } from '#lib/server/setup.ts';
 	// Ordnerbaum zum Einrichten der Bereiche. Unterordner werden beim Aufklappen nachgeladen.
 	let {
@@ -25,6 +25,8 @@
 	let loaded = $state<Record<string, TreeNode[]>>({});
 	let busy = $state<Record<string, boolean>>({});
 	let failed = $state<Record<string, boolean>>({});
+	// Angehakte Ordner: Dort lässt sich gleich wählen, was daraus wird
+	let ticked = $state<Record<string, boolean>>({});
 
 	const isOpen = (n: TreeNode) => open[n.path] ?? !!n.children;
 	const kids = (n: TreeNode) => loaded[n.path] ?? n.children ?? null;
@@ -82,6 +84,7 @@
 							name="ordner"
 							value={pickValue(n)}
 							aria-label="{n.name} auswählen"
+							onchange={(e) => (ticked[n.path] = e.currentTarget.checked)}
 						/>
 					{:else}
 						<span class="nocheck" aria-hidden="true"></span>
@@ -127,6 +130,17 @@
 								· Rechte wie der Ordner darüber
 							{/if}
 						</div>
+						{#if ticked[n.path]}
+							<label class="becomes">
+								Wird zu
+								<select name="rolle-{pickValue(n)}">
+									<option value="">Vorschlag von fileshift</option>
+									{#each PICK_ROLES as r (r)}<option value={r}>
+											{FOLDER_ROLE_LABEL[r]}
+										</option>{/each}
+								</select>
+							</label>
+						{/if}
 						{#if !readonly}
 							<div class="acts">
 								{#if n.suggestion}
@@ -144,6 +158,19 @@
 										value={pickValue(n)}
 									>
 										Übernehmen
+									</button>
+								{/if}
+								{#if a?.own && a.mappingId && !a.locked}
+									<button
+										class="linkbtn"
+										type="submit"
+										formaction="?/aufheben"
+										formnovalidate
+										name="aufheben"
+										value={a.mappingId}
+										title="Der Ordner steht danach wieder ohne Bereich da"
+									>
+										Zuordnung aufheben<span class="visually-hidden">: {n.name}</span>
 									</button>
 								{/if}
 								{#if n.container}
@@ -251,6 +278,23 @@
 	.name {
 		font-weight: 600;
 		overflow-wrap: anywhere;
+	}
+	.becomes {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin: 6px 0 2px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.becomes select {
+		width: auto;
+		max-width: 100%;
+		flex: 0 1 auto;
+		min-height: 34px;
+		padding-block: 2px;
 	}
 	.meta {
 		font-size: 12.5px;

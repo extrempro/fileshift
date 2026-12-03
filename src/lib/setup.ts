@@ -96,22 +96,51 @@ const listNames = (names: string[]) => {
 		: shown.join(', ');
 };
 
+/** Rollen, die sich direkt beim Anhaken im Baum wählen lassen. */
+export const PICK_ROLES = ['team', 'channel', 'private', 'archive', 'share'] as const;
+export type PickRole = (typeof PICK_ROLES)[number];
+export const isPickRole = (v: unknown): v is PickRole =>
+	typeof v === 'string' && (PICK_ROLES as readonly string[]).includes(v);
+
+const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
 /**
- * Ein Satz, was beim Anlegen aus den angehakten Ordnern entsteht.
- * `area`: Name des neuen Bereichs (leer, solange nichts eingetragen ist).
+ * Ein Satz, was beim Anlegen aus den angehakten Ordnern entsteht. Ohne eigene Angabe (`role`
+ * null) gilt der Vorschlag nach `mode`. `area`: Name des neuen Bereichs (leer, solange nichts
+ * eingetragen ist).
  */
-export function pickSummary(mode: AddMode, names: string[], area: string): string {
-	const n = names.length;
-	if (n === 0) return 'Noch kein Ordner angehakt.';
+export function pickSummary(
+	mode: AddMode,
+	picks: { name: string; role: PickRole | null }[],
+	area: string
+): string {
+	if (picks.length === 0) return 'Noch kein Ordner angehakt.';
 	const team = area.trim() ? `„${area.trim()}“` : 'mit dem Namen des Bereichs';
-	if (mode === 'teams') {
-		return n === 1
-			? `Es entsteht ein Team ${listNames(names)}.`
-			: `Es entstehen ${n} Teams: ${listNames(names)}.`;
+	const auto = picks.filter((p) => p.role === null);
+	const of = (r: PickRole) => picks.filter((p) => p.role === r).map((p) => p.name);
+	const teams = of('team');
+	const channels = [...of('channel'), ...of('private')];
+	const parts: string[] = [];
+	if (mode === 'teams') teams.push(...auto.map((p) => p.name));
+	else if (auto.length === 1 && picks.length === 1)
+		parts.push(`ein Team ${team} aus dem Ordner „${auto[0].name}“`);
+	else channels.push(...auto.map((p) => p.name));
+	if (channels.length > 0) {
+		const priv = of('private').length;
+		parts.push(
+			`${count(channels.length, 'ein Kanal', 'Kanäle')} im Team ${team}: ${listNames(channels)}` +
+				(priv > 0 ? ` (${priv} privat)` : '')
+		);
 	}
-	return n === 1
-		? `Es entsteht ein Team ${team}. Der Ordner ${listNames(names)} wird das Team; hat der Bereich schon eins, wird er ein Kanal darin.`
-		: `Es entsteht ein Team ${team} mit ${n} Kanälen: ${listNames(names)}.`;
+	if (teams.length > 0)
+		parts.push(`${count(teams.length, 'ein eigenes Team', 'eigene Teams')}: ${listNames(teams)}`);
+	const archives = of('archive');
+	if (archives.length > 0)
+		parts.push(`${count(archives.length, 'ein Archiv', 'Archive')}: ${listNames(archives)}`);
+	const share = of('share');
+	if (share.length > 0)
+		parts.push(`${share.length} Ordner für die neue Ablage: ${listNames(share)}`);
+	return `Es entsteht: ${parts.join('; ')}.`;
 }
 
 export interface RoleHint {

@@ -309,4 +309,77 @@ describe.skipIf(!testDbUrl)('Bereiche einrichten', () => {
 		);
 		expect((await areaSetup(ids.eink))!.preview.teams.map((t) => t.name)).toContain('Finanzen 2');
 	});
+
+	it('Rolle direkt beim Anhaken: Team, privater Kanal darunter, neue Ablage', async () => {
+		const { areaSetup, createAreaFromFolders } = await import('./setup.ts');
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const [scan] = await getDb().select().from(s.scans).limit(1);
+		const f = (path: string) => ({ scanId: scan.id, sourceId: ids.src, path, depth: 2 });
+		await getDb()
+			.insert(s.folders)
+			.values([f('Abt/Technik'), f('Abt/Technik/Pläne'), f('Abt/Technik/Weg'), f('Abt/Werkstatt')]);
+		const pick = (path: string, role?: 'team' | 'private' | 'share' | 'channel') => ({
+			sourceId: ids.src,
+			path,
+			role
+		});
+		const r = await createAreaFromFolders('Technik und Werkstatt', [
+			pick('Abt/Werkstatt', 'channel'),
+			pick('Abt/Technik', 'team'),
+			// liegt im gewählten Ordner, hat aber eine eigene Rolle und bleibt
+			pick('Abt/Technik/Pläne', 'private'),
+			// ohne eigene Rolle entfällt der Unterordner
+			pick('Abt/Technik/Weg')
+		]);
+		expect(r).toMatchObject({ ok: true, added: 3 });
+		const setup = (await areaSetup((r as { areaId: string }).areaId))!;
+		expect(setup.folders.map((x) => [x.sourcePath, x.role])).toEqual([
+			['Abt/Technik', 'team'],
+			['Abt/Technik/Pläne', 'private'],
+			['Abt/Werkstatt', 'channel']
+		]);
+		// Ein Team, das wie der Bereich heißt; der Ordner „Technik“ liegt in „Allgemein“
+		expect(setup.preview.teams).toEqual([
+			{
+				name: 'Technik und Werkstatt',
+				channels: [
+					{ name: 'Allgemein', private: false, folders: ['Abt/Technik'] },
+					{ name: 'Pläne', private: true, folders: ['Abt/Technik/Pläne'] },
+					{ name: 'Werkstatt', private: false, folders: ['Abt/Werkstatt'] }
+				]
+			}
+		]);
+	});
+
+	it('Zuordnung aufheben und Bereich auflösen', async () => {
+		const { areaSetup, dissolveArea, removeFolder } = await import('./setup.ts');
+		const { listAreas } = await import('./areas.ts');
+		const none = '00000000-0000-4000-8000-000000000000';
+		expect(await removeFolder(none)).toMatchObject({ ok: false });
+		expect(await dissolveArea(none)).toMatchObject({ ok: false });
+		const area = (await listAreas()).find((a) => a.name === 'Technik und Werkstatt')!;
+		const before = (await areaSetup(area.id))!;
+		const plans = before.folders.find((f) => f.sourcePath === 'Abt/Technik/Pläne')!;
+		expect(await removeFolder(plans.id)).toMatchObject({
+			ok: true,
+			areaId: area.id,
+			path: 'Abt/Technik/Pläne',
+			before: { channelName: 'Pläne', channelType: 'private' }
+		});
+		expect((await areaSetup(area.id))!.folders).toHaveLength(2);
+		expect(await dissolveArea(area.id)).toEqual({
+			ok: true,
+			name: 'Technik und Werkstatt',
+			folders: expect.arrayContaining(['Abt/Technik', 'Abt/Werkstatt'])
+		});
+		expect(await areaSetup(area.id)).toBeNull();
+
+		// Ist ein Ziel schon angelegt, geht beides nicht mehr (Abt/Finanzen ist „provisioned“)
+		const fin = (await areaSetup(ids.fin))!;
+		const top = fin.folders.find((f) => f.sourcePath === 'Abt/Finanzen')!;
+		expect(await removeFolder(top.id)).toMatchObject({ ok: false });
+		expect(await dissolveArea(ids.fin)).toMatchObject({ ok: false });
+		expect(await areaSetup(ids.fin)).not.toBeNull();
+	});
 });

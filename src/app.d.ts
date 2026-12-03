@@ -2,6 +2,8 @@
 import type { Principal } from '#lib/server/auth/access.ts';
 
 declare global {
+	/** Version aus package.json, beim Bauen eingesetzt (vite.config.ts) */
+	const __APP_VERSION__: string;
 	namespace App {
 		interface Locals {
 			/** Angemeldete Person mit Rollen und Bereichen, sonst null. */
