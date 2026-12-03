@@ -173,15 +173,20 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 
 		for (const area of waveAreas) {
 			const mine = decisions.filter((d) => d.areaId === area.id);
-			if (mine.length === 0) continue;
+			// Ganze Ordner, die die IT der neuen Ablage zugeordnet hat
+			const assigned = own.filter((m) => m.areaId === area.id && m.targetKind === 'nas');
+			if (mine.length === 0 && assigned.length === 0) continue;
 			if (area.releaseStatus !== 'released')
 				problems.push(`Bereich „${area.name}“ ist noch nicht freigegeben.`);
 
 			// Was verschoben wird: ganze alte Ordner und einzelne Dateien der gewählten Gruppen
-			const entries: { sourceId: string; path: string }[] = [];
+			const entries: { sourceId: string; path: string }[] = assigned.map((m) => ({
+				sourceId: m.sourceId,
+				path: m.sourcePath
+			}));
 			for (const d of mine.filter((x) => x.groupKey.startsWith('old:'))) {
 				const m = own.find((x) => x.id === d.groupKey.slice(4) && x.areaId === area.id);
-				if (m) entries.push({ sourceId: m.sourceId, path: m.sourcePath });
+				if (m && m.targetKind !== 'nas') entries.push({ sourceId: m.sourceId, path: m.sourcePath });
 			}
 			const rules = mine.map((d) => d.groupKey).filter((k) => SPECIAL_RULES[k]);
 			if (scanId && rules.length > 0) {
@@ -206,6 +211,11 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 				}
 			}
 
+			// Was in einem Ordner liegt, der als Ganzes verschoben wird, steht nicht noch einmal in der Liste
+			const top = entries.filter(
+				(e) => !entries.some((o) => o.sourceId === e.sourceId && e.path.startsWith(`${o.path}/`))
+			);
+
 			let folderName = areaFolderName(area.name);
 			for (let n = 2; usedFolders.has(folderName.toLowerCase()); n++)
 				folderName = `${areaFolderName(area.name)} ${n}`;
@@ -213,7 +223,7 @@ export async function movePlan(waveId: string, today = new Date()): Promise<Move
 			const folder = `${settings.volume}/${settings.share}/${folderName}`;
 
 			const items: MoveArea['items'] = [];
-			for (const e of entries) {
+			for (const e of top) {
 				const base = nasPath(e.sourceId);
 				if (!isScriptSafePath(e.path)) {
 					unsafe.push(e.path);

@@ -3,6 +3,7 @@
 	import Why from '#lib/components/Why.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	import { describeTargetPlain } from '#lib/mapping.ts';
+	import { shareName } from '#lib/findings.ts';
 	let { data, form } = $props();
 	const open = $derived(data.rows.filter((r) => !r.agreed && !r.openWish && !r.locked).length);
 	const date = (d: Date) => new Date(d).toLocaleDateString('de-DE');
@@ -53,7 +54,7 @@
 		</div>
 
 		{#each data.rows as r (r.id)}
-			{@const t = describeTargetPlain(r.target)}
+			{@const t = describeTargetPlain(r.target, shareName(data.help.shareName))}
 			<section class="card row" class:done={r.agreed}>
 				<div class="pair">
 					<div>

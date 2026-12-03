@@ -86,7 +86,7 @@ describe('describeTarget', () => {
 		expect(describeTarget(team({ targetKind: 'archive', teamName: 'Archiv' }))).toBe(
 			'Archiv „Archiv“'
 		);
-		expect(describeTarget(team({ targetKind: 'nas' }))).toBe('Bleibt auf der NAS');
+		expect(describeTarget(team({ targetKind: 'nas' }))).toBe('Neue Ablage außerhalb von Teams');
 	});
 });
 
@@ -112,7 +112,7 @@ describe('describeTargetPlain', () => {
 		).toBe('Team „Finanzen“, privater Kanal „Löhne“, Ordner „Alt“');
 		expect(describeTargetPlain({ ...base, targetKind: 'archive' }).place).toBe('Archiv „Finanzen“');
 		expect(describeTargetPlain({ ...base, targetKind: 'nas' }).place).toBe(
-			'Bleibt auf dem bisherigen Laufwerk'
+			'Kommt nach „Ablage außerhalb von Teams“'
 		);
 	});
 });

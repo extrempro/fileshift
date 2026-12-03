@@ -107,7 +107,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		]);
 		expect(plan?.skipped.map((x) => [x.sourcePath, x.reason])).toEqual([
 			['Finanzen/Altbestand', 'Alter Bestand: Wird nicht mehr gebraucht'],
-			['Finanzen/Sicherung', 'Bleibt auf dem Laufwerk (Zuordnung)']
+			['Finanzen/Sicherung', 'Kommt in die neue Ablage (Zuordnung)']
 		]);
 	});
 
@@ -169,7 +169,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 				'Eigenes Ziel: Team „Einkauf“, Kanal „Allgemein“',
 				'General/Einkauf'
 			],
-			['Finanzen/Sicherung', 'folder', 'Bleibt auf dem Laufwerk', 'General/Sicherung'],
+			['Finanzen/Sicherung', 'folder', 'Kommt in die neue Ablage', 'General/Sicherung'],
 			[
 				'Finanzen/Controlling/Plan.accdb',
 				'file',

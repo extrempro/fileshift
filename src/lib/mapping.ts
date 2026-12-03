@@ -10,7 +10,7 @@ export type ChannelType = 'standard' | 'private' | 'shared';
 export const TARGET_KIND_LABEL: Record<TargetKind, string> = {
 	team: 'Team',
 	archive: 'Archiv (Site ohne Team)',
-	nas: 'Bleibt auf der NAS'
+	nas: 'Neue Ablage außerhalb von Teams'
 };
 
 export const CHANNEL_TYPE_LABEL: Record<ChannelType, string> = {
@@ -57,7 +57,7 @@ export function siteSlug(name: string): string {
 /**
  * Pfad am Ziel vor dem Inhalt des Quellordners, z. B.
  * /sites/Finanzen/Shared Documents/Allgemein/Jahresabschluss/
- * Leer bei „Bleibt auf der NAS“.
+ * Leer beim Ziel „Neue Ablage außerhalb von Teams“.
  */
 export function targetPrefix(t: MappingTarget): string {
 	if (t.targetKind === 'nas') return '';
@@ -119,7 +119,7 @@ export function validateTarget(t: MappingTarget): Record<string, string> {
 
 /** Kurze Beschreibung des Ziels für Listen. */
 export function describeTarget(t: MappingTarget): string {
-	if (t.targetKind === 'nas') return 'Bleibt auf der NAS';
+	if (t.targetKind === 'nas') return 'Neue Ablage außerhalb von Teams';
 	if (t.targetKind === 'archive')
 		return `Archiv „${t.teamName}“${t.targetFolder ? ` › ${t.targetFolder}` : ''}`;
 	const channel = t.channelName || DEFAULT_CHANNEL;
@@ -127,12 +127,15 @@ export function describeTarget(t: MappingTarget): string {
 }
 
 /** Das Ziel in einfachen Worten, für die Bereichsansicht. */
-export function describeTargetPlain(t: MappingTarget): { place: string; note: string } {
+export function describeTargetPlain(
+	t: MappingTarget,
+	shareName = 'Ablage außerhalb von Teams'
+): { place: string; note: string } {
 	const folder = t.targetFolder ? `, Ordner „${t.targetFolder}“` : '';
 	if (t.targetKind === 'nas') {
 		return {
-			place: 'Bleibt auf dem bisherigen Laufwerk',
-			note: 'Dieser Ordner zieht nicht um.'
+			place: `Kommt nach „${shareName}“`,
+			note: 'Dieser Ordner zieht nicht nach Teams. Er kommt als Ganzes in einen eigenen Ordner eures Bereichs. Wer ihn dort öffnen darf, legst du in Schritt 4 fest.'
 		};
 	}
 	if (t.targetKind === 'archive') {

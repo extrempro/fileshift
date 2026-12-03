@@ -1,5 +1,5 @@
 /** Neue Ablage außerhalb von Teams: Plan, Skript und Schritte gegen eine echte Datenbank. */
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeTestDb, resetTestDb, testDbUrl } from './db/test-db.ts';
 
@@ -163,6 +163,64 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(plan.token).toMatch(/^[0-9a-f]{8}$/);
 		// Dieselbe Liste ergibt dieselbe Kennung, auch an einem anderen Tag
 		expect((await movePlan(ids.wave, new Date(2030, 0, 1)))!.token).toBe(plan.token);
+	});
+
+	it('nimmt ganze Ordner mit, die die IT der neuen Ablage zugeordnet hat', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { createMapping } = await import('./mappings.ts');
+		const { movePlan } = await import('./share-move.ts');
+		const { areaSpecial, hasShareFolders } = await import('./area-special.ts');
+		const db = getDb();
+		const [src] = await db.select().from(s.sources).limit(1);
+		const nas = {
+			targetKind: 'nas' as const,
+			teamName: '',
+			channelName: '',
+			channelType: 'standard' as const,
+			targetFolder: ''
+		};
+		// Einkauf hat in Schritt 4 nichts für die neue Ablage gewählt, bekommt aber einen ganzen Ordner
+		expect(await hasShareFolders(ids.eink)).toBe(false);
+		expect((await areaSpecial(ids.eink)).keeps).toBe(false);
+		const programs = await createMapping(src.id, 'Einkauf/Programme', null, {
+			...nas,
+			areaId: ids.eink
+		});
+		// Ein Ordner unterhalb eines alten Ordners, der schon als Ganzes verschoben wird
+		const inner = await createMapping(src.id, 'Finanzen/Alt/Tief', null, {
+			...nas,
+			areaId: ids.fin
+		});
+		expect(await hasShareFolders(ids.eink)).toBe(true);
+		expect((await areaSpecial(ids.eink)).keeps).toBe(true);
+		await db.insert(s.areaRoles).values({ areaId: ids.eink, accountId: ids.max, role: 'owner' });
+		// Eine neue Zuordnung hebt die Freigabe des Bereichs auf; hier gelten beide wieder als freigegeben
+		const release = () =>
+			db
+				.update(s.areas)
+				.set({ releaseStatus: 'released' })
+				.where(inArray(s.areas.id, [ids.eink, ids.fin]));
+		await release();
+
+		const plan = (await movePlan(ids.wave))!;
+		expect(plan.problems).toEqual([]);
+		expect(plan.areas.map((a) => [a.name, a.items])).toEqual([
+			['Einkauf', 1],
+			['Finanzen', 2]
+		]);
+		expect(plan.script).toContain(
+			"move '/volume1/abt/Einkauf/Programme' '/volume1/sonderdaten/Einkauf/Abteilungen/Einkauf/Programme'"
+		);
+		expect(plan.script).toContain("'group:FIRMA-A\\fs-ablage-einkauf-aendern'");
+		// „Finanzen/Alt/Tief“ steckt in „Finanzen/Alt“ und wird nicht eigens verschoben
+		expect(plan.script).not.toContain("Finanzen/Alt/Tief'");
+
+		// Für die folgenden Tests wieder wie vorher
+		await db.delete(s.mappings).where(eq(s.mappings.id, programs.id));
+		await db.delete(s.mappings).where(eq(s.mappings.id, inner.id));
+		await db.delete(s.areaRoles).where(eq(s.areaRoles.areaId, ids.eink));
+		await release();
 	});
 
 	it('meldet Personen ohne Konto im lokalen Verzeichnis', async () => {

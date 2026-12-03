@@ -139,7 +139,9 @@
 		</div>
 	{:else}
 		<p class="hint">
-			Der Ordner wird nicht migriert und bleibt auf der NAS. Er zählt bei der Pfadlänge nicht mit.
+			Der Ordner zieht nicht nach Teams. Er kommt als Ganzes in die neue Ablage außerhalb von Teams,
+			in den Ordner seines Bereichs; das Verschieben läuft über „Neue Ablage – Schritt für Schritt“
+			bei der Welle. Bei der Pfadlänge zählt er nicht mit.
 		</p>
 	{/if}
 

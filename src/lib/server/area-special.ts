@@ -211,10 +211,13 @@ export async function sharePeople(areaId: string): Promise<SharePerson[]> {
 		.sort((a, b) => a.displayName.localeCompare(b.displayName, 'de'));
 }
 
-/** Alles für Schritt 4. Die Rechte sind nur gefragt, wenn etwas auf dem Speicher bleibt. */
+/**
+ * Alles für Schritt 4. Die Rechte sind nur gefragt, wenn etwas in die neue Ablage kommt:
+ * durch eine Entscheidung des Bereichs oder weil die IT einen ganzen Ordner dorthin zugeordnet hat.
+ */
 export async function areaSpecial(areaId: string) {
 	const groups = await specialGroups(areaId);
-	const keeps = groups.some((g) => g.decision === 'keep_nas');
+	const keeps = groups.some((g) => g.decision === 'keep_nas') || (await hasShareFolders(areaId));
 	const people = keeps ? await sharePeople(areaId) : [];
 	const pendingGroups = groups.filter((g) => g.decision === '').length;
 	const pendingRights = people.filter((p) => p.possible && p.right === '').length;
@@ -229,6 +232,16 @@ export async function areaSpecial(areaId: string) {
 			done: pendingGroups === 0 && pendingRights === 0
 		}
 	};
+}
+
+/** Hat die IT einen ganzen Ordner des Bereichs der neuen Ablage zugeordnet? */
+export async function hasShareFolders(areaId: string): Promise<boolean> {
+	const [row] = await getDb()
+		.select({ id: mappings.id })
+		.from(mappings)
+		.where(and(eq(mappings.areaId, areaId), eq(mappings.targetKind, 'nas')))
+		.limit(1);
+	return !!row;
 }
 
 export type SaveResult = 'ok' | 'unknown' | 'invalid';

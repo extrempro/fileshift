@@ -169,7 +169,7 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 		const source = sourceById.get(m.sourceId)!;
 		const base = { areaName: area.name, sourceName: source.name, sourcePath: m.sourcePath };
 		if (m.targetKind === 'nas') {
-			skipped.push({ ...base, reason: 'Bleibt auf dem Laufwerk (Zuordnung)' });
+			skipped.push({ ...base, reason: 'Kommt in die neue Ablage (Zuordnung)' });
 			continue;
 		}
 		const old = decisionOf(area.id, `old:${m.id}`);
@@ -245,7 +245,7 @@ export async function waveExport(waveId: string): Promise<WaveExport | null> {
 			n.sourcePath,
 			'folder',
 			n.targetKind === 'nas'
-				? 'Bleibt auf dem Laufwerk'
+				? 'Kommt in die neue Ablage'
 				: stays && areaById.has(n.areaId ?? '')
 					? 'Zieht nicht mit um (Schritt 4)'
 					: `Eigenes Ziel: ${describeTargetPlain(toTarget(n)).place}`

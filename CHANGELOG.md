@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.34.0 · 03.12.2026 · Ganze Ordner in die neue Ablage
+
+- Das Ziel „Bleibt auf der NAS“ im Mapping heißt jetzt „Neue Ablage außerhalb von Teams“: Der Ordner zieht nicht nach Teams, sondern kommt als Ganzes in die neue Ablage seines Bereichs. Auf dem alten Laufwerk bleibt nichts zurück.
+- Das Verschiebe-Skript nimmt diese Ordner mit. Der Bereich legt in Schritt 4 fest, wer sie öffnen darf.
+- Der Bereich liest in Schritt 1 jetzt, wohin der Ordner kommt.
+
 ## 0.33.0 · 03.12.2026 · Neue Ablage: Rechte über zwei Gruppen je Bereich
 
 - Die Rechte in der neuen Ablage hängen jetzt an zwei Gruppen je Bereich im AD (ändern, lesen) statt an einzelnen Konten. Wechsel erledigst du künftig über die Mitgliedschaft.
