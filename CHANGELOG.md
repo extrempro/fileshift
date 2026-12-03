@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.27.1 · 03.12.2026 · Menü bleibt stehen, Karten klarer getrennt
+
+- Das Menü der IT bleibt beim Blättern stehen; Konto, Hell/Dunkel und „Abmelden“ sind auch auf langen Seiten immer sichtbar.
+- Karten heben sich deutlicher vom Hintergrund ab und haben mehr Abstand, damit einzelne Einträge, etwa Vorschläge, klar getrennt sind.
+
 ## 0.27.0 · 02.12.2026 · Berichte importieren und abgleichen
 
 - Wellen: neue Seite „Berichte und Abgleich“. Dort lädst du die Zusammenfassung und die Fehlerlisten aus Migration Manager hoch.

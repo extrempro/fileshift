@@ -91,7 +91,7 @@
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- manual() baut mit resolve() -->
 				<a class="btn btn-secondary" href={manual(s.sourceId, s.path)}>Selbst zuordnen</a>
 			{:else}
-				<form method="POST" action="?/uebernehmen" class="apply">
+				<form method="POST" action="?/uebernehmen" class="stack apply">
 					<input type="hidden" name="sourceId" value={s.sourceId} />
 					<input type="hidden" name="path" value={s.path} />
 					{#if s.channels.length > 0}

@@ -148,10 +148,17 @@
 		flex: 1 1 232px;
 		max-width: 248px;
 		background: var(--nav-bg);
-		padding: 20px 14px;
+		padding: 20px 14px 0;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+		/* Bleibt beim Blättern stehen: Konto, Darstellung und Abmelden sind immer erreichbar */
+		position: sticky;
+		top: 0;
+		align-self: flex-start;
+		height: 100vh;
+		height: 100dvh;
+		overflow-y: auto;
 	}
 	.brand {
 		display: flex;
@@ -219,7 +226,13 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		padding: 16px 10px 0;
+		/* Klebt unten, auch wenn das Menü höher ist als das Fenster */
+		position: sticky;
+		bottom: 0;
+		background: var(--nav-bg);
+		border-top: 1px solid #2c323c;
+		margin-inline: -14px;
+		padding: 14px 24px 20px;
 	}
 	.who {
 		color: #fff;
@@ -249,6 +262,12 @@
 	@media (max-width: 700px) {
 		nav {
 			max-width: none;
+			position: static;
+			height: auto;
+			overflow: visible;
+		}
+		.foot {
+			position: static;
 		}
 		main {
 			padding: 24px 16px;

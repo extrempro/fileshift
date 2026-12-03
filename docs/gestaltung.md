@@ -6,11 +6,13 @@ Diese Regeln gelten für alle Seiten. Ziel: Jede Seite ist gleich aufgebaut, und
 
 1. **Seitenkopf** (`<header class="page-head">`): Titel, ein Satz, worum es geht, höchstens eine Hauptaktion rechts.
 2. **Als Nächstes** (`NextStep`): ein Satz und ein Link zum nächsten sinnvollen Schritt. Die IT-Übersicht und die Bereichsansicht berechnen ihn aus dem Stand (`src/lib/server/next-step.ts`, Checkliste des Bereichs).
-3. **Inhalt in Karten** (`.card`): Titel links, Stand als Chip rechts (`.card-head`).
+3. **Inhalt in Karten** (`.card`): Titel links, Stand als Chip rechts (`.card-head`). Karten heben sich deutlich vom Hintergrund ab (dunklerer Seitengrund, kräftiger Rand, leichter Schatten); der Kopf ist mit einer Linie vom Inhalt getrennt. So bleibt bei langen Listen erkennbar, wo ein Eintrag endet und der nächste beginnt.
 
 Die Seite steht in `<main class="page">`; die Abstände zwischen den Blöcken kommen von dort, nicht von der einzelnen Seite.
 
 ## Menü der IT
+
+Das Menü bleibt beim Blättern stehen. Konto, Darstellung und „Abmelden“ kleben am unteren Rand; ist das Fenster niedriger als das Menü, lassen sich die Menüpunkte darüber für sich blättern.
 
 Das Menü folgt dem Ablauf: 1 Analyse (Prüfbericht, Berechtigungen), 2 Planung (Vorschläge, Mapping, Zuständigkeiten), 3 Abstimmung (Rückfragen), 4 Umzug (Wellen, Teams), System (Quellen, Einstellungen). Zähler zeigen, wo etwas offen ist.
 

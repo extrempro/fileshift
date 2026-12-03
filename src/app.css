@@ -3,10 +3,12 @@
 /* Farben: hell als Grundlage, dunkel bei data-theme="dunkel" oder System bei "auto".
    Kontraste nach WCAG 2.2 AA geprüft (Text mind. 4.5:1). */
 :root {
-	--bg: #f6f7f9;
+	--bg: #eef0f4;
 	--surface: #ffffff;
-	--border: #eaecf0;
-	--border-strong: #d0d5dd;
+	--border: #e3e6eb;
+	--border-strong: #c4cad4;
+	--card-border: #cfd4dc;
+	--card-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.05);
 	--text: #1a1d23;
 	--text-muted: #475467;
 	--text-subtle: #667085;
@@ -33,10 +35,12 @@
 }
 
 :root[data-theme='dunkel'] {
-	--bg: #111317;
+	--bg: #0c0e11;
 	--surface: #1a1d23;
 	--border: #2a2f38;
-	--border-strong: #3d4450;
+	--border-strong: #4a5260;
+	--card-border: #3a414c;
+	--card-shadow: none;
 	--text: #f2f4f7;
 	--text-muted: #c4cad4;
 	--text-subtle: #a3abb8;
@@ -63,10 +67,12 @@
 
 @media (prefers-color-scheme: dark) {
 	:root[data-theme='auto'] {
-		--bg: #111317;
+		--bg: #0c0e11;
 		--surface: #1a1d23;
 		--border: #2a2f38;
-		--border-strong: #3d4450;
+		--border-strong: #4a5260;
+		--card-border: #3a414c;
+		--card-shadow: none;
 		--text: #f2f4f7;
 		--text-muted: #c4cad4;
 		--text-subtle: #a3abb8;
@@ -180,7 +186,7 @@ h3 {
 .page {
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 24px;
 }
 .page > * {
 	margin-top: 0;
@@ -214,9 +220,10 @@ h3 {
 /* Karte */
 .card {
 	background: var(--surface);
-	border: 1px solid var(--border);
+	border: 1px solid var(--card-border);
 	border-radius: var(--radius);
-	padding: 18px 20px;
+	box-shadow: var(--card-shadow);
+	padding: 20px 22px;
 }
 .card > h2,
 .card > h3 {
@@ -229,6 +236,9 @@ h3 {
 	justify-content: space-between;
 	align-items: center;
 	margin-bottom: 12px;
+	/* Kopf deutlich vom Inhalt absetzen: So ist klar, wo eine Karte beginnt */
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--border);
 }
 .card-head h2,
 .card-head h3,
@@ -383,8 +393,9 @@ legend {
 }
 /* Gruppe von Feldern als Karte: Überschrift steht in der Karte, nicht auf dem Rand */
 fieldset.card {
-	border: 1px solid var(--border);
-	padding: 18px 20px;
+	border: 1px solid var(--card-border);
+	box-shadow: var(--card-shadow);
+	padding: 20px 22px;
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
