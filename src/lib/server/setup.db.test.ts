@@ -277,4 +277,36 @@ describe.skipIf(!testDbUrl)('Bereiche einrichten', () => {
 		expect(await setFolderRole(ids.fin, top.id, 'archive', names)).toMatchObject({ ok: false });
 		expect(await areaSetup('00000000-0000-4000-8000-000000000000')).toBeNull();
 	});
+
+	it('je Ordner ein eigenes Team; ein vergebener Name bekommt eine Nummer', async () => {
+		const { addFoldersToArea, areaSetup, setFolderRole } = await import('./setup.ts');
+		const r = await addFoldersToArea(
+			ids.eink,
+			[{ sourceId: ids.src, path: 'Abt/Finanzen/Löhne' }],
+			'teams'
+		);
+		expect(r).toMatchObject({ ok: true, added: 1 });
+		const setup = (await areaSetup(ids.eink))!;
+		const row = setup.folders.find((f) => f.sourcePath === 'Abt/Finanzen/Löhne')!;
+		expect(row).toMatchObject({ role: 'team', target: { teamName: 'Löhne', channelName: '' } });
+		expect(setup.preview.teams.map((t) => t.name)).toEqual(['Beschaffung', 'Löhne']);
+		// „Finanzen“ heißt schon das Team eines anderen Bereichs
+		await setFolderRole(ids.eink, row.id, 'inherit', { team: '', channel: '' });
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		await getDb()
+			.insert(s.folders)
+			.values({
+				scanId: (await getDb().select().from(s.scans).limit(1))[0].id,
+				sourceId: ids.src,
+				path: 'Abt/Einkauf/Finanzen',
+				depth: 3
+			});
+		await addFoldersToArea(
+			ids.eink,
+			[{ sourceId: ids.src, path: 'Abt/Einkauf/Finanzen' }],
+			'teams'
+		);
+		expect((await areaSetup(ids.eink))!.preview.teams.map((t) => t.name)).toContain('Finanzen 2');
+	});
 });

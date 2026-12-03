@@ -75,6 +75,45 @@ export function targetForRole(
 	}
 }
 
+/** Was aus angehakten Ordnern wird: Kanäle in einem Team des Bereichs oder je Ordner ein Team. */
+export type AddMode = 'channels' | 'teams';
+export const isAddMode = (v: unknown): v is AddMode => v === 'channels' || v === 'teams';
+
+export const ADD_MODE_LABEL: Record<AddMode, string> = {
+	channels: 'Ein Team für den Bereich',
+	teams: 'Je Ordner ein eigenes Team'
+};
+export const ADD_MODE_MEANING: Record<AddMode, string> = {
+	channels:
+		'Das Team heißt wie der Bereich. Ein einzelner Ordner wird das Team, mehrere werden Kanäle darin.',
+	teams: 'Jeder angehakte Ordner wird ein Team mit dem Namen des Ordners.'
+};
+
+const listNames = (names: string[]) => {
+	const shown = names.slice(0, 4).map((n) => `„${n}“`);
+	return names.length > 4
+		? `${shown.join(', ')} und ${names.length - 4} weitere`
+		: shown.join(', ');
+};
+
+/**
+ * Ein Satz, was beim Anlegen aus den angehakten Ordnern entsteht.
+ * `area`: Name des neuen Bereichs (leer, solange nichts eingetragen ist).
+ */
+export function pickSummary(mode: AddMode, names: string[], area: string): string {
+	const n = names.length;
+	if (n === 0) return 'Noch kein Ordner angehakt.';
+	const team = area.trim() ? `„${area.trim()}“` : 'mit dem Namen des Bereichs';
+	if (mode === 'teams') {
+		return n === 1
+			? `Es entsteht ein Team ${listNames(names)}.`
+			: `Es entstehen ${n} Teams: ${listNames(names)}.`;
+	}
+	return n === 1
+		? `Es entsteht ein Team ${team}. Der Ordner ${listNames(names)} wird das Team; hat der Bereich schon eins, wird er ein Kanal darin.`
+		: `Es entsteht ein Team ${team} mit ${n} Kanälen: ${listNames(names)}.`;
+}
+
 export interface RoleHint {
 	role: FolderRole;
 	/** Ein Satz, warum */

@@ -116,3 +116,25 @@ describe('Auswahl', () => {
 		expect(folderName('A')).toBe('A');
 	});
 });
+
+describe('pickSummary', () => {
+	it('sagt, ob ein Team mit Kanälen oder mehrere Teams entstehen', async () => {
+		const { isAddMode, pickSummary } = await import('./setup.ts');
+		expect(pickSummary('channels', [], '')).toBe('Noch kein Ordner angehakt.');
+		expect(pickSummary('channels', ['Finanzen'], 'Finanzen')).toBe(
+			'Es entsteht ein Team „Finanzen“. Der Ordner „Finanzen“ wird das Team; hat der Bereich schon eins, wird er ein Kanal darin.'
+		);
+		expect(pickSummary('channels', ['A', 'B'], ' Einkauf ')).toBe(
+			'Es entsteht ein Team „Einkauf“ mit 2 Kanälen: „A“, „B“.'
+		);
+		expect(pickSummary('channels', ['A', 'B'], '')).toBe(
+			'Es entsteht ein Team mit dem Namen des Bereichs mit 2 Kanälen: „A“, „B“.'
+		);
+		expect(pickSummary('teams', ['A'], 'X')).toBe('Es entsteht ein Team „A“.');
+		expect(pickSummary('teams', ['A', 'B', 'C', 'D', 'E', 'F'], 'X')).toBe(
+			'Es entstehen 6 Teams: „A“, „B“, „C“, „D“ und 2 weitere.'
+		);
+		expect(isAddMode('teams')).toBe(true);
+		expect(isAddMode('team')).toBe(false);
+	});
+});

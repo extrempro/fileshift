@@ -17,7 +17,7 @@ import {
 	splitFolder,
 	unsplitFolder
 } from '#lib/server/suggestions.ts';
-import { isFolderRole } from '#lib/setup.ts';
+import { isAddMode, isFolderRole, type AddMode } from '#lib/setup.ts';
 
 export async function load({ url, locals }) {
 	const chosen = url.searchParams.get('bereich');
@@ -47,6 +47,12 @@ function picksOf(form: FormData): Pick[] {
 		.filter((p): p is Pick => p !== null);
 }
 
+/** Was aus den angehakten Ordnern wird; ohne gültige Angabe gilt „ein Team für den Bereich“. */
+function modeOf(form: FormData): AddMode {
+	const v = form.get('als');
+	return isAddMode(v) ? v : 'channels';
+}
+
 function admin(locals: App.Locals): string {
 	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
 	return locals.principal!.accountId;
@@ -61,14 +67,15 @@ export const actions = {
 		const form = await request.formData();
 		const name = String(form.get('name') ?? '');
 		const picks = picksOf(form);
-		const result = await createAreaFromFolders(name, picks);
+		const mode = modeOf(form);
+		const result = await createAreaFromFolders(name, picks, mode);
 		if (!result.ok) return fail(400, { error: result.error, name: name.slice(0, 80) });
 		await audit({
 			accountId: actor,
 			action: 'bereich.aus_ordnern_angelegt',
 			objectType: 'area',
 			objectId: result.areaId,
-			after: { name: name.trim(), folders: picks.map((p) => p.path).slice(0, 50) }
+			after: { name: name.trim(), mode, folders: picks.map((p) => p.path).slice(0, 50) }
 		});
 		redirect(303, to(result.areaId));
 	},
@@ -80,14 +87,15 @@ export const actions = {
 		const areaId = form.get('areaId');
 		if (!isUuid(areaId)) return fail(400, { error: 'Bitte wähle einen Bereich.' });
 		const picks = picksOf(form);
-		const result = await addFoldersToArea(areaId, picks);
+		const mode = modeOf(form);
+		const result = await addFoldersToArea(areaId, picks, mode);
 		if (!result.ok) return fail(400, { error: result.error });
 		await audit({
 			accountId: actor,
 			action: 'bereich.ordner_aufgenommen',
 			objectType: 'area',
 			objectId: areaId,
-			after: { folders: picks.map((p) => p.path).slice(0, 50) }
+			after: { mode, folders: picks.map((p) => p.path).slice(0, 50) }
 		});
 		redirect(303, to(areaId));
 	},

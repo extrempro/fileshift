@@ -1,12 +1,32 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import FolderTree from '#lib/components/FolderTree.svelte';
 	import RoleForm from '#lib/components/RoleForm.svelte';
 	import TeamsPreview from '#lib/components/TeamsPreview.svelte';
 	import { formatBytes } from '#lib/findings.ts';
+	import { ADD_MODE_LABEL, ADD_MODE_MEANING, pickSummary, type AddMode } from '#lib/setup.ts';
 	let { data, form } = $props();
 	let onlyOpen = $state(false);
+	// Auswahl im Baum: nur für die Leiste unten; ohne JavaScript bleibt sie bedienbar
+	let picked = $state<string[]>([]);
+	let counted = $state(false);
+	let mode = $state<AddMode>('channels');
+	// svelte-ignore state_referenced_locally
+	let areaName = $state(form?.name ?? '');
+	function recount(e: Event) {
+		const boxes = (e.currentTarget as HTMLFormElement).querySelectorAll<HTMLInputElement>(
+			'input[name="ordner"]:checked'
+		);
+		picked = [...boxes].map((b) => b.value.slice(37).split('/').pop() ?? '');
+		counted = true;
+	}
+	const none = $derived(counted && picked.length === 0);
+	// Mit JavaScript ist die Leiste klein, bis etwas angehakt ist
+	onMount(() => {
+		counted = true;
+	});
 	const cov = $derived(data.tree.coverage);
 	const setup = $derived(data.setup);
 	const teamName = $derived(setup?.preview.teams[0]?.name ?? '');
@@ -65,7 +85,7 @@
 	</p>
 {:else}
 	<div class="cols">
-		<form method="POST" class="card tree">
+		<form method="POST" class="card tree" onchange={recount}>
 			<div class="card-head">
 				<h2>Ordner</h2>
 				<span class="muted small">
@@ -93,32 +113,58 @@
 			{/each}
 
 			{#if data.isAdmin}
-				<div class="picked">
-					<p class="small"><strong>Mit den angehakten Ordnern:</strong></p>
+				<div class="picked" class:idle={none}>
+					<p class="count" aria-live="polite">
+						{#if none}
+							<span class="muted">
+								Hake Ordner an. Hier legst du dann fest, ob daraus ein Team mit Kanälen oder mehrere
+								Teams werden.
+							</span>
+						{:else}
+							<strong>
+								{counted ? `${picked.length} Ordner angehakt` : 'Mit den angehakten Ordnern'}
+							</strong>
+							{#if picked.length > 0}
+								<span class="sum">{pickSummary(mode, picked, areaName)}</span>
+							{/if}
+						{/if}
+					</p>
+					<fieldset class="modes">
+						<legend>Was soll daraus werden?</legend>
+						{#each ['channels', 'teams'] as const as m (m)}
+							<label class="mode">
+								<input type="radio" name="als" value={m} bind:group={mode} />
+								<span>
+									<strong>{ADD_MODE_LABEL[m]}</strong>
+									<span class="muted small">{ADD_MODE_MEANING[m]}</span>
+								</span>
+							</label>
+						{/each}
+					</fieldset>
 					<div class="inline">
 						<label class="grow">
 							Name des neuen Bereichs
-							<input type="text" name="name" maxlength="80" value={form?.name ?? ''} />
+							<input type="text" name="name" maxlength="80" bind:value={areaName} />
 						</label>
-						<button class="btn" type="submit" formaction="?/neu">Neuer Bereich aus Auswahl</button>
-					</div>
-					{#if data.areas.length > 0}
-						<div class="inline">
+						<button class="btn" type="submit" formaction="?/neu" disabled={none}>
+							Neuen Bereich anlegen
+						</button>
+						{#if data.areas.length > 0}
 							<label class="grow">
-								Bestehender Bereich
+								oder in bestehenden Bereich
 								<select name="areaId" value={setup?.area.id ?? ''}>
 									<option value="">bitte wählen</option>
 									{#each data.areas as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
 								</select>
 							</label>
-							<button class="btn btn-secondary" type="submit" formaction="?/hinzu">
-								Zu Bereich hinzufügen
+							<button class="btn btn-secondary" type="submit" formaction="?/hinzu" disabled={none}>
+								Hinzufügen
 							</button>
-						</div>
-					{/if}
+						{/if}
+					</div>
 					<p class="muted small">
-						Ein Ordner gilt für alles darunter. Einen Unterordner kannst du trotzdem eigens anhaken,
-						wenn er etwas Eigenes werden soll.
+						Altes wird als Archiv vorgeschlagen, eigene Rechte als privater Kanal. Rechts kannst du
+						danach jeden Ordner ändern.
 					</p>
 				</div>
 			{/if}
@@ -239,16 +285,63 @@
 		align-items: center;
 		font-weight: 400;
 	}
+	/* Die Leiste bleibt am unteren Rand sichtbar, auch wenn der Baum lang ist */
 	.picked {
-		margin-top: 14px;
-		padding-top: 12px;
-		border-top: 1px solid var(--border-strong);
+		position: sticky;
+		bottom: 0;
+		z-index: 2;
+		margin: 14px -20px -20px;
+		padding: 12px 20px 14px;
+		background: var(--surface);
+		border-top: 2px solid var(--accent);
+		border-radius: 0 0 var(--radius) var(--radius);
+		box-shadow: 0 -6px 12px -8px rgb(0 0 0 / 0.25);
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
 	}
 	.picked p {
 		margin: 0;
+	}
+	.count {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 10px;
+	}
+	.sum {
+		color: var(--info-text);
+	}
+	.modes {
+		border: 0;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		gap: 6px 16px;
+	}
+	.modes legend {
+		font-size: 13px;
+		font-weight: 600;
+		padding: 0;
+		margin-bottom: 4px;
+	}
+	.picked.idle > :not(.count) {
+		display: none;
+	}
+	.mode {
+		display: flex;
+		flex-direction: row;
+		gap: 8px;
+		align-items: flex-start;
+		font-weight: 400;
+	}
+	.mode > span {
+		display: flex;
+		flex-direction: column;
+	}
+	.mode input {
+		margin-top: 3px;
+		flex: none;
 	}
 	.side h3 {
 		margin: 16px 0 8px;

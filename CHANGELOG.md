@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.40.0 · 03.12.2026 · Bereiche einrichten: Leiste bleibt sichtbar, Team oder Kanäle wählbar
+
+- Die Leiste mit den Knöpfen bleibt am unteren Rand stehen, auch wenn der Ordnerbaum lang ist. Solange nichts angehakt ist, ist sie nur eine Zeile hoch.
+- Vor dem Anlegen wählst du, was aus den angehakten Ordnern wird: „Ein Team für den Bereich“ (ein einzelner Ordner wird das Team, mehrere werden Kanäle darin) oder „Je Ordner ein eigenes Team“.
+- Die Leiste sagt in einem Satz, was entsteht, zum Beispiel: Es entsteht ein Team „Einkauf“ mit 3 Kanälen.
+- Das Team heißt jetzt immer wie der Bereich, auch wenn du nur einen Ordner anhakst. Bisher hieß es dann wie der Ordner.
+
 ## 0.39.1 · 03.12.2026 · Systemordner von Windows ausgeschlossen
 
 - Der Scan lässt jetzt auch `DfsrPrivate` (DFS-Replikation), `System Volume Information`, `$RECYCLE.BIN` und `#snapshot` aus. Sie tauchen nach dem nächsten Scan nicht mehr im Ordnerbaum und im Prüfbericht auf.

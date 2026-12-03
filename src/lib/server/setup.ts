@@ -13,6 +13,7 @@ import {
 	targetForRole,
 	teamsPreview,
 	topMost,
+	type AddMode,
 	type FolderRole
 } from '../setup.ts';
 import { createArea, listAreas, validateAreaName } from './areas.ts';
@@ -336,10 +337,16 @@ const uniqueName = (name: string, taken: Set<string>, max: number) => {
 };
 
 /**
- * Nimmt Ordner in einen Bereich auf und gibt jedem eine vorgeschlagene Rolle: Der erste wird
- * das Team, weitere werden Kanäle (privat bei eigenen Rechten), Altes wird Archiv.
+ * Nimmt Ordner in einen Bereich auf. Modus „channels“: Das Team heißt wie der Bereich; der
+ * erste Ordner wird das Team, weitere werden Kanäle (privat bei eigenen Rechten), Altes wird
+ * Archiv. Modus „teams“: Jeder Ordner wird ein eigenes Team mit dem Namen des Ordners.
  */
-async function addFolders(areaId: string, areaName: string, picks: Pick[]): Promise<SetupResult> {
+async function addFolders(
+	areaId: string,
+	areaName: string,
+	picks: Pick[],
+	mode: AddMode
+): Promise<SetupResult> {
 	const rows = await resolvePicks(picks);
 	if (!rows) return fail('Mindestens ein gewählter Ordner steht nicht mehr im letzten Scan.');
 	const db = getDb();
@@ -356,10 +363,22 @@ async function addFolders(areaId: string, areaName: string, picks: Pick[]): Prom
 			.filter((m) => m.targetKind === 'team' && m.channelName)
 			.map((m) => m.channelName!.toLowerCase())
 	);
-	// Mehrere Ordner auf einmal: Das Team heißt wie der Bereich, jeder Ordner wird ein Kanal
+	const teams = new Set(
+		all.filter((m) => m.targetKind !== 'nas' && m.teamName).map((m) => m.teamName!.toLowerCase())
+	);
+	// Mehrere Ordner auf einmal: jeder Ordner wird ein Kanal
 	const several = rows.length > 1;
 	let added = 0;
 	for (const r of rows) {
+		if (mode === 'teams') {
+			const own = targetForRole('team', {
+				team: uniqueName(applyPattern(pattern, teamNameFrom(folderName(r.path))), teams, 120),
+				channel: ''
+			})!;
+			await createMapping(r.sourceId, r.path, r.inode, { ...own, areaId });
+			added++;
+			continue;
+		}
 		const under = own.some((m) => m.sourceId === r.sourceId && isBelow(r.path, m.sourcePath));
 		const hint = suggestRole({
 			hasTeam: team !== null || several,
@@ -377,7 +396,7 @@ async function addFolders(areaId: string, areaName: string, picks: Pick[]): Prom
 				channel: ''
 			});
 		} else {
-			team ??= applyPattern(pattern, teamNameFrom(several ? areaName : name));
+			team ??= applyPattern(pattern, teamNameFrom(areaName));
 			target = targetForRole(role, {
 				team,
 				channel: role === 'team' ? '' : uniqueName(channelNameFrom(name), channels, 50)
@@ -396,7 +415,11 @@ async function addFolders(areaId: string, areaName: string, picks: Pick[]): Prom
 }
 
 /** Legt einen Bereich an und nimmt die gewählten Ordner auf. */
-export async function createAreaFromFolders(name: string, picks: Pick[]): Promise<SetupResult> {
+export async function createAreaFromFolders(
+	name: string,
+	picks: Pick[],
+	mode: AddMode = 'channels'
+): Promise<SetupResult> {
 	const clean = name.replace(/\s+/g, ' ').trim();
 	const problem = validateAreaName(clean);
 	if (problem) return fail(problem);
@@ -405,7 +428,7 @@ export async function createAreaFromFolders(name: string, picks: Pick[]): Promis
 	if (!(await resolvePicks(picks)))
 		return fail('Bitte wähle mindestens einen Ordner aus dem Baum.');
 	const area = await createArea(clean, false);
-	const result = await addFolders(area.id, clean, picks);
+	const result = await addFolders(area.id, clean, picks, mode);
 	if (!result.ok) {
 		// Nichts Halbes zurücklassen: Der leere Bereich wird wieder entfernt
 		await getDb().delete(areas).where(eq(areas.id, area.id));
@@ -413,11 +436,15 @@ export async function createAreaFromFolders(name: string, picks: Pick[]): Promis
 	return result;
 }
 
-export async function addFoldersToArea(areaId: string, picks: Pick[]): Promise<SetupResult> {
+export async function addFoldersToArea(
+	areaId: string,
+	picks: Pick[],
+	mode: AddMode = 'channels'
+): Promise<SetupResult> {
 	const [area] = await getDb().select().from(areas).where(eq(areas.id, areaId)).limit(1);
 	if (!area) return fail('Diesen Bereich gibt es nicht (mehr).');
 	if (picks.length === 0) return fail('Bitte wähle mindestens einen Ordner aus dem Baum.');
-	return addFolders(area.id, area.name, picks);
+	return addFolders(area.id, area.name, picks, mode);
 }
 
 /** Die Ordner eines Bereichs mit Rolle, dazu die Vorschau „So sieht es in Teams aus“. */
