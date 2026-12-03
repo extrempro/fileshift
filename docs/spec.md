@@ -324,7 +324,9 @@ Einzelheiten zu Schritt 5:
 - Freigeben und Zurücknehmen kann nur, wer verantwortlich ist. Jede verantwortliche Person gibt für sich frei; der Bereich gilt als freigegeben, wenn alle freigegeben haben. Die Mapping-Zeilen wechseln dann auf „freigegeben“.
 - Sobald eine Freigabe vorliegt, sind die Entscheidungen der Schritte 1, 3 und 4 gesperrt, bis sie zurückgenommen wird. Zurücknehmen geht, solange die IT noch nichts angelegt hat.
 - Ändert die IT das Ziel oder den Bereich einer Zeile oder kommt eine Zeile dazu, sind alle Freigaben des Bereichs aufgehoben. Kommt eine verantwortliche Person dazu, fehlt deren Freigabe.
-- Die Übersicht der IT zeigt je Bereich den Stand der fünf Schritte.
+- **Stationen:** Für die IT durchläuft jeder Bereich acht Stationen in fester Reihenfolge: Ordner zugeordnet · Verantwortliche eingetragen · Bereich stimmt ab (Schritte 1 bis 4) · Freigegeben · Teams angelegt · Erste Kopie · Umgezogen · Abgeschlossen. Es zählt die erste offene Station; daraus ergeben sich der Status in einem Wort („Ordner fehlen“, „Verantwortliche fehlen“, „in Abstimmung“, „wartet auf Freigabe“, „Teams anlegen“, „bereit zum Kopieren“, „Ruhephase“, „Tag des Umzugs“, „abgeschlossen“), wer dran ist (IT oder Bereich) und der nächste Schritt. Eine offene Rückfrage des Bereichs legt ihn während der Abstimmung zur IT. Die Stationen werden aus dem Stand berechnet (`src/lib/stations.ts`) und nicht gespeichert.
+- Die Seite des Bereichs zeigt die Stationen als Leiste, darunter den nächsten Schritt mit einem Knopf an die passende Stelle.
+- Die Übersicht der IT ist eine Arbeitsliste: je Bereich Status, nächster Schritt, Frist und Tag des Umzugs; Filter „Liegt bei mir“, „Wartet auf den Bereich“, „Überfällig“; die Statuswörter sind dort erklärt.
 
 ---
 

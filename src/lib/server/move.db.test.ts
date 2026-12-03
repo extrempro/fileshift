@@ -76,6 +76,42 @@ describe.skipIf(!testDbUrl)('Umzug je Bereich', () => {
 		expect(fin.storage).toEqual({ light: 'unknown', missingBytes: 0 });
 	});
 
+	it('Stationen und Status je Bereich', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { requests } = await import('./db/schema.ts');
+		const m = await import('./move.ts');
+		expect((await m.areaWork()).get(ids.fin)).toEqual({
+			mappings: 2,
+			targets: 1,
+			targetsReady: 0,
+			openRequests: 0
+		});
+		const list = await m.listMoves();
+		// Einkauf hat Ordner, aber niemanden, der verantwortlich ist
+		expect(list.find((a) => a.id === ids.eink)!.status).toMatchObject({
+			current: 'owners',
+			word: 'Verantwortliche fehlen',
+			who: 'it'
+		});
+		expect(list.find((a) => a.id === ids.fin)!.status).toMatchObject({
+			current: 'agree',
+			word: 'in Abstimmung',
+			who: 'area'
+		});
+		// Eine offene Rückfrage: Jetzt ist die IT dran
+		const [req] = await getDb()
+			.insert(requests)
+			.values({ areaId: ids.fin, kind: 'help', text: 'Wie geht das?', createdBy: ids.ina })
+			.returning();
+		const one = await m.statusOfArea(ids.fin);
+		expect(one).toMatchObject({ current: 'agree', who: 'it', link: 'requests' });
+		await getDb()
+			.delete(requests)
+			.where((await import('drizzle-orm')).eq(requests.id, req.id));
+		expect((await m.statusOfArea(ids.fin))!.who).toBe('area');
+		expect(await m.statusOfArea('00000000-0000-4000-8000-000000000000')).toBeNull();
+	});
+
 	it('Frist setzen, verlängern, entfernen; Tag des Umzugs', async () => {
 		const m = await import('./move.ts');
 		const { parseDueForm } = await import('../move.ts');

@@ -179,7 +179,7 @@ export async function withdrawRelease(areaId: string, accountId: string): Promis
 }
 
 /** Stand aller Bereiche für die Übersicht der IT. */
-export async function areasOverview() {
+export async function areasOverview(onlyId?: string) {
 	const db = getDb();
 	const list = await db
 		.select({
@@ -189,6 +189,7 @@ export async function areasOverview() {
 			cutoverDate: areas.cutoverDate
 		})
 		.from(areas)
+		.where(onlyId ? eq(areas.id, onlyId) : undefined)
 		.orderBy(areas.name);
 	const out = [];
 	for (const a of list) {

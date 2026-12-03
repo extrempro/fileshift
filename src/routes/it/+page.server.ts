@@ -4,9 +4,11 @@ import { scanStatus } from '#lib/server/scan/queue.ts';
 import { loadStorage } from '#lib/server/storage.ts';
 import { sharedTeams } from '#lib/server/mappings.ts';
 import { listMoves } from '#lib/server/move.ts';
+import { dueText } from '#lib/move.ts';
+import { isWorkFilter, matchesFilter, WORK_FILTERS } from '#lib/stations.ts';
 import { FORECAST_PHASES, historyPoints } from '#lib/storage.ts';
 
-export async function load() {
+export async function load({ url }) {
 	const [state, pending, flow, storage, areas, shared] = await Promise.all([
 		scanState(),
 		scanStatus(),
@@ -16,6 +18,12 @@ export async function load() {
 		sharedTeams()
 	]);
 	const planned = areas.filter((a) => FORECAST_PHASES.includes(a.phase));
+	// Arbeitsliste: wer ist dran, was ist überfällig
+	const wanted = url.searchParams.get('zeige');
+	const filter = isWorkFilter(wanted) ? wanted : 'all';
+	const rows = areas.map((a) => ({ ...a, overdue: dueText(a).kind === 'overdue' }));
+	const match = (f: typeof filter) =>
+		rows.filter((a) => matchesFilter(f, { who: a.status.who, overdue: a.overdue }));
 	return {
 		storage: {
 			...storage.state,
@@ -27,7 +35,9 @@ export async function load() {
 			plannedBytes: planned.reduce((n, w) => n + Number(w.forecastBytes), 0),
 			plannedAreas: planned.length
 		},
-		areas,
+		areas: match(filter),
+		filter,
+		filters: WORK_FILTERS.map((f) => ({ ...f, count: match(f.key).length })),
 		/** Ziele, die sich noch mehrere Bereiche teilen: müssen neu zugeordnet werden */
 		shared,
 		flow,

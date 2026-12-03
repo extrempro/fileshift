@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { describeTarget } from '#lib/mapping.ts';
 	import Chip from '#lib/components/Chip.svelte';
+	import Stations from '#lib/components/Stations.svelte';
 	import { movePhaseChip } from '#lib/chips.ts';
 	import { formatBytes } from '#lib/findings.ts';
 	import {
@@ -18,12 +19,37 @@
 	const roleLabel = { owner: 'verantwortlich', deputy: 'Vertretung' };
 	const m = $derived(data.move);
 	const due = $derived(dueText(m));
+	// Wohin der Knopf unter den Stationen führt
+	const nextHref = $derived.by(() => {
+		const id = a.id;
+		switch (data.status.link) {
+			case 'setup':
+				return `${resolve('/it/einrichten')}?bereich=${id}`;
+			case 'people':
+				return '#personen';
+			case 'requests':
+				return resolve('/it/rueckfragen');
+			case 'teams':
+				return resolve('/it/teams');
+			case 'dates':
+				return '#umzug';
+			case 'export':
+				return resolve('/it/zustaendigkeiten/[id]/export', { id });
+			case 'reports':
+				return resolve('/it/zustaendigkeiten/[id]/berichte', { id });
+			default:
+				return '';
+		}
+	});
 </script>
 
 <svelte:head><title>{a.name} · Zuständigkeiten · fileshift</title></svelte:head>
 
-<p class="back"><a href={resolve('/it/zustaendigkeiten')}>← Zuständigkeiten</a></p>
-<h1>{a.name}</h1>
+<p class="back"><a href={resolve('/it')}>← Übersicht</a></p>
+<div class="title">
+	<h1>{a.name}</h1>
+	<Chip kind={data.status.chip} label={data.status.word} />
+</div>
 <p class="muted sub">
 	{a.shared
 		? 'Gemeinsamer Bereich: mehrere Verantwortliche, alle müssen freigeben.'
@@ -31,9 +57,8 @@
 </p>
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
-{#if a.missingOwner}
-	<p class="note bad" role="status">Dieser Bereich hat noch keine verantwortliche Person.</p>
-{/if}
+
+<Stations status={data.status} href={nextHref} />
 
 <section class="card" id="umzug">
 	<div class="card-head">
@@ -140,7 +165,7 @@
 	</div>
 </section>
 
-<section class="card">
+<section class="card" id="personen">
 	<h2>Personen</h2>
 	<div class="scroll">
 		<table>
@@ -238,7 +263,10 @@
 	<h2>Ordner in diesem Bereich</h2>
 	{#if data.mappings.length === 0}
 		<p class="muted">
-			Noch kein Ordner. Ordne im <a href={resolve('/it/mapping')}>Mapping</a> Ordner diesem Bereich zu.
+			Noch kein Ordner. Ordne unter
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- mit resolve() gebaut -->
+			<a href="{resolve('/it/einrichten')}?bereich={a.id}">Bereiche einrichten</a> Ordner diesem Bereich
+			zu.
 		</p>
 	{:else}
 		<ul class="folders">
@@ -297,6 +325,15 @@
 	}
 	.due.soon {
 		color: var(--warn);
+	}
+	.title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+	}
+	.title h1 {
+		margin: 0;
 	}
 	#umzug h3 {
 		margin: 18px 0 6px;

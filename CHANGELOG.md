@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.38.0 · 03.12.2026 · Stationen je Bereich und Arbeitsliste
+
+- Jeder Bereich hat jetzt acht Stationen: Ordner zugeordnet, Verantwortliche eingetragen, Bereich stimmt ab, Freigegeben, Teams angelegt, Erste Kopie, Umgezogen, Abgeschlossen. Die Seite des Bereichs zeigt sie oben als Leiste.
+- Unter der Leiste steht genau ein Hinweis: was als Nächstes zu tun ist, wer dran ist (du oder der Bereich) und ein Knopf, der an die richtige Stelle führt.
+- Der Status eines Bereichs ist überall dasselbe Wort, zum Beispiel „in Abstimmung“, „Teams anlegen“ oder „Ruhephase“. Die Übersicht erklärt die Wörter unter der Tabelle.
+- Die Übersicht ist eine Arbeitsliste: je Bereich Status, nächster Schritt, Frist und Tag des Umzugs. Filter: „Liegt bei mir“, „Wartet auf den Bereich“, „Überfällig“.
+- Wartet eine Rückfrage des Bereichs auf Antwort, liegt der Bereich bei der IT.
+
 ## 0.37.0 · 03.12.2026 · Neue Anmeldeseite
 
 - Die Anmeldeseite sagt jetzt, worum es geht: links kurz der Umzug in drei Schritten, rechts die Anmeldung mit dem Microsoft-Konto.

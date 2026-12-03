@@ -1,10 +1,11 @@
 /** Umzug je Bereich: Stand, Termine, Frist und Speicherbedarf (docs/spec.md, Abschnitte 9 und 11). */
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { VERSION_SURCHARGE, forecastBytes, type MovePhase } from '../move.ts';
+import { areaStatus } from '../stations.ts';
 import { largest, moveLight } from '../storage.ts';
 import { areasOverview } from './area-release.ts';
 import { getDb } from './db/index.ts';
-import { areas, folders, mappings } from './db/schema.ts';
+import { areas, folders, mappings, requests } from './db/schema.ts';
 import { latestScanId } from './mappings.ts';
 import { loadStorage } from './storage.ts';
 
@@ -114,10 +115,67 @@ export async function moveOfArea(areaId: string) {
 	return row ? { ...row, phase: row.phase as MovePhase } : null;
 }
 
+/** Je Bereich: Ordner, Ziele in Teams (und wie viele schon angelegt sind), offene Rückfragen. */
+export async function areaWork() {
+	const db = getDb();
+	const [m, r] = await Promise.all([
+		db
+			.select({
+				areaId: mappings.areaId,
+				mappings: sql<number>`count(*)::int`,
+				targets: sql<number>`count(*) filter (where ${mappings.targetKind} <> 'nas')::int`,
+				targetsReady: sql<number>`count(*) filter (where ${mappings.targetKind} <> 'nas' and ${mappings.status} in ('provisioned', 'migrated', 'done'))::int`
+			})
+			.from(mappings)
+			.where(isNotNull(mappings.areaId))
+			.groupBy(mappings.areaId),
+		db
+			.select({ areaId: requests.areaId, n: sql<number>`count(*)::int` })
+			.from(requests)
+			.where(eq(requests.status, 'open'))
+			.groupBy(requests.areaId)
+	]);
+	const open = new Map(r.map((x) => [x.areaId, x.n]));
+	const out = new Map<
+		string,
+		{ mappings: number; targets: number; targetsReady: number; openRequests: number }
+	>();
+	for (const x of m) {
+		out.set(x.areaId!, {
+			mappings: x.mappings,
+			targets: x.targets,
+			targetsReady: x.targetsReady,
+			openRequests: open.get(x.areaId!) ?? 0
+		});
+	}
+	for (const [areaId, n] of open) {
+		if (!out.has(areaId))
+			out.set(areaId, { mappings: 0, targets: 0, targetsReady: 0, openRequests: n });
+	}
+	return out;
+}
+
+const NO_WORK = { mappings: 0, targets: 0, targetsReady: 0, openRequests: 0 };
+
+/** Stationen, Statuswort und nächster Schritt eines Bereichs (für die Seite je Bereich). */
+export async function statusOfArea(areaId: string) {
+	const [[overview], [row], work] = await Promise.all([
+		areasOverview(areaId),
+		getDb().select({ phase: areas.phase }).from(areas).where(eq(areas.id, areaId)).limit(1),
+		areaWork()
+	]);
+	if (!overview || !row) return null;
+	return areaStatus({
+		...overview,
+		...(work.get(areaId) ?? NO_WORK),
+		phase: row.phase as MovePhase
+	});
+}
+
 /** Alle Bereiche mit Stand, Terminen, Frist und Speicherbedarf, für die Übersicht der IT. */
 export async function listMoves() {
 	const db = getDb();
-	const [rows, overview, forecasts, storage, big] = await Promise.all([
+	const [rows, overview, forecasts, storage, big, work] = await Promise.all([
 		db
 			.select({
 				id: areas.id,
@@ -130,7 +188,8 @@ export async function listMoves() {
 		areasOverview(),
 		areaForecasts(),
 		loadStorage(),
-		areaLargestFolders()
+		areaLargestFolders(),
+		areaWork()
 	]);
 	const byId = new Map(rows.map((r) => [r.id, r]));
 	return overview.map((a) => {
@@ -146,7 +205,13 @@ export async function listMoves() {
 			forecastBytes: need.toString(),
 			/** Reicht der Platz in SharePoint? Nur vor der ersten Kopie bewertet */
 			storage: moveLight(storage.state, Number(need), r.phase),
-			largest: big.get(a.id) ?? []
+			largest: big.get(a.id) ?? [],
+			/** Stationen, Status in einem Wort und was als Nächstes zu tun ist */
+			status: areaStatus({
+				...a,
+				...(work.get(a.id) ?? NO_WORK),
+				phase: r.phase as MovePhase
+			})
 		};
 	});
 }

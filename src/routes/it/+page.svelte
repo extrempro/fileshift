@@ -4,8 +4,8 @@
 	import NextStep from '#lib/components/NextStep.svelte';
 	import ScanProgress from '#lib/components/ScanProgress.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
-	import type { ChipKind } from '#lib/icons.ts';
-	import { MOVE_PHASE_LABEL, dueText, formatDay } from '#lib/move.ts';
+	import { dueText, formatDay } from '#lib/move.ts';
+	import { STATUS_WORDS } from '#lib/stations.ts';
 	let { data } = $props();
 	const st = $derived(data.storage);
 	const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -71,23 +71,9 @@
 		];
 	});
 
-	type Area = (typeof data.areas)[number];
-	const stepsDone = (a: Area) => a.steps.filter((s) => s.ok).length + (a.released ? 1 : 0);
-	// Fünf Segmente: Schritte 1–4 und die Freigabe; das erste offene ist das aktuelle
-	const segments = (a: Area) => {
-		const done = [...a.steps.map((s) => s.ok), a.released];
-		const first = done.indexOf(false);
-		return done.map((ok, i) => (ok ? 'done' : i === first ? 'now' : ''));
-	};
-	const stand = (a: Area): { kind: ChipKind; label: string } => {
-		if (a.released) return { kind: 'done', label: 'freigegeben' };
-		if (a.owners === 0) return { kind: 'stop', label: 'niemand verantwortlich' };
-		if (a.blockers > 0) return { kind: 'stop', label: `${formatNumber(a.blockers)} Blocker` };
-		if (a.ownersReleased > 0)
-			return { kind: 'wait', label: `${a.ownersReleased} von ${a.owners} freigegeben` };
-		if (stepsDone(a) > 0) return { kind: 'work', label: 'in Abstimmung' };
-		return { kind: 'open', label: 'nicht begonnen' };
-	};
+	const filterHref = (key: string) =>
+		key === 'all' ? resolve('/it') : `${resolve('/it')}?zeige=${key}`;
+	const who = { it: 'IT', area: 'Bereich' };
 </script>
 
 <svelte:head><title>Übersicht · fileshift</title></svelte:head>
@@ -224,63 +210,78 @@
 	{/if}
 </section>
 
-<section class="card flush">
+<section class="card flush" id="bereiche">
 	<div class="card-head pad">
 		<h2>Bereiche</h2>
 		<span class="muted small">{f.areasReleased} von {f.areas} freigegeben</span>
 	</div>
-	{#if data.areas.length === 0}
+	{#if f.areas === 0}
 		<p class="muted pad">
 			Noch kein Bereich. Unter <a href={links['/it/einrichten']}>Bereiche einrichten</a> machst du aus
 			Ordnern Bereiche.
 		</p>
 	{:else}
-		<div class="scroll">
-			<table>
-				<thead>
-					<tr>
-						<th>Bereich</th><th>Frist und Umzug</th><th>Schritte 1–5</th><th class="num">
-							Blocker
-						</th><th> Stand </th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.areas as a (a.id)}
-						{@const s = stand(a)}
+		<nav class="tabs pad" aria-label="Bereiche filtern">
+			{#each data.filters as t (t.key)}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- mit resolve() gebaut -->
+				<a
+					href="{filterHref(t.key)}#bereiche"
+					aria-current={data.filter === t.key ? 'true' : undefined}
+				>
+					{t.label} <span class="count">{t.count}</span>
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/each}
+		</nav>
+		{#if data.areas.length === 0}
+			<p class="muted pad">Kein Bereich passt zu diesem Filter.</p>
+		{:else}
+			<div class="scroll">
+				<table>
+					<thead>
 						<tr>
-							<td>
-								<a href={resolve('/it/zustaendigkeiten/[id]', { id: a.id })}>
-									<strong>{a.name}</strong>
-								</a>
-								<div class="muted small">
-									{a.ownerNames.join(', ') || 'noch niemand'}{a.shared ? ' · gemeinsam' : ''}
-								</div>
-							</td>
-							<td>
-								<span class="due {dueText(a).kind}">{dueText(a).text}</span>
-								<div class="muted small">
-									Umzug: {formatDay(a.cutoverDate)}{a.phase !== 'preparation'
-										? ` · ${MOVE_PHASE_LABEL[a.phase]}`
-										: ''}
-								</div>
-							</td>
-							<td>
-								<span class="segs" role="img" aria-label="{stepsDone(a)} von 5 Schritten fertig">
-									{#each segments(a) as seg, i (i)}<span class={seg}></span>{/each}
-								</span>
-								<div class="muted small">
-									{stepsDone(a)} von 5 fertig{a.steps.find((x) => !x.ok)
-										? ` · ${a.steps.find((x) => !x.ok)?.detail}`
-										: ''}
-								</div>
-							</td>
-							<td class="num" class:bad={a.blockers > 0}>{formatNumber(a.blockers)}</td>
-							<td><Chip kind={s.kind} label={s.label} /></td>
+							<th>Bereich</th><th>Status</th><th>Als Nächstes</th><th>Frist</th><th>Umzug</th>
 						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+					</thead>
+					<tbody>
+						{#each data.areas as a (a.id)}
+							{@const due = dueText(a)}
+							<tr>
+								<td>
+									<a href={resolve('/it/zustaendigkeiten/[id]', { id: a.id })}>
+										<strong>{a.name}</strong>
+									</a>
+									<div class="muted small">
+										{a.ownerNames.join(', ') || 'noch niemand'}{a.shared ? ' · gemeinsam' : ''}
+									</div>
+								</td>
+								<td><Chip kind={a.status.chip} label={a.status.word} /></td>
+								<td class="todo">
+									{#if a.status.who}
+										<span class="who {a.status.who}">{who[a.status.who]}</span>
+									{/if}
+									{a.status.next}
+									{#if a.blockers > 0}
+										<div class="muted small">{formatNumber(a.blockers)} Blocker offen</div>
+									{/if}
+								</td>
+								<td><span class="due {due.kind}">{due.text}</span></td>
+								<td>{formatDay(a.cutoverDate)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+		<details class="pad legend">
+			<summary>Was die Statuswörter bedeuten</summary>
+			<dl>
+				{#each STATUS_WORDS as w (w.key)}
+					<dt>{w.label}</dt>
+					<dd>{w.meaning}</dd>
+				{/each}
+			</dl>
+		</details>
 	{/if}
 </section>
 
@@ -370,7 +371,38 @@
 	.flush th:last-child {
 		padding-right: 20px;
 	}
-	.segs {
-		margin-bottom: 4px;
+	.todo {
+		min-width: 260px;
+		max-width: 460px;
+	}
+	.who {
+		display: inline-block;
+		font-size: 12px;
+		font-weight: 600;
+		border-radius: 4px;
+		padding: 1px 6px;
+		margin-right: 4px;
+		background: var(--neutral-soft);
+		color: var(--text);
+	}
+	.who.it {
+		background: var(--info-soft);
+		color: var(--info-text);
+	}
+	.tabs.pad {
+		padding-bottom: 4px;
+	}
+	.legend dl {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 4px 16px;
+		margin: 8px 0 0;
+	}
+	.legend dt {
+		font-weight: 600;
+	}
+	.legend dd {
+		margin: 0;
+		color: var(--text-muted);
 	}
 </style>
