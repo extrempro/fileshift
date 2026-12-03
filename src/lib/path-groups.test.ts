@@ -113,4 +113,12 @@ describe('groupLongPaths', () => {
 	it('kommt mit einer leeren Liste zurecht', () => {
 		expect(groupLongPaths([])).toEqual({ groups: [], rest: 0, total: 0 });
 	});
+
+	it('schlägt den zugeordneten Ordner selbst und Ordner darüber nie vor', () => {
+		// Zugeordnet ist „Abteilung/Ein sehr langer Name des Ordners“; gezählt wird nur der Teil darunter
+		const path = 'Abteilung/Ein sehr langer Name des Ordners/Kurz/datei.txt';
+		const r = groupLongPaths([{ path, relLength: 'Kurz/datei.txt'.length, excess: 5 }]);
+		expect(r.groups).toEqual([]);
+		expect(r.rest).toBe(1);
+	});
 });

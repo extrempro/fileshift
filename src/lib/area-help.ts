@@ -33,11 +33,11 @@ export const STEP_HELP: Record<AreaStep, StepHelp> = {
 	2: {
 		label: 'Dateien bereinigen',
 		short: 'Du siehst, welche Dateien so nicht umziehen können, und was du dagegen tust.',
-		task: 'Benenne auf dem Laufwerk um, was so nicht umziehen kann.',
+		task: 'Benenne auf dem Laufwerk um, was so nicht umziehen kann. Bitte nichts verschieben.',
 		doneWhen:
 			'kein Eintrag mehr „muss behoben werden“ trägt. Nach dem Umbenennen wählst du „Jetzt neu prüfen“. Einträge mit „Hinweis“ darfst du stehen lassen',
 		why: 'Teams nimmt manche Namen nicht an, zum Beispiel sehr lange Namen oder Namen mit bestimmten Zeichen. Solche Dateien würden nach dem Umzug fehlen.',
-		then: 'Du änderst die Namen wie gewohnt auf dem Laufwerk. fileshift ändert dort nichts. Mit „Jetzt neu prüfen“ verschwindet aus der Liste, was behoben ist; sonst geschieht das in der nächsten Nacht.'
+		then: 'Du änderst die Namen wie gewohnt auf dem Laufwerk; verschoben wird nichts. fileshift ändert dort nichts. Mit „Jetzt neu prüfen“ verschwindet aus der Liste, was behoben ist; sonst geschieht das in der nächsten Nacht.'
 	},
 	3: {
 		label: 'Zugriff bestätigen',
@@ -126,7 +126,8 @@ export const TIMELINE: TimelinePhase[] = [
 		key: 'preparation',
 		label: 'Vorbereitung',
 		what: 'Du gehst die fünf Schritte durch und gibst frei. Danach legt die IT die Teams an.',
-		allowed: 'Auf dem Laufwerk ist alles wie immer erlaubt, auch Aufräumen und Umbenennen.'
+		allowed:
+			'Ihr arbeitet auf dem Laufwerk wie immer. Umbenennen und Löschen sind erlaubt. Bitte keine Ordner oder Dateien an eine andere Stelle verschieben.'
 	},
 	{
 		key: 'quiet',

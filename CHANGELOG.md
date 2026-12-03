@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.30.1 · 03.12.2026 · Nur umbenennen, nichts verschieben
+
+- Schritt 2 sagt jetzt deutlich: Bitte nur umbenennen, nichts verschieben, und die Ordner aus Schritt 1 selbst so lassen. Dazu steht, warum.
+- Die Ratschläge, Dateien in weniger Unterordner zu legen, sind gestrichen.
+- „So läuft der Umzug“: In der Vorbereitung sind Umbenennen und Löschen erlaubt, Verschieben nicht.
+
 ## 0.30.0 · 03.12.2026 · Klare Führung durch die fünf Schritte, einfachere Texte
 
 - Bereichsansicht: Oben auf jedem Schritt steht jetzt, was zu tun ist, woran du erkennst, dass der Schritt fertig ist, und wie der Stand ist. Ist ein Schritt fertig, führt eine Schaltfläche zum nächsten offenen Schritt, am Ende zur Freigabe.

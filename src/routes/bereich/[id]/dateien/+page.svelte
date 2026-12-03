@@ -47,6 +47,13 @@
 
 <Why step={2} />
 
+<p class="note warn rule">
+	<strong>Bitte nur umbenennen, nichts verschieben.</strong> Was du in einen anderen Ordner oder auf ein
+	anderes Laufwerk verschiebst, zieht nicht mehr an den abgemachten Ort um, und die Zugriffsliste aus
+	Schritt 3 passt nicht mehr dazu. Lass auch die Ordner aus Schritt 1 selbst, wie sie heißen. Reicht Umbenennen
+	nicht, hilft die IT: „IT um Hilfe bitten“.
+</p>
+
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 
 {#if !f}
@@ -79,7 +86,7 @@
 	{#if f.groups.length > 0 || rc.lastAt || busy}
 		<section class="card recheck" aria-live="polite">
 			<div>
-				<h3>Aufgeräumt? Lass neu prüfen</h3>
+				<h3>Umbenannt? Lass neu prüfen</h3>
 				<p class="muted small">
 					Geprüft werden die Namen in euren Ordnern und ihre Länge, höchstens einmal pro Stunde.
 					Alles andere prüft fileshift jede Nacht.
@@ -280,6 +287,10 @@
 {/if}
 
 <style>
+	.rule {
+		margin-bottom: 16px;
+		max-width: none;
+	}
 	.wish {
 		border-left: 3px solid var(--border-strong);
 		padding: 2px 0 2px 12px;

@@ -201,12 +201,12 @@ export const AREA_RULES: Record<string, AreaRuleText> = {
 	path_length: {
 		title: 'Ordner und Namen zu lang',
 		why: 'Die Namen aller Ordner auf dem Weg zur Datei und der Dateiname zusammen sind hier länger, als Teams erlaubt. Diese Dateien können so nicht umziehen.',
-		how: 'Kürze lange Ordnernamen, oder leg die Dateien in weniger Unterordner. Oft reicht es, einen Ordner weit oben umzubenennen.'
+		how: 'Kürze lange Ordnernamen oder den Dateinamen. Oft reicht es, einen Ordner weit oben umzubenennen. Bitte nichts verschieben.'
 	},
 	local_path_length: {
 		title: 'Lange Namen, die später am PC stören können',
 		why: 'Diese Dateien ziehen um. Wer sie später aus Teams auf den eigenen PC holt, kann sie wegen der langen Namen aber vielleicht nicht in Word oder Excel öffnen.',
-		how: 'Wenn ihr die Dateien oft braucht: Ordnernamen kürzen oder weniger Unterordner verwenden. Sonst kannst du das so lassen.'
+		how: 'Wenn ihr die Dateien oft braucht: Ordnernamen oder Dateinamen kürzen. Sonst kannst du das so lassen.'
 	},
 	invalid_char: {
 		title: 'Zeichen im Namen, die Teams nicht erlaubt',
