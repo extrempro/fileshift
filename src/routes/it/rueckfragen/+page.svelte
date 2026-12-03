@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
 	import { helpReferenceLabel } from '#lib/area-help.ts';
@@ -20,6 +21,8 @@
 		</p>
 	</div>
 </header>
+
+<PageGuide page="rueckfragen" href={resolve('/it')} />
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 

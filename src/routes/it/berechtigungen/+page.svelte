@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { formatNumber } from '#lib/findings.ts';
@@ -44,6 +45,8 @@
 		</p>
 	</div>
 </header>
+
+<PageGuide page="berechtigungen" href={resolve('/it/einrichten')} />
 
 {#if !data.scan}
 	<div class="card"><h2>Noch kein Scan</h2></div>

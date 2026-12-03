@@ -43,7 +43,7 @@
 	});
 </script>
 
-<svelte:head><title>{a.name} · Zuständigkeiten · fileshift</title></svelte:head>
+<svelte:head><title>{a.name} · Bereich · fileshift</title></svelte:head>
 
 <p class="back"><a href={resolve('/it')}>← Übersicht</a></p>
 <div class="title">

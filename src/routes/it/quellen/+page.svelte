@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
 	let { data, form } = $props();
@@ -15,6 +16,8 @@
 		</p>
 	</div>
 </header>
+
+<PageGuide page="quellen" href={resolve('/it/pruefbericht')} />
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 

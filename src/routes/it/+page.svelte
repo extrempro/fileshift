@@ -15,7 +15,8 @@
 		'/it/quellen': resolve('/it/quellen'),
 		'/it/pruefbericht': resolve('/it/pruefbericht'),
 		'/it/einrichten': resolve('/it/einrichten'),
-		'/it/zustaendigkeiten': resolve('/it/zustaendigkeiten'),
+		'/it?zeige=it': `${resolve('/it')}?zeige=it#bereiche`,
+		'/it?zeige=overdue': `${resolve('/it')}?zeige=overdue#bereiche`,
 		'/it/rueckfragen': resolve('/it/rueckfragen'),
 
 		'/it/teams': resolve('/it/teams'),
@@ -50,7 +51,7 @@
 				note: 'Bereiche freigegeben',
 				pct: pct(f.areasReleased, f.areas),
 				kind: f.areas > 0 && f.areasReleased === f.areas ? 'done' : '',
-				href: links['/it/zustaendigkeiten']
+				href: '#bereiche'
 			},
 			{
 				label: '4 · Umzug',
@@ -66,7 +67,7 @@
 				note: f.rowsDone > 0 ? 'Ordner umgezogen' : 'noch nicht begonnen',
 				pct: pct(f.rowsDone, f.mapped),
 				kind: f.mapped > 0 && f.rowsDone === f.mapped ? 'done' : '',
-				href: links['/it/zustaendigkeiten']
+				href: '#bereiche'
 			}
 		];
 	});

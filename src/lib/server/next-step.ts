@@ -17,7 +17,8 @@ export interface NextStep {
 		| '/it/quellen'
 		| '/it/pruefbericht'
 		| '/it/einrichten'
-		| '/it/zustaendigkeiten'
+		| '/it?zeige=it'
+		| '/it?zeige=overdue'
 		| '/it/rueckfragen'
 		| '/it/teams';
 	label: string;
@@ -129,8 +130,8 @@ export function itNextStep(f: FlowNumbers): NextStep | null {
 		return {
 			title: `${n(f.areasWithoutOwner, 'Bereich hat', 'Bereiche haben')} noch niemanden, der verantwortlich ist.`,
 			text: 'Erst dann kann der Bereich abstimmen und freigeben.',
-			path: '/it/zustaendigkeiten',
-			label: 'Zuständige eintragen'
+			path: '/it?zeige=it',
+			label: 'In der Liste zeigen'
 		};
 	}
 	if (f.openRequests > 0) {
@@ -153,16 +154,16 @@ export function itNextStep(f: FlowNumbers): NextStep | null {
 		return {
 			title: `${n(f.releasedWithoutDate, 'freigegebener Bereich hat', 'freigegebene Bereiche haben')} noch keinen Tag des Umzugs.`,
 			text: 'Trag den Termin beim Bereich ein; danach kann die erste Kopie laufen.',
-			path: '/it/zustaendigkeiten',
-			label: 'Zu den Bereichen'
+			path: '/it?zeige=it',
+			label: 'In der Liste zeigen'
 		};
 	}
 	if (f.overdue > 0) {
 		return {
 			title: `${n(f.overdue, 'Bereich hat', 'Bereiche haben')} die Frist überschritten.`,
 			text: 'Frag nach oder verlängere die Frist.',
-			path: '/it/zustaendigkeiten',
-			label: 'Zu den Bereichen'
+			path: '/it?zeige=overdue',
+			label: 'In der Liste zeigen'
 		};
 	}
 	return null;

@@ -249,6 +249,6 @@ export const actions = {
 			objectId: params.id,
 			before: { name: row.name, shared: row.shared }
 		});
-		redirect(303, '/it/zustaendigkeiten');
+		redirect(303, '/it');
 	}
 };

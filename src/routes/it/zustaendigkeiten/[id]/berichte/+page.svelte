@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
 	import { formatNumber } from '#lib/findings.ts';
@@ -47,6 +48,8 @@
 		{/if}
 	</div>
 </header>
+
+<PageGuide page="areaReports" href={resolve('/it/zustaendigkeiten/[id]', { id })} />
 
 {#if data.isAdmin}
 	<section class="card">

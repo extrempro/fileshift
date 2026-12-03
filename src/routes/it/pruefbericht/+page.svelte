@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { severityChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
@@ -70,6 +71,8 @@
 		{/if}
 	</div>
 </header>
+
+<PageGuide page="pruefbericht" href={resolve('/it/berechtigungen')} />
 
 <ScanProgress initial={data.status} />
 

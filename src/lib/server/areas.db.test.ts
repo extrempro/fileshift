@@ -93,13 +93,6 @@ describe.skipIf(!testDbUrl)('Bereiche und Mapping', () => {
 		expect(
 			list.find((x) => x.id === shared.id)!.people.filter((p) => p.role === 'owner')
 		).toHaveLength(2);
-		const persons = a.byPerson(list);
-		expect(
-			persons
-				.find((p) => p.displayName === 'Max Muster')!
-				.roles.map((r) => r.areaName)
-				.sort()
-		).toEqual(['Finanzen', 'Transfer Finanzen–Einkauf']);
 		expect(await a.removeRole(shared.id, ids.ina)).not.toBeNull();
 		expect(await a.removeRole(shared.id, ids.ina)).toBeNull();
 	});

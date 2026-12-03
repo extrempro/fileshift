@@ -32,15 +32,16 @@ describe('itNextStep', () => {
 		expect(itNextStep({ ...all, sources: 0 })!.path).toBe('/it/quellen');
 		expect(itNextStep({ ...all, hasScan: false })!.path).toBe('/it/pruefbericht');
 		expect(itNextStep(all)!.path).toBe('/it/einrichten');
-		expect(itNextStep({ ...all, unmapped: 0 })!.path).toBe('/it/zustaendigkeiten');
+		expect(itNextStep({ ...all, unmapped: 0 })!.path).toBe('/it?zeige=it');
 		expect(itNextStep({ ...all, unmapped: 0, areasWithoutOwner: 0 })!.path).toBe('/it/rueckfragen');
 		// Erst die Teams, dann der Tag des Umzugs, dann überschrittene Fristen
 		expect(itNextStep({ ...base, releasedWithoutDate: 1, rowsToProvision: 4 })!.path).toBe(
 			'/it/teams'
 		);
 		const date = itNextStep({ ...base, releasedWithoutDate: 1, overdue: 2 })!;
-		expect(date.path).toBe('/it/zustaendigkeiten');
+		expect(date.path).toBe('/it?zeige=it');
 		expect(date.title).toBe('1 freigegebener Bereich hat noch keinen Tag des Umzugs.');
+		expect(itNextStep({ ...base, overdue: 2 })!.path).toBe('/it?zeige=overdue');
 		expect(itNextStep({ ...base, overdue: 2 })!.title).toBe(
 			'2 Bereiche haben die Frist überschritten.'
 		);

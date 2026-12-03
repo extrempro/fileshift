@@ -45,7 +45,7 @@
 					icon: 'users',
 					count: data.openFolders,
 					// Die Seiten dahinter gehören dazu: Liste der Zuordnungen, Seite je Bereich
-					also: ['/it/mapping', '/it/zustaendigkeiten', '/it/vorschlaege']
+					also: ['/it/mapping', '/it/zustaendigkeiten']
 				}
 			]
 		},

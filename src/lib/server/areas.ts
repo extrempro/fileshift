@@ -81,32 +81,6 @@ export async function getArea(id: string): Promise<AreaView | null> {
 	return (await listAreas()).find((a) => a.id === id) ?? null;
 }
 
-/** Sicht „nach Person“: alle Bereiche und Rollen je Person. */
-export function byPerson(list: AreaView[]) {
-	const map = new Map<
-		string,
-		{
-			accountId: string;
-			displayName: string;
-			userPrincipalName: string;
-			roles: { areaId: string; areaName: string; role: AreaRole; shared: boolean }[];
-		}
-	>();
-	for (const area of list) {
-		for (const p of area.people) {
-			const entry = map.get(p.accountId) ?? {
-				accountId: p.accountId,
-				displayName: p.displayName,
-				userPrincipalName: p.userPrincipalName,
-				roles: []
-			};
-			entry.roles.push({ areaId: area.id, areaName: area.name, role: p.role, shared: area.shared });
-			map.set(p.accountId, entry);
-		}
-	}
-	return [...map.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, 'de'));
-}
-
 export function validateAreaName(name: string): string | null {
 	const n = name.trim();
 	if (n.length < 2 || n.length > 80) return 'Bitte gib einen Namen mit 2 bis 80 Zeichen an.';

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { teamActionChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
@@ -28,6 +29,8 @@
 		</p>
 	</div>
 </header>
+
+<PageGuide page="teams" href={resolve('/it')} />
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 

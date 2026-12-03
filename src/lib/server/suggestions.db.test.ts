@@ -140,7 +140,7 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 		const { folders, scans } = await import('./db/schema.ts');
 		const { desc } = await import('drizzle-orm');
 		const m = await import('./mappings.ts');
-		const { listSplitFolders, loadSuggestions, splitFolder, unsplitFolder, applySuggestion } =
+		const { loadSuggestions, splitFolder, unsplitFolder, applySuggestion } =
 			await import('./suggestions.ts');
 		const db = getDb();
 		const [scan] = await db.select().from(scans).orderBy(desc(scans.startedAt)).limit(1);
@@ -200,10 +200,6 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 			'Projekte',
 			'Transfer'
 		]);
-		expect(await listSplitFolders()).toEqual([
-			{ sourceId, sourceName: 'Abteilungen', path: 'Abteilungen', missing: false, filesDirect: 2 }
-		]);
-
 		const r = await applySuggestion(sourceId, 'Abteilungen/Einkauf', {
 			channelPaths: ['Abteilungen/Einkauf/Verträge'],
 			ownerId: null

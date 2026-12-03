@@ -224,40 +224,6 @@ export async function applySuggestion(
 	return { ok: true, areaId: area.id, areaName, mappings: count, ownerId };
 }
 
-/** Sammelordner mit Stand aus dem letzten Scan. */
-export async function listSplitFolders() {
-	const db = getDb();
-	const scanId = await latestScanId();
-	const rows = await db
-		.select({
-			sourceId: splitFolders.sourceId,
-			sourceName: sources.name,
-			path: splitFolders.path,
-			folderId: folders.id,
-			filesDirect: folders.filesDirect
-		})
-		.from(splitFolders)
-		.innerJoin(sources, eq(sources.id, splitFolders.sourceId))
-		.leftJoin(
-			folders,
-			and(
-				eq(folders.sourceId, splitFolders.sourceId),
-				eq(folders.path, splitFolders.path),
-				scanId ? eq(folders.scanId, scanId) : sql`false`
-			)
-		)
-		.orderBy(sources.name, splitFolders.path);
-	return rows.map((r) => ({
-		sourceId: r.sourceId,
-		sourceName: r.sourceName,
-		path: r.path,
-		/** Der Ordner fehlt im letzten Scan */
-		missing: scanId !== null && r.folderId === null,
-		/** Dateien direkt im Sammelordner: Sie haben kein Ziel */
-		filesDirect: r.filesDirect ?? 0
-	}));
-}
-
 export type SplitResult = 'ok' | 'gone' | 'mapped' | 'empty';
 
 /**

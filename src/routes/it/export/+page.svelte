@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
 	import { movePhaseChip } from '#lib/chips.ts';
@@ -19,6 +20,8 @@
 		</p>
 	</div>
 </header>
+
+<PageGuide page="export" href={resolve('/it')} />
 
 <form method="GET" action={resolve('/it/export/csv')} data-sveltekit-reload class="card flush">
 	<div class="scroll">

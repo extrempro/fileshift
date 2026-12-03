@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.39.0 · 03.12.2026 · Hinweisbox auf den IT-Seiten, zwei alte Seiten entfernt
+
+- Quellen, Prüfbericht, Berechtigungen, Bereiche einrichten, Rückfragen, Teams und Export zeigen oben eine Hinweisbox: was du hier tust, wann es fertig ist und wohin es danach geht. Dasselbe bei Export und Berichten eines Bereichs.
+- Die Seite „Vorschläge“ ist entfernt. Vorschläge und Sammelordner findest du im Ordnerbaum unter „Bereiche einrichten“.
+- Die Liste „Zuständigkeiten“ ist entfernt, auch die Sicht „nach Person“. Die Übersicht ist jetzt die Liste der Bereiche; ein Klick führt zur Seite des Bereichs.
+- „Als Nächstes“ auf der Übersicht führt direkt zur gefilterten Liste der Bereiche.
+
 ## 0.38.0 · 03.12.2026 · Stationen je Bereich und Arbeitsliste
 
 - Jeder Bereich hat jetzt acht Stationen: Ordner zugeordnet, Verantwortliche eingetragen, Bereich stimmt ab, Freigegeben, Teams angelegt, Erste Kopie, Umgezogen, Abgeschlossen. Die Seite des Bereichs zeigt sie oben als Leiste.

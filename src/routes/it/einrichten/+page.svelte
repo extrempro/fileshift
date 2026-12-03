@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import FolderTree from '#lib/components/FolderTree.svelte';
 	import RoleForm from '#lib/components/RoleForm.svelte';
@@ -26,9 +27,10 @@
 	</div>
 	<div class="actions">
 		<a class="btn btn-secondary" href={resolve('/it/mapping')}>Alle Zuordnungen als Liste</a>
-		<a class="btn btn-secondary" href={resolve('/it/zustaendigkeiten')}>Bereiche und Personen</a>
 	</div>
 </header>
+
+<PageGuide page="einrichten" href={resolve('/it')} />
 
 <details class="card guide">
 	<summary>Wann ein Team, wann ein Kanal?</summary>

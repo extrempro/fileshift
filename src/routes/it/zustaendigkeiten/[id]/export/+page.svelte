@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
@@ -53,6 +54,8 @@
 		{/if}
 	</div>
 </header>
+
+<PageGuide page="areaExport" href={resolve('/it/zustaendigkeiten/[id]', { id })} />
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 {#if p.storageProblem}
