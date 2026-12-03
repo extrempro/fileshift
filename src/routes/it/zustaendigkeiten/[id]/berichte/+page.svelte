@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
@@ -55,7 +57,13 @@
 	<section class="card">
 		<h2>Berichte hochladen</h2>
 		<div class="uploads">
-			<form method="POST" action="?/zusammenfassung" enctype="multipart/form-data" class="stack">
+			<form
+				method="POST"
+				action="?/zusammenfassung"
+				enctype="multipart/form-data"
+				class="stack"
+				use:enhance={stay}
+			>
 				<label>
 					Zusammenfassung über alle Aufgaben
 					<input type="file" name="datei" accept=".csv,text/csv" required />
@@ -79,7 +87,13 @@
 				{/if}
 				<button class="btn" type="submit">Zusammenfassung hochladen</button>
 			</form>
-			<form method="POST" action="?/fehler" enctype="multipart/form-data" class="stack">
+			<form
+				method="POST"
+				action="?/fehler"
+				enctype="multipart/form-data"
+				class="stack"
+				use:enhance={stay}
+			>
 				<label>
 					Fehlerliste einer Aufgabe
 					<input type="file" name="datei" accept=".csv,text/csv" required />

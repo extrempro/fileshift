@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
 	import { formatNumber } from '#lib/findings.ts';
@@ -51,7 +53,7 @@
 			löschen, nur pausieren.
 		</p>
 	{:else}
-		<form method="POST" class="stack">
+		<form method="POST" class="stack" use:enhance={stay}>
 			<label>
 				Tippe zur Bestätigung den Namen der Quelle: <strong>{data.name}</strong>
 				<input

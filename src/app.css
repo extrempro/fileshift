@@ -316,6 +316,9 @@ h3 {
 	background: var(--danger-soft);
 	color: var(--danger);
 }
+.btn[aria-busy='true']::after {
+	content: ' …';
+}
 .btn:disabled,
 fieldset:disabled .btn {
 	opacity: 0.55;

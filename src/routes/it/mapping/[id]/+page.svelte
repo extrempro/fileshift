@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import { resolve } from '$app/paths';
 	import MappingForm from '#lib/components/MappingForm.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
@@ -56,7 +58,7 @@
 			Der Ordner erscheint danach wieder unter „Noch nicht zugeordnet“. An den Dateien ändert sich
 			nichts.
 		</p>
-		<form method="POST" action="?/loeschen" class="del">
+		<form method="POST" action="?/loeschen" class="del" use:enhance={stay}>
 			<label>
 				<input type="checkbox" name="sicher" value="1" />
 				Ja, diese Zuordnung löschen

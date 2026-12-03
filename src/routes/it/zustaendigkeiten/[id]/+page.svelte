@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PersonSearch from '#lib/components/PersonSearch.svelte';
 	import { resolve } from '$app/paths';
 	import { describeTarget } from '#lib/mapping.ts';
@@ -75,7 +77,7 @@
 		Sie sehen die Frist oben in ihrer Bereichsansicht.
 	</p>
 	{#if data.isAdmin}
-		<form method="POST" action="?/frist" class="inline">
+		<form method="POST" action="?/frist" class="inline" use:enhance={stay}>
 			<label>
 				{m.dueDate ? 'Neue Frist' : 'Frist'}
 				<input
@@ -112,7 +114,7 @@
 	<h3>Tag des Umzugs</h3>
 	<p><strong>{formatDay(m.cutoverDate)}</strong></p>
 	{#if data.isAdmin}
-		<form method="POST" action="?/termin" class="inline">
+		<form method="POST" action="?/termin" class="inline" use:enhance={stay}>
 			<label>
 				Tag des Umzugs
 				<input
@@ -130,7 +132,7 @@
 	<h3>Stand des Umzugs</h3>
 	<p class="muted small">{MOVE_PHASE_MEANING[m.phase]}</p>
 	{#if data.isAdmin}
-		<form method="POST" action="?/phase" class="inline">
+		<form method="POST" action="?/phase" class="inline" use:enhance={stay}>
 			<label>
 				Stand
 				<select name="phase" value={m.phase}>
@@ -185,7 +187,7 @@
 						<td>{roleLabel[p.role]}</td>
 						<td class="right">
 							{#if data.isAdmin}
-								<form method="POST" action="?/entfernen">
+								<form method="POST" action="?/entfernen" use:enhance={stay}>
 									<input type="hidden" name="accountId" value={p.accountId} />
 									<button class="btn btn-secondary" type="submit">
 										Entfernen<span class="visually-hidden">: {p.displayName}</span>
@@ -203,7 +205,7 @@
 
 	{#if data.isAdmin}
 		<h3>Person zuweisen</h3>
-		<form method="POST" action="?/zuweisen" class="inline">
+		<form method="POST" action="?/zuweisen" class="inline" use:enhance={stay} data-clear>
 			<div class="grow">
 				<PersonSearch
 					id="person"
@@ -231,7 +233,7 @@
 		{/if}
 
 		{#if form?.candidates}
-			<form method="POST" action="?/zuweisen" class="pick">
+			<form method="POST" action="?/zuweisen" class="pick" use:enhance={stay}>
 				<fieldset>
 					<legend>Mehrere Treffer für „{form.query}“ – wen meinst du?</legend>
 					{#each form.candidates as c, i (c.id)}
@@ -283,7 +285,7 @@
 {#if data.isAdmin}
 	<section class="card">
 		<h2>Bereich bearbeiten</h2>
-		<form method="POST" action="?/speichern" class="inline">
+		<form method="POST" action="?/speichern" class="inline" use:enhance={stay}>
 			<label class="grow">
 				Name
 				<input type="text" name="name" maxlength="80" required value={a.name} />
@@ -303,7 +305,7 @@
 			Die Zuweisungen der Personen entfallen. Die Ordner bleiben im Mapping und stehen danach ohne
 			Bereich da.
 		</p>
-		<form method="POST" action="?/loeschen" class="inline">
+		<form method="POST" action="?/loeschen" class="inline" use:enhance={stay}>
 			<label class="check">
 				<input type="checkbox" name="sicher" value="1" />
 				Ja, diesen Bereich löschen

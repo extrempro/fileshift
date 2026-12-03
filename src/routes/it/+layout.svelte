@@ -7,6 +7,16 @@
 	import type { IconName } from '#lib/icons.ts';
 	let { data, children } = $props();
 
+	// Eingeklapptes Menü: nur Symbole. Die Vorliebe steht in einem Cookie, damit die Seite
+	// schon vom Server richtig kommt.
+	// svelte-ignore state_referenced_locally
+	let collapsed = $state(data.menuCollapsed);
+	function toggleMenu() {
+		collapsed = !collapsed;
+		const secure = location.protocol === 'https:' ? '; Secure' : '';
+		document.cookie = `fileshift-menue=${collapsed ? 'zu' : 'auf'}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+	}
+
 	interface Item {
 		path: string;
 		href: string;
@@ -91,22 +101,45 @@
 
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <div class="shell">
-	<nav aria-label="Hauptnavigation">
-		<div class="brand"><Logo /> fileshift</div>
-		<a href={resolve('/it')} aria-current={isCurrent('/it') ? 'page' : undefined}>
-			<span class="label"><Icon name="home" /> Übersicht</span>
+	<nav aria-label="Hauptnavigation" class:collapsed>
+		<div class="brand">
+			<Logo /> <span class="text">fileshift</span>
+			<button
+				type="button"
+				class="fold"
+				onclick={toggleMenu}
+				aria-expanded={!collapsed}
+				aria-label={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
+				title={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
+			>
+				<span aria-hidden="true">{collapsed ? '»' : '«'}</span>
+			</button>
+		</div>
+		<a
+			href={resolve('/it')}
+			aria-current={isCurrent('/it') ? 'page' : undefined}
+			title={collapsed ? 'Übersicht' : undefined}
+		>
+			<span class="label"><Icon name="home" /> <span class="text">Übersicht</span></span>
 		</a>
 		{#each groups as group (group.label)}
 			<div class="group" role="group" aria-label={group.label}>
 				<div class="group-label" aria-hidden="true">{group.label}</div>
 				{#each group.items as item (item.path)}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
-					<a href={item.href} aria-current={isCurrent(item.path, item.also) ? 'page' : undefined}>
-						<span class="label"><Icon name={item.icon} /> {item.label}</span>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+					<a
+						href={item.href}
+						aria-current={isCurrent(item.path, item.also) ? 'page' : undefined}
+						title={collapsed ? item.label : undefined}
+					>
+						<span class="label">
+							<Icon name={item.icon} /> <span class="text">{item.label}</span>
+						</span>
 						{#if item.count}
 							<span class="count">{item.count}<span class="visually-hidden"> offen</span></span>
 						{/if}
 					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/each}
 			</div>
 		{/each}
@@ -259,6 +292,68 @@
 		font-family: inherit;
 		cursor: pointer;
 	}
+	.fold {
+		margin-left: auto;
+		width: 28px;
+		height: 28px;
+		border: 1px solid #3d4450;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--nav-text);
+		font: inherit;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.fold:hover {
+		background: var(--nav-active);
+		color: #fff;
+	}
+	/* Eingeklappt: schmale Leiste nur mit Symbolen; die Namen bleiben für Screenreader da */
+	@media (min-width: 701px) {
+		nav.collapsed {
+			flex: 0 0 64px;
+			max-width: 64px;
+			padding-inline: 10px;
+		}
+		.collapsed .text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.collapsed .brand {
+			flex-direction: column;
+			padding: 4px 0 12px;
+		}
+		.collapsed .fold {
+			margin-left: 0;
+		}
+		.collapsed a {
+			position: relative;
+			justify-content: center;
+			padding: 0;
+			min-height: 40px;
+		}
+		.collapsed .group {
+			margin-top: 8px;
+			padding-top: 8px;
+			border-top: 1px solid #2c323c;
+		}
+		.collapsed .group-label,
+		.collapsed .foot {
+			display: none;
+		}
+		.collapsed .count {
+			position: absolute;
+			top: 2px;
+			right: 2px;
+			padding: 0 5px;
+			font-size: 10px;
+			line-height: 16px;
+		}
+	}
 	main {
 		flex: 999 1 560px;
 		min-width: 0;
@@ -273,6 +368,9 @@
 		}
 		.foot {
 			position: static;
+		}
+		.fold {
+			display: none;
 		}
 		main {
 			padding: 24px 16px;

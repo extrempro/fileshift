@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import Chip from '#lib/components/Chip.svelte';
 	import SubFolders from '#lib/components/SubFolders.svelte';
 	import TeamsPreview from '#lib/components/TeamsPreview.svelte';
@@ -59,7 +61,7 @@
 				{data.progress.agreed} von {data.progress.total}
 			</progress>
 			{#if open > 1}
-				<form method="POST" action="?/allesPasst">
+				<form method="POST" action="?/allesPasst" use:enhance={stay}>
 					<button class="btn btn-secondary" type="submit">
 						Alle {open} offenen Ordner passen
 					</button>
@@ -122,14 +124,14 @@
 						<Chip kind="work" label="Bestätigt und in Arbeit" />
 					{:else if r.agreed}
 						<Chip kind="done" label="Passt" />
-						<form method="POST" action="?/zuruecknehmen">
+						<form method="POST" action="?/zuruecknehmen" use:enhance={stay}>
 							<input type="hidden" name="mappingId" value={r.id} />
 							<button class="link" type="submit">
 								Doch nicht<span class="visually-hidden">: {r.sourcePath}</span>
 							</button>
 						</form>
 					{:else}
-						<form method="POST" action="?/passt">
+						<form method="POST" action="?/passt" use:enhance={stay}>
 							<input type="hidden" name="mappingId" value={r.id} />
 							<button class="btn" type="submit">
 								Passt<span class="visually-hidden">: {r.sourcePath}</span>
@@ -145,7 +147,13 @@
 									: {r.sourcePath}
 								</span>
 							</summary>
-							<form method="POST" action="?/wunsch" class="stack wishform">
+							<form
+								method="POST"
+								action="?/wunsch"
+								class="stack wishform"
+								use:enhance={stay}
+								data-clear
+							>
 								<input type="hidden" name="mappingId" value={r.id} />
 								<label>
 									Was soll anders sein?

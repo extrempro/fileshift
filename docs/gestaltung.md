@@ -68,3 +68,16 @@ Jede geänderte Seite wird hell und dunkel angesehen, mit der Tastatur bedient u
 ## Seiten vor der Anmeldung
 
 Anmelden, „Abgemeldet“ und „Kein Zugriff“ teilen sich einen Rahmen (`Entry.svelte`): links auf dunklem Grund Logo, ein Satz zum Umzug und die drei Schritte Ansehen, Entscheiden, Freigeben; rechts eine Karte mit genau einer Aktion. Auf schmalen Bildschirmen steht der dunkle Teil oben, ohne die Schritte. Kein Markenzeichen von Microsoft, keine Kontaktdaten: Die Seite ist ohne Anmeldung sichtbar.
+
+## Formulare ohne Springen
+
+- Jedes Formular mit `method="POST"` nutzt `use:enhance={stay}` (`src/lib/forms.ts`). Die Seite lädt nicht neu; Scrollposition, Eingaben und aufgeklappte Stellen bleiben. Führt die Aktion auf eine andere Seite, wird gewöhnlich dorthin gewechselt.
+- Während des Speicherns ist der geklickte Knopf gesperrt und zeigt „…“ (`aria-busy`).
+- Die Rückmeldung erscheint unten rechts (`Toaster`): Erfolg in einem Bereich mit `role="status"`, Fehler mit `role="alert"`. Erfolg verschwindet nach 6 Sekunden, ein Fehler nach 12; beides lässt sich schließen. Der Text kommt aus der Aktion (`message`, `…Message`, `error`, `…Error`). Die Meldung auf der Seite bleibt zusätzlich stehen, damit nichts verloren geht, wenn die Einblendung weg ist.
+- `data-clear` am Formular leert nach Erfolg die Textfelder (zum Beispiel „Person zuweisen“).
+- Ohne JavaScript schickt der Browser das Formular wie gewohnt ab; der Zustand der Seite steht dann in der Adresse.
+- Ausnahmen: Anmelden, Abmelden, Wahl der Darstellung, Downloads.
+
+## Menü der IT-Ansicht
+
+Das Menü lässt sich einklappen (Knopf oben im Menü, `aria-expanded`). Eingeklappt zeigt es nur die Symbole; die Namen bleiben für Screenreader erhalten und erscheinen als Tooltip. Die Vorliebe steht im Cookie `fileshift-menue` (nur „auf“ oder „zu“, keine Angaben zur Person), damit die Seite schon vom Server passend kommt. Auf schmalen Bildschirmen ist das Menü immer ausgeklappt.

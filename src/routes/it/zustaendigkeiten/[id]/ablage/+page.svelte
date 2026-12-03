@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -184,7 +186,7 @@
 						</li>
 					</ol>
 					{#if !ro}
-						<form method="POST" action="?/snapshot" class="stack">
+						<form method="POST" action="?/snapshot" class="stack" use:enhance={stay}>
 							<label class="check">
 								<input type="checkbox" name="gruppen" value="1" required />
 								Die Gruppen sind im AD angelegt und befüllt, und die NAS kennt sie.
@@ -207,7 +209,7 @@
 					{/if}
 					{#if state === 'now' || !data.state.runAt}
 						{#if !ro}
-							<form method="POST" action="?/skript">
+							<form method="POST" action="?/skript" use:enhance={stay}>
 								<button
 									class="btn"
 									class:btn-secondary={!!data.kept && !data.kept.stale}
@@ -278,7 +280,7 @@
 						oder FEHLER in der Ausgabe nennen die betroffenen Einträge.
 					</p>
 					{#if !ro}
-						<form method="POST" action="?/ergebnis" class="stack">
+						<form method="POST" action="?/ergebnis" class="stack" use:enhance={stay}>
 							<input type="hidden" name="mode" value={mode} />
 							<label>
 								Letzte Zeile der Ausgabe („ERGEBNIS …“) hier einfügen
@@ -303,7 +305,7 @@
 						<li>Die Datei {file} kannst du von der NAS löschen.</li>
 					</ul>
 					{#if !ro}
-						<form method="POST" action="?/abschluss">
+						<form method="POST" action="?/abschluss" use:enhance={stay}>
 							<button class="btn" type="submit">Abschließen</button>
 						</form>
 					{/if}

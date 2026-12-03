@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
@@ -46,7 +48,7 @@
 						</td>
 						<td class="right">
 							{#if data.isAdmin && !s.deleting}
-								<form method="POST" action="?/aktiv" class="row-actions">
+								<form method="POST" action="?/aktiv" class="row-actions" use:enhance={stay}>
 									<input type="hidden" name="id" value={s.id} />
 									<input type="hidden" name="aktiv" value={s.active ? '0' : '1'} />
 									<button class="btn btn-secondary" type="submit">
@@ -78,7 +80,7 @@
 				docker-compose.nas.yml
 			</code>), und zwar unter <code>{data.root}/</code>.
 		</p>
-		<form method="POST" action="?/anlegen" class="inline">
+		<form method="POST" action="?/anlegen" class="inline" use:enhance={stay} data-clear>
 			<label class="grow">
 				Name
 				<input

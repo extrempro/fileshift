@@ -34,5 +34,9 @@ die jeder lesen darf: keine Hostnamen, IP-Adressen, Tenant-IDs, Zugangsdaten, Fi
 - Eingaben validieren, Ausgaben kodieren, keine HTML-Darstellung von Nutzertexten.
 - Änderungen an Mapping, Zuständigkeiten, Entscheidungen, Freigaben und Einstellungen in den Verlauf schreiben (`audit`).
 - Barrierefreiheit (WCAG 2.2 AA): echte Bedienelemente, Tastatur, Kontraste.
+- **Kein Springen nach Aktionen.** Jedes Formular mit `method="POST"` nutzt den gemeinsamen Baustein (`use:enhance={stay}` aus `src/lib/forms.ts`): Die Seite lädt nicht neu, Scrollposition, Eingaben und aufgeklappte Bereiche bleiben erhalten. Ohne JavaScript muss das Formular weiter funktionieren und denselben Zustand über die Adresse wiederherstellen (zum Beispiel `?bereich=…`). Eingabe-Formulare, die nach Erfolg leer sein sollen, bekommen `data-clear`.
+- **Rückmeldung am Ort der Aktion.** Aktionen liefern Erfolg unter `message` (oder `…Message`) und Fehler unter `error` (oder `…Error`); der Baustein blendet beides unten rechts ein. Fehler stehen zusätzlich am Feld (`role="alert"`). Keine Meldung nur am Seitenanfang.
+- **Knöpfe zeigen, dass sie arbeiten,** und sind währenddessen gesperrt (erledigt der Baustein).
+- Ausnahmen vom Baustein: Anmelden, Abmelden, die Wahl der Darstellung und Downloads.
 - Jede Funktion mit Unit-Tests; Datenbankzugriffe mit Tests gegen `TEST_DATABASE_URL`.
 - Betroffene Nachweise in `docs/` aktualisieren (Sicherheit, Betriebsrat), wenn sich etwas ändert.

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -128,7 +130,7 @@
 		der Site meist „Documents“ oder „Dokumente“. Prüfe den Namen mit dem Scan-Lauf in Migration
 		Manager, bevor du kopierst.
 	</p>
-	<form method="POST" action="?/bibliothek" class="inline">
+	<form method="POST" action="?/bibliothek" class="inline" use:enhance={stay}>
 		<label>
 			Bibliothek
 			<input
@@ -229,11 +231,11 @@
 				Schreibzugriff auf die Sites.
 			</p>
 			<div class="buttons">
-				<form method="POST" action="?/nachsehen">
+				<form method="POST" action="?/nachsehen" use:enhance={stay}>
 					<button class="btn btn-secondary" type="submit">Am Ziel nachsehen</button>
 				</form>
 				{#if data.canClean}
-					<form method="POST" action="?/entfernen" class="buttons">
+					<form method="POST" action="?/entfernen" class="buttons" use:enhance={stay}>
 						<label class="check">
 							<input type="checkbox" name="sicher" value="1" />
 							Ja, die gefundenen Einträge am Ziel entfernen

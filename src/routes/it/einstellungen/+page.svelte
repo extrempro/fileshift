@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	let { data, form } = $props();
 	const v = $derived(form?.values ?? data.settings);
 	const errors = $derived((form?.errors ?? {}) as Record<string, string>);
@@ -28,7 +30,7 @@
 	</div>
 {/if}
 
-<form method="POST" action="?/speichern">
+<form method="POST" action="?/speichern" use:enhance={stay}>
 	<fieldset class="card" disabled={ro}>
 		<legend>Täglicher Scan</legend>
 		<label class="check">
@@ -146,7 +148,7 @@
 	{/if}
 </form>
 
-<form method="POST" action="?/speicher" id="speicher">
+<form method="POST" action="?/speicher" id="speicher" use:enhance={stay}>
 	<fieldset class="card" disabled={ro}>
 		<legend>Speicher in SharePoint</legend>
 		<p class="hint">
@@ -214,7 +216,7 @@
 	</fieldset>
 </form>
 
-<form method="POST" action="?/hilfetexte">
+<form method="POST" action="?/hilfetexte" use:enhance={stay}>
 	<fieldset class="card" disabled={ro}>
 		<legend>Texte für die Bereiche</legend>
 		<p class="hint">
@@ -259,7 +261,7 @@
 	</fieldset>
 </form>
 
-<form method="POST" action="?/ablage" id="ablage">
+<form method="POST" action="?/ablage" id="ablage" use:enhance={stay}>
 	<fieldset class="card" disabled={ro}>
 		<legend>Neue Ablage auf der NAS</legend>
 		<p class="hint">

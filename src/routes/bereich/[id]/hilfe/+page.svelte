@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
 	import { HELP_STEPS, helpReferenceLabel, helpStepLabel } from '#lib/area-help.ts';
@@ -42,7 +44,7 @@
 
 <section class="card">
 	<h3>Neue Bitte um Hilfe</h3>
-	<form method="POST" action="?/senden" class="stack">
+	<form method="POST" action="?/senden" class="stack" use:enhance={stay} data-clear>
 		<label>
 			Worum geht es?
 			<select name="step" value={String(chosen)}>

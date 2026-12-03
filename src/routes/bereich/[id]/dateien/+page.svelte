@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import Chip from '#lib/components/Chip.svelte';
 	import Why from '#lib/components/Why.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -108,7 +110,7 @@
 			{:else if rc.nextAt}
 				<Chip kind="wait" label={`wieder möglich ab ${time(rc.nextAt)} Uhr`} />
 			{:else}
-				<form method="POST" action="?/pruefen">
+				<form method="POST" action="?/pruefen" use:enhance={stay}>
 					<button class="btn btn-secondary" type="submit">
 						<Icon name="refresh" size={16} /> Jetzt neu prüfen
 					</button>
@@ -228,7 +230,7 @@
 
 			<details open={form?.helpFor === g.rule}>
 				<summary>IT um Hilfe bitten<span class="visually-hidden">: {t.title}</span></summary>
-				<form method="POST" action="?/hilfe" class="stack">
+				<form method="POST" action="?/hilfe" class="stack" use:enhance={stay} data-clear>
 					<input type="hidden" name="rule" value={g.rule} />
 					<label>
 						Wobei brauchst du Hilfe?

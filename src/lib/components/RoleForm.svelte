@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import {
 		FOLDER_ROLES,
 		FOLDER_ROLE_LABEL,
@@ -37,14 +38,7 @@
 </script>
 
 <!-- Ohne Neuladen: Die Seite bleibt, wo sie ist, und der Bereich bleibt geöffnet -->
-<form
-	method="POST"
-	action="?/rolle&bereich={areaId}"
-	class="role"
-	use:enhance={() =>
-		({ update }) =>
-			update({ reset: false })}
->
+<form method="POST" action="?/rolle&bereich={areaId}" class="role" use:enhance={stay}>
 	<input type="hidden" name="areaId" value={areaId} />
 	<input type="hidden" name="mappingId" value={mappingId} />
 	<p class="path">{path}</p>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { teamActionChip } from '#lib/chips.ts';
@@ -42,7 +44,7 @@
 		Teamname dagegen geprüft.
 	</p>
 	{#if data.isAdmin}
-		<form method="POST" action="?/muster" class="inline">
+		<form method="POST" action="?/muster" class="inline" use:enhance={stay}>
 			<label>
 				Muster
 				<input
@@ -161,7 +163,7 @@
 									</td>
 									<td>
 										{#if data.isAdmin}
-											<form method="POST" action="?/adresse" class="url">
+											<form method="POST" action="?/adresse" class="url" use:enhance={stay}>
 												<input type="hidden" name="channel" value={c.id} />
 												<input type="hidden" name="team" value={t.name} />
 												<label class="visually-hidden" for="u-{c.id}">
@@ -201,7 +203,7 @@
 					{/if}
 				</div>
 				{#if data.isAdmin && t.activation.allowed && t.activation.done < t.activation.total}
-					<form method="POST" action="?/freischalten" class="go">
+					<form method="POST" action="?/freischalten" class="go" use:enhance={stay}>
 						<input type="hidden" name="name" value={t.name} />
 						<input type="hidden" name="art" value={t.kind} />
 						<label class="check">
@@ -217,7 +219,7 @@
 		{#if data.isAdmin}
 			{@const what = t.kind === 'team' ? 'Team' : 'Archiv'}
 			{#if t.action === 'create'}
-				<form method="POST" action="?/anlegen" class="go">
+				<form method="POST" action="?/anlegen" class="go" use:enhance={stay}>
 					<input type="hidden" name="name" value={t.name} />
 					<input type="hidden" name="art" value={t.kind} />
 					<input type="hidden" name="neu" value="1" />
@@ -228,7 +230,7 @@
 					<button class="btn" type="submit">{what} anlegen</button>
 				</form>
 			{:else if t.action === 'provisioning' || t.action === 'ready'}
-				<form method="POST" action="?/anlegen" class="go">
+				<form method="POST" action="?/anlegen" class="go" use:enhance={stay}>
 					<input type="hidden" name="name" value={t.name} />
 					<input type="hidden" name="art" value={t.kind} />
 					<button class="btn btn-secondary" type="submit">

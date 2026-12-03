@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.42.0 · 03.12.2026 · Kein Springen mehr nach Knöpfen, Menü einklappbar
+
+- Überall in der Anwendung, in der IT-Ansicht und in der Bereichsansicht: Nach einem Klick auf einen Knopf lädt die Seite nicht mehr neu und springt nicht nach oben. Eingaben und aufgeklappte Stellen bleiben, wie sie sind.
+- Die Rückmeldung („gespeichert“ oder der Grund für einen Fehler) wird unten rechts eingeblendet und verschwindet nach einigen Sekunden von selbst.
+- Der geklickte Knopf ist gesperrt, solange gespeichert wird.
+- Felder zum Hinzufügen (Person zuweisen, neue Quelle, Rückfrage) sind nach dem Speichern wieder leer.
+- Das Menü der IT-Ansicht lässt sich oben mit „«“ einklappen. Es zeigt dann nur noch die Symbole, und der Inhalt bekommt mehr Platz. Die Wahl bleibt beim nächsten Besuch erhalten. Konto, Darstellung und Abmelden erreichst du im ausgeklappten Menü.
+
 ## 0.41.1 · 03.12.2026 · Bereiche einrichten springt nicht mehr zurück
 
 - Nach „Speichern“, „Zuordnung aufheben“, „Hinzufügen“ und den anderen Knöpfen bleibt die Seite, wo sie ist: Der Bereich rechts bleibt geöffnet, der Baum bleibt aufgeklappt, die Seite springt nicht nach oben.

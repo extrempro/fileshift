@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
@@ -66,7 +68,7 @@
 		{/if}
 
 		{#if data.isAdmin && r.status !== 'closed'}
-			<form method="POST" action="?/antworten" class="answer">
+			<form method="POST" action="?/antworten" class="answer" use:enhance={stay}>
 				<input type="hidden" name="id" value={r.id} />
 				<label>
 					{r.answer ? 'Antwort ändern' : 'Antwort an den Bereich'}
@@ -87,7 +89,7 @@
 					<button class="btn" type="submit">Antwort speichern</button>
 				</div>
 			</form>
-			<form method="POST" action="?/erledigt" class="close">
+			<form method="POST" action="?/erledigt" class="close" use:enhance={stay}>
 				<input type="hidden" name="id" value={r.id} />
 				<button class="btn btn-secondary" type="submit">Erledigt</button>
 				<span class="muted small">Blendet die Rückfrage hier und im Bereich aus.</span>

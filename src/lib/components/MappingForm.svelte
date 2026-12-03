@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import {
 		CHANNEL_TYPE_LABEL,
 		DEFAULT_CHANNEL,
@@ -42,7 +44,7 @@
 	const types = Object.entries(CHANNEL_TYPE_LABEL) as [ChannelType, string][];
 </script>
 
-<form method="POST" {action} class="form">
+<form method="POST" {action} class="form" use:enhance={stay}>
 	<fieldset>
 		<legend>Wohin kommt der Ordner?</legend>
 		<div class="radios">

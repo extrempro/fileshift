@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { severityChip } from '#lib/chips.ts';
@@ -63,7 +65,7 @@
 			</a>
 		{/if}
 		{#if data.isAdmin}
-			<form method="POST" action="?/scan">
+			<form method="POST" action="?/scan" use:enhance={stay}>
 				<button class="btn" type="submit" disabled={data.pending}>
 					{data.pending ? 'Scan läuft …' : 'Scan starten'}
 				</button>
@@ -317,7 +319,7 @@
 					<p class="note warn">Ausnahme: {sel.exceptionReason}</p>
 				{/if}
 				{#if data.isAdmin && sel.severity !== 'excluded'}
-					<form method="POST" action="?/ausnahme" class="exception">
+					<form method="POST" action="?/ausnahme" class="exception" use:enhance={stay}>
 						<input type="hidden" name="id" value={sel.id} />
 						{#if sel.status === 'exception'}
 							<input type="hidden" name="aufheben" value="1" />

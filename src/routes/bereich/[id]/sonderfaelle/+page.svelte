@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import Chip from '#lib/components/Chip.svelte';
 	import Why from '#lib/components/Why.svelte';
 	import { resolve } from '$app/paths';
@@ -76,7 +78,7 @@
 			{v.progress.groups - v.progress.pendingGroups} von {v.progress.groups}
 		</progress>
 		{#if canSuggest > 0}
-			<form method="POST" action="?/vorschlaege">
+			<form method="POST" action="?/vorschlaege" use:enhance={stay}>
 				<button class="btn btn-secondary" type="submit" disabled={data.locked}>
 					Für {canSuggest} offene {canSuggest === 1 ? 'Gruppe' : 'Gruppen'} den Vorschlag übernehmen
 				</button>
@@ -114,7 +116,7 @@
 				<p class="note ok" role="status">{form.message}</p>
 			{/if}
 
-			<form method="POST" action="?/entscheiden#gruppe-{i + 1}" class="stack">
+			<form method="POST" action="?/entscheiden#gruppe-{i + 1}" class="stack" use:enhance={stay}>
 				<input type="hidden" name="key" value={g.key} />
 				<fieldset>
 					<legend>Was soll damit geschehen?</legend>
@@ -161,7 +163,7 @@
 				Zugriff.
 			</p>
 			{#if form?.rights && form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
-			<form method="POST" action="?/rechte#rechte" class="stack">
+			<form method="POST" action="?/rechte#rechte" class="stack" use:enhance={stay}>
 				<div class="scroll">
 					<table>
 						<thead><tr><th>Person</th><th>Zugriff</th></tr></thead>

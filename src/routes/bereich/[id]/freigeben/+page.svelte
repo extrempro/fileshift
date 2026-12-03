@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import Why from '#lib/components/Why.svelte';
 	import { resolve } from '$app/paths';
 	let { data, form } = $props();
@@ -80,12 +82,12 @@
 			Du bist Vertretung. Du kannst alles vorbereiten; freigeben kann nur, wer verantwortlich ist.
 		</p>
 	{:else if data.mine}
-		<form method="POST" action="?/zuruecknehmen">
+		<form method="POST" action="?/zuruecknehmen" use:enhance={stay}>
 			<button class="btn btn-secondary" type="submit">Meine Freigabe zurücknehmen</button>
 			<span class="muted small">Dann lassen sich die Entscheidungen wieder ändern.</span>
 		</form>
 	{:else if data.checklist.ready}
-		<form method="POST" action="?/freigeben" class="release">
+		<form method="POST" action="?/freigeben" class="release" use:enhance={stay}>
 			<label class="check">
 				<input type="checkbox" name="bestaetigt" value="1" required />
 				<span>

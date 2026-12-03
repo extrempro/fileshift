@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { stay } from '#lib/forms.ts';
 	import PersonSearch from '#lib/components/PersonSearch.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { countChip } from '#lib/chips.ts';
@@ -111,7 +113,7 @@
 			</ul>
 
 			{#if s.people.length > 0}
-				<form method="POST" action="?/speichern#{anchor(i)}" class="stack">
+				<form method="POST" action="?/speichern#{anchor(i)}" class="stack" use:enhance={stay}>
 					<input type="hidden" name="space" value={s.key} />
 					<div class="scroll">
 						<table>
@@ -186,7 +188,13 @@
 				</form>
 			{/if}
 
-			<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="inline">
+			<form
+				method="POST"
+				action="?/hinzufuegen#{anchor(i)}"
+				class="inline"
+				use:enhance={stay}
+				data-clear
+			>
 				<input type="hidden" name="space" value={s.key} />
 				<div class="grow">
 					<PersonSearch
@@ -203,7 +211,7 @@
 				<p class="err" id="e-{i}" role="alert">{form.addError}</p>
 			{/if}
 			{#if form?.space === s.key && form?.candidates}
-				<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="stack">
+				<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="stack" use:enhance={stay}>
 					<input type="hidden" name="space" value={s.key} />
 					<input type="hidden" name="person" value={form.query} />
 					<fieldset>

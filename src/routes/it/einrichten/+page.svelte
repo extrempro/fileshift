@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
-	import type { SubmitFunction } from '$app/forms';
+	import { stay, stayWith } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import FolderTree from '#lib/components/FolderTree.svelte';
@@ -41,19 +40,13 @@
 		});
 		counted = true;
 	}
-	// Speichern ohne Neuladen: Die Seite bleibt an ihrer Stelle, der Baum bleibt aufgeklappt
-	const stay: SubmitFunction =
-		() =>
-		async ({ result, update }) => {
-			if (result.type === 'redirect') {
-				// eslint-disable-next-line svelte/no-navigation-without-resolve -- Adresse kommt von der eigenen Aktion
-				await goto(result.location, { refreshAll: true, reset: false });
-			} else {
-				await update({ reset: false });
-			}
-			await tick();
+	// Speichern ohne Neuladen: Danach die Leiste neu zählen; ein neuer Bereich leert das Namensfeld
+	const stayHere = stayWith({
+		after: (result) => {
+			if (result.type === 'redirect') areaName = '';
 			recount();
-		};
+		}
+	});
 	const none = $derived(counted && picked.length === 0);
 	// Mit JavaScript ist die Leiste klein, bis etwas angehakt ist
 	onMount(() => {
@@ -118,7 +111,7 @@
 			class="card tree"
 			onchange={recount}
 			bind:this={treeForm}
-			use:enhance={stay}
+			use:enhance={stayHere}
 		>
 			<!-- Die Eingabetaste im Namensfeld legt den Bereich an und löst keinen Knopf im Baum aus -->
 			<button
@@ -283,7 +276,7 @@
 								Bis hierhin ist in Microsoft 365 nichts angelegt; das passiert erst unter „Teams“.
 								Danach lässt sich die Zuordnung hier nicht mehr aufheben.
 							</p>
-							<form method="POST" action="?/aufloesen" class="inline" use:enhance>
+							<form method="POST" action="?/aufloesen" class="inline" use:enhance={stay}>
 								<input type="hidden" name="areaId" value={setup.area.id} />
 								<label class="check">
 									<input type="checkbox" name="sicher" value="1" />
