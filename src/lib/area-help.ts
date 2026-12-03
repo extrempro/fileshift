@@ -2,12 +2,18 @@
  * Erklärtexte der Bereichsansicht: was geschieht, wie und warum
  * (docs/spec.md, Abschnitt 9). Keine Server-Abhängigkeiten.
  */
+import { AREA_RULES } from './findings.ts';
+
 export type AreaStep = 1 | 2 | 3 | 4 | 5;
 
 export interface StepHelp {
 	label: string;
 	/** Ein Satz für die Übersicht „So läuft der Umzug“ */
 	short: string;
+	/** Was in diesem Schritt zu tun ist, als Aufforderung */
+	task: string;
+	/** Woran man erkennt, dass der Schritt fertig ist: „Fertig ist der Schritt, wenn …“ */
+	doneWhen: string;
 	/** Wozu der Schritt dient */
 	why: string;
 	/** Was mit der Antwort geschieht */
@@ -18,37 +24,52 @@ export const STEP_HELP: Record<AreaStep, StepHelp> = {
 	1: {
 		label: 'Struktur prüfen',
 		short: 'Du siehst, wohin jeder eurer Ordner umzieht, und sagst, ob das passt.',
-		why: 'Die IT hat aus den bisherigen Ordnern und Rechten einen Vorschlag gemacht. Ob er zu eurer Arbeit passt, wisst nur ihr.',
-		then: 'Mit „Passt“ gilt der neue Ort als abgestimmt. Mit „Änderung wünschen“ bekommt die IT deine Nachricht und antwortet dir an derselben Stelle. Umgezogen wird dabei noch nichts.'
+		task: 'Sag für jeden Ordner, ob der neue Ort passt.',
+		doneWhen:
+			'bei jedem Ordner „Passt“ steht. Hast du eine Änderung gewünscht, antwortet dir die IT hier; danach wählst du „Passt“',
+		why: 'Die IT hat vorgeschlagen, wohin eure Ordner kommen. Ob das zu eurer Arbeit passt, wisst nur ihr.',
+		then: 'Mit „Passt“ ist der neue Ort abgemacht. Mit „Änderung wünschen“ bekommt die IT deine Nachricht und antwortet dir an derselben Stelle. Umgezogen wird dabei noch nichts.'
 	},
 	2: {
 		label: 'Dateien bereinigen',
-		short: 'Du siehst, welche Dateien so nicht umziehen können, und wie sich das beheben lässt.',
-		why: 'Teams nimmt manche Namen und sehr lange Pfade nicht an. Solche Dateien würden beim Umzug fehlen.',
-		then: 'Du änderst die Namen wie gewohnt auf dem Laufwerk. fileshift ändert dort nichts. Nach der nächsten Prüfung verschwinden behobene Einträge aus der Liste; mit „Jetzt neu prüfen“ geht das sofort.'
+		short: 'Du siehst, welche Dateien so nicht umziehen können, und was du dagegen tust.',
+		task: 'Benenne auf dem Laufwerk um, was so nicht umziehen kann.',
+		doneWhen:
+			'kein Eintrag mehr „muss behoben werden“ trägt. Nach dem Umbenennen wählst du „Jetzt neu prüfen“. Einträge mit „Hinweis“ darfst du stehen lassen',
+		why: 'Teams nimmt manche Namen nicht an, zum Beispiel sehr lange Namen oder Namen mit bestimmten Zeichen. Solche Dateien würden nach dem Umzug fehlen.',
+		then: 'Du änderst die Namen wie gewohnt auf dem Laufwerk. fileshift ändert dort nichts. Mit „Jetzt neu prüfen“ verschwindet aus der Liste, was behoben ist; sonst geschieht das in der nächsten Nacht.'
 	},
 	3: {
 		label: 'Zugriff bestätigen',
 		short: 'Du legst fest, wer am neuen Ort Zugriff hat.',
-		why: 'In Teams gibt es keine Rechte auf einzelne Unterordner mehr. Wer im Team oder Kanal ist, sieht alles darin. Deshalb fragen wir einmal bewusst, wer dazugehört.',
-		then: 'Die Liste wird gespeichert, sonst nichts. Die IT legt Team und Kanäle zuerst nur mit den Besitzern an. Alle anderen bekommen ihren Zugriff am Tag des Umzugs.'
+		task: 'Wähle für jede Person: Besitzer, Mitglied oder kein Zugriff. Dann speichern.',
+		doneWhen:
+			'für jede Person etwas gewählt und gespeichert ist und es an jedem Ort mindestens einen Besitzer gibt',
+		why: 'In Teams gibt es keine eigenen Rechte für einzelne Unterordner mehr. Wer im Team oder Kanal ist, sieht alles darin. Deshalb fragen wir einmal bewusst, wer dazugehört.',
+		then: 'Die Liste wird gespeichert, sonst geschieht noch nichts. Die IT legt Team und Kanäle zuerst nur für die Besitzer an. Alle anderen bekommen ihren Zugriff am Tag des Umzugs.'
 	},
 	4: {
 		label: 'Alte Daten und Sonderfälle',
-		short: 'Du entscheidest über Dateien, die nicht gut nach Teams passen, und über alte Bestände.',
-		why: 'Manche Dateien funktionieren in Teams schlecht, zum Beispiel Datenbanken oder sehr große Dateien. Anderes wird vielleicht gar nicht mehr gebraucht.',
-		then: 'Deine Entscheidung wird festgehalten. Verschoben oder gelöscht wird dadurch nichts; löschen kannst nur du selbst auf dem Laufwerk. Bis zum Umzug kannst du jede Entscheidung ändern.'
+		short: 'Du entscheidest über Dateien, die nicht gut nach Teams passen, und über alte Ordner.',
+		task: 'Entscheide für jede Gruppe, was mit den Dateien geschehen soll. Dann speichern.',
+		doneWhen:
+			'jede Gruppe entschieden und gespeichert ist. Bleiben Dateien auf dem Laufwerk, legst du ganz unten noch fest, wer sie dort öffnen darf',
+		why: 'Manche Dateien lassen sich in Teams schlecht benutzen, zum Beispiel Datenbanken oder sehr große Dateien. Anderes wird vielleicht gar nicht mehr gebraucht.',
+		then: 'Deine Entscheidung wird festgehalten. Verschoben oder gelöscht wird dadurch nichts; löschen könnt nur ihr selbst auf dem Laufwerk. Bis zur Freigabe kannst du jede Entscheidung ändern.'
 	},
 	5: {
 		label: 'Freigeben',
 		short: 'Du bestätigst, dass alles stimmt. Danach bereitet die IT den Umzug vor.',
+		task: 'Gib den Bereich für den Umzug frei.',
+		doneWhen: 'alle Verantwortlichen freigegeben haben',
 		why: 'Die IT braucht ein klares Zeichen, dass der Bereich so umziehen soll. Ohne Freigabe legt sie nichts an.',
-		then: 'Nach der Freigabe sind deine Entscheidungen gesperrt, und die IT legt die Teams an. Du kannst die Freigabe zurücknehmen, solange die IT noch nichts angelegt hat.'
+		then: 'Nach der Freigabe lassen sich deine Entscheidungen nicht mehr ändern, und die IT legt die Teams an. Du kannst die Freigabe zurücknehmen, solange die IT noch nichts angelegt hat. Ändert die IT später noch einen neuen Ort, bittet sie dich um eine neue Freigabe. Als Besitzer siehst du das neue Team schon vor dem Umzug in Teams. Du darfst dich dort umsehen. Arbeite aber noch nicht darin und leg dort nichts ab: Eure Dateien kommen erst mit dem Umzug.'
 	}
 };
 
 /** Begriffe in einfachen Worten. */
 export const TERMS: { term: string; meaning: string }[] = [
+	{ term: 'Laufwerk', meaning: 'Die bisherige Ablage, die ihr als Netzlaufwerk kennt.' },
 	{
 		term: 'Team',
 		meaning:
@@ -67,10 +88,28 @@ export const TERMS: { term: string; meaning: string }[] = [
 		meaning: 'Wer ein Team verwaltet: Mitglieder aufnehmen und entfernen, Einstellungen ändern.'
 	},
 	{
-		term: 'Archiv',
-		meaning: 'Ein Ablageort zum Nachschlagen für alte Bestände, ohne eigenes Team.'
+		term: 'Mitglied',
+		meaning:
+			'Wer im Team mitarbeitet. Mitglieder dürfen alle Dateien im Team öffnen und ändern. „Nur ansehen“ gibt es in Teams nicht.'
 	},
-	{ term: 'Laufwerk', meaning: 'Die bisherige Ablage, die ihr als Netzlaufwerk kennt.' }
+	{
+		term: 'Archiv',
+		meaning: 'Ein Ablageort zum Nachschlagen für alte Ordner, ohne eigenes Team.'
+	},
+	{
+		term: 'Freigeben',
+		meaning: 'Du sagst der IT: So soll der Bereich umziehen. Erst danach legt die IT die Teams an.'
+	},
+	{
+		term: 'Ruhephase',
+		meaning:
+			'Die Tage vor dem Umzug, in denen die IT eure Dateien schon einmal kopiert. Ihr arbeitet weiter, benennt aber nichts mehr um.'
+	},
+	{
+		term: 'Tag des Umzugs',
+		meaning:
+			'Ab diesem Tag arbeitet ihr in Teams. Auf dem Laufwerk lässt sich dann nichts mehr ändern.'
+	}
 ];
 
 export interface TimelinePhase {
@@ -86,26 +125,28 @@ export const TIMELINE: TimelinePhase[] = [
 	{
 		key: 'preparation',
 		label: 'Vorbereitung',
-		what: 'Du gehst die fünf Schritte durch und gibst frei.',
+		what: 'Du gehst die fünf Schritte durch und gibst frei. Danach legt die IT die Teams an.',
 		allowed: 'Auf dem Laufwerk ist alles wie immer erlaubt, auch Aufräumen und Umbenennen.'
 	},
 	{
 		key: 'quiet',
 		label: 'Ruhephase',
 		what: 'Die IT kopiert eure Dateien zum ersten Mal an den neuen Ort.',
-		allowed: 'Weiterarbeiten ja. Bitte nichts mehr umbenennen, verschieben oder löschen.'
+		allowed:
+			'Weiterarbeiten ja. Bitte nichts mehr umbenennen, verschieben oder löschen. Und noch nicht in Teams arbeiten.'
 	},
 	{
 		key: 'cutover',
-		label: 'Umzug',
-		what: 'Das Laufwerk wird schreibgeschützt, die letzten Änderungen werden nachgezogen, alle bekommen Zugriff in Teams.',
-		allowed: 'Ab jetzt arbeitet ihr in Teams. Das Laufwerk lässt sich nur noch lesen.'
+		label: 'Tag des Umzugs',
+		what: 'Die letzten Änderungen werden nachgeholt, und alle bekommen ihren Zugriff in Teams.',
+		allowed:
+			'Ab jetzt arbeitet ihr in Teams. Auf dem Laufwerk könnt ihr noch nachsehen, aber nichts mehr ändern.'
 	},
 	{
 		key: 'done',
 		label: 'Danach',
 		what: 'Die IT prüft, ob alles angekommen ist. Das alte Laufwerk wird später abgeschaltet.',
-		allowed: 'Dateien findest du in Teams im Kanal unter „Dateien“.'
+		allowed: 'Eure Dateien findest du in Teams im Kanal unter „Dateien“.'
 	}
 ];
 
@@ -113,19 +154,19 @@ export const TIMELINE: TimelinePhase[] = [
 export const NOT_MOVING: { title: string; text: string }[] = [
 	{
 		title: 'Dateien, die Teams nicht annimmt',
-		text: 'Einzelne Dateien über 250 GB und Dateien, deren Pfad auch nach dem Kürzen zu lang ist.'
+		text: 'Einzelne Dateien, die größer als 250 GB sind.'
 	},
 	{
-		title: 'Dateien, die in Teams schlecht funktionieren',
-		text: 'Zum Beispiel Access-Datenbanken, Outlook-Archive, Programme und sehr große Dateien wie Videos oder Sicherungen.'
+		title: 'Dateien, die sich in Teams schlecht benutzen lassen',
+		text: 'Zum Beispiel Access-Datenbanken, alte E-Mail-Archive aus Outlook, Programme und sehr große Dateien wie Videos oder Sicherungskopien.'
 	},
 	{
-		title: 'Alte Bestände',
+		title: 'Alte Ordner',
 		text: 'Ordner, in denen seit Jahren fast nichts geändert wurde. Ob sie mitkommen, entscheidest du.'
 	},
 	{
-		title: 'Technische Hilfsdateien',
-		text: 'Temporäre Dateien und Systemdateien bleiben automatisch zurück. Sie werden in Teams nicht gebraucht.'
+		title: 'Hilfsdateien des Computers',
+		text: 'Dateien, die Windows oder der Mac nebenbei selbst anlegen. Sie bleiben von allein zurück; in Teams braucht sie niemand.'
 	}
 ];
 
@@ -139,24 +180,178 @@ export const DECISION_HELP: { label: string; where: string; when: string }[] = [
 	{
 		label: 'Zieht mit um, danach ist etwas zu tun',
 		where: 'An den neuen Ort in Teams.',
-		when: 'Nach dem Umzug erinnert dich fileshift, was noch einzurichten ist.'
+		when: 'Am Tag des Umzugs. Danach richtet ihr die Dateien am neuen Ort neu ein; die IT hilft, wenn ihr nicht weiterkommt.'
 	},
 	{
 		label: 'Kommt woanders hin',
-		where: 'An einen Ort, den die IT mit dir abstimmt, zum Beispiel ins Postfach.',
+		where: 'An einen Ort, den die IT mit dir abspricht, zum Beispiel ins Postfach.',
 		when: 'Die IT meldet sich vor dem Umzug bei dir.'
 	},
 	{
 		label: 'Bleibt auf dem Laufwerk',
 		where:
-			'In einen eigenen Ordner eures Bereichs auf dem bisherigen Speicher. Du legst fest, wer dort lesen oder ändern darf.',
+			'In einen eigenen Ordner eures Bereichs auf dem bisherigen Speicher. Du legst fest, wer die Dateien dort öffnen oder ändern darf.',
 		when: 'Die IT verschiebt die Dateien am Tag des Umzugs dorthin.'
 	},
 	{
 		label: 'Wird nicht mehr gebraucht',
-		where: 'Nirgendwohin: Ihr löscht die Dateien selbst auf dem Laufwerk.',
-		when: 'Vor dem Umzug. fileshift und die IT löschen nichts für euch.'
+		where:
+			'Nirgendwohin: Ihr löscht die Dateien selbst auf dem Laufwerk. Löscht sie niemand, bleiben sie auf dem alten Laufwerk liegen und sind weg, wenn es abgeschaltet wird.',
+		when: 'Vor der Ruhephase. fileshift und die IT löschen nichts für euch.'
 	}
 ];
+
+/** Ein Schritt mit seinem Stand, wie ihn die Bereichsansicht kennt. */
+export interface GuideStep {
+	ok: boolean;
+	detail: string;
+}
+
+export interface Guide {
+	/** todo: hier ist etwas zu tun · done: erledigt · blocked: geht noch nicht · released: freigegeben */
+	state: 'todo' | 'done' | 'blocked' | 'released';
+	eyebrow: string;
+	title: string;
+	text: string;
+	/** Stand in Zahlen, zum Beispiel „2 von 5 Ordnern bestätigt“ */
+	detail: string;
+	/** Wohin es weitergeht; null, wenn es nichts mehr zu tun gibt */
+	next: AreaStep | null;
+	/** Ob „Weiter“ die Hauptaktion ist (dieser Schritt ist fertig) */
+	nextPrimary: boolean;
+	prev: AreaStep | null;
+}
+
+/** Der erste Schritt, der noch nicht fertig ist; 5, wenn nur noch die Freigabe fehlt. */
+export function firstOpenStep(steps: GuideStep[]): AreaStep {
+	const i = steps.findIndex((s) => !s.ok);
+	return (i < 0 ? 5 : i + 1) as AreaStep;
+}
+
+/**
+ * Die Führung durch die Schritte: was hier zu tun ist, woran man „fertig“ erkennt
+ * und wohin es danach geht. `steps` sind die Schritte 1 bis 4.
+ */
+export function stepGuide(input: {
+	here: AreaStep;
+	steps: GuideStep[];
+	released: boolean;
+	locked: boolean;
+	canRelease: boolean;
+}): Guide {
+	const { here, steps, released, locked, canRelease } = input;
+	const target = firstOpenStep(steps);
+	const prev = here > 1 ? ((here - 1) as AreaStep) : null;
+	const name = (nr: AreaStep) => `Schritt ${nr}: ${STEP_HELP[nr].label}`;
+
+	if (released || locked) {
+		return {
+			state: 'released',
+			eyebrow: `Schritt ${here} von 5`,
+			title: released
+				? 'Der Bereich ist freigegeben. Du musst jetzt nichts mehr tun.'
+				: 'Es fehlen noch Freigaben der anderen Verantwortlichen.',
+			text: released
+				? 'Die IT bereitet den Umzug vor und meldet sich mit dem Termin. Ändern lässt sich erst wieder etwas, wenn eine verantwortliche Person die Freigabe in Schritt 5 zurücknimmt.'
+				: 'Der Bereich gilt erst als freigegeben, wenn alle Verantwortlichen freigegeben haben. Bis dahin lässt sich nichts ändern, außer jemand nimmt seine Freigabe in Schritt 5 zurück.',
+			detail: '',
+			next: null,
+			nextPrimary: false,
+			prev
+		};
+	}
+
+	if (here === 5) {
+		if (target === 5) {
+			return {
+				state: 'todo',
+				eyebrow: 'Schritt 5 von 5 · letzter Schritt',
+				title: canRelease
+					? 'Alles ist vorbereitet. Jetzt kannst du freigeben.'
+					: 'Alles ist vorbereitet. Jetzt fehlt nur noch die Freigabe.',
+				text: canRelease
+					? 'Setz unten den Haken und wähle „Bereich freigeben“. Damit bist du fertig.'
+					: 'Freigeben kann nur, wer verantwortlich ist. Sag der verantwortlichen Person Bescheid.',
+				detail: '',
+				next: null,
+				nextPrimary: false,
+				prev
+			};
+		}
+		const open = steps
+			.map((s, i) => (s.ok ? '' : name((i + 1) as AreaStep)))
+			.filter(Boolean)
+			.join(' · ');
+		return {
+			state: 'blocked',
+			eyebrow: 'Schritt 5 von 5',
+			title: 'Freigeben geht noch nicht.',
+			text: `Vorher muss noch fertig werden: ${open}.`,
+			detail: '',
+			next: target,
+			nextPrimary: true,
+			prev
+		};
+	}
+
+	const s = steps[here - 1];
+	if (s.ok) {
+		return {
+			state: 'done',
+			eyebrow: `Schritt ${here} von 5 · erledigt`,
+			title: 'Dieser Schritt ist erledigt.',
+			text:
+				target === 5
+					? canRelease
+						? 'Die Schritte 1 bis 4 sind fertig. Jetzt kannst du den Bereich freigeben.'
+						: 'Die Schritte 1 bis 4 sind fertig. Jetzt kann die verantwortliche Person freigeben.'
+					: `Offen ist noch ${name(target)}.`,
+			detail: s.detail,
+			next: target,
+			nextPrimary: true,
+			prev
+		};
+	}
+	return {
+		state: 'todo',
+		eyebrow: `Schritt ${here} von 5 · hier ist noch etwas zu tun`,
+		title: STEP_HELP[here].task,
+		text: `Fertig ist der Schritt, wenn ${STEP_HELP[here].doneWhen}.`,
+		detail: s.detail,
+		next: (here + 1) as AreaStep,
+		nextPrimary: false,
+		prev
+	};
+}
+
+/**
+ * Bitte um Hilfe zu einem Schritt: Im Feld `reference` der Rückfrage steht „step:3“,
+ * „step:0“ heißt „allgemein“. Bitten zu einer Art von Funden tragen den Namen der Regel.
+ */
+export const HELP_STEPS = [0, 1, 2, 3, 4, 5] as const;
+
+export function stepReference(step: number): string | null {
+	return (HELP_STEPS as readonly number[]).includes(step) ? `step:${step}` : null;
+}
+
+/** Die Schrittnummer aus dem Bezug einer Rückfrage; null, wenn es keiner ist. */
+export function referenceStep(reference: string | null): number | null {
+	const m = /^step:([0-5])$/.exec(reference ?? '');
+	return m ? Number(m[1]) : null;
+}
+
+export function helpStepLabel(step: number): string {
+	return step >= 1 && step <= 5
+		? `Schritt ${step}: ${STEP_HELP[step as AreaStep].label}`
+		: 'Allgemeine Frage zum Umzug';
+}
+
+/** Worum es in einer Bitte um Hilfe geht, aus ihrem Bezug gelesen. */
+export function helpReferenceLabel(reference: string | null): string {
+	const step = referenceStep(reference);
+	if (step !== null) return helpStepLabel(step);
+	const rule = reference ? AREA_RULES[reference] : undefined;
+	return rule ? `${helpStepLabel(2)} – ${rule.title}` : helpStepLabel(0);
+}
 
 export const MAX_HELP_TEXT = 600;

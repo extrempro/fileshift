@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.30.0 · 03.12.2026 · Klare Führung durch die fünf Schritte, einfachere Texte
+
+- Bereichsansicht: Oben auf jedem Schritt steht jetzt, was zu tun ist, woran du erkennst, dass der Schritt fertig ist, und wie der Stand ist. Ist ein Schritt fertig, führt eine Schaltfläche zum nächsten offenen Schritt, am Ende zur Freigabe.
+- Unten auf jedem Schritt gibt es „Zurück“ und „Weiter“. In der Schrittleiste steht „Du bist hier“.
+- „IT um Hilfe bitten“ gibt es jetzt unter jedem Schritt. Die neue Seite „Hilfe von der IT“ zeigt alle Bitten und die Antworten.
+- Die Erklärtexte sind überarbeitet: einfachere Wörter, keine Fachbegriffe, und sie passen wieder zum Stand der Anwendung (zum Beispiel „bis zur Freigabe“, „Jetzt neu prüfen“, was mit nicht gelöschten Dateien geschieht).
+- Neu erklärt: Besitzer sehen das neue Team schon vor dem Umzug. Umsehen ist erlaubt, arbeiten dort erst ab dem Tag des Umzugs.
+- Nach der Freigabe zeigt Schritt 5, wie es weitergeht.
+
 ## 0.29.0 · 03.12.2026 · Quelle löschen; besserer Teamname beim Zuordnen von Hand
 
 - Quellen: Eine Quelle lässt sich jetzt löschen. Die Seite zeigt vorher, was mit weggeht, und verlangt den Namen zur Bestätigung. Auf dem Laufwerk wird nichts geändert.

@@ -230,4 +230,24 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Struktur prüfen', () => {
 		]);
 		expect(await v.areaHelpRequests(ids.other)).toEqual([]);
 	});
+
+	it('Bitte um Hilfe zu einem Schritt', async () => {
+		const v = await import('./area-view.ts');
+		const r = await import('./requests.ts');
+		expect(await v.requestStepHelp(ids.area, 6, 'Hilfe bitte', ids.ina)).toBeNull();
+		expect(await v.requestStepHelp(ids.area, 1.5, 'Hilfe bitte', ids.ina)).toBeNull();
+		const row = await v.requestStepHelp(ids.area, 3, ' Wer soll Besitzer werden? ', ids.ina);
+		expect(row).toMatchObject({
+			kind: 'help',
+			reference: 'step:3',
+			status: 'open',
+			text: 'Wer soll Besitzer werden?'
+		});
+		const general = await v.requestStepHelp(ids.area, 0, 'Wann ziehen wir um?', ids.ina);
+		expect(general).toMatchObject({ reference: 'step:0' });
+		expect((await r.listRequests())[0]).toMatchObject({ kind: 'help', mappingId: null });
+		const mine = await v.areaHelpRequests(ids.area);
+		expect(mine.map((x) => x.rule)).toEqual(expect.arrayContaining(['step:3', 'step:0']));
+		expect((await v.areaHelpRequests(ids.other)).map((x) => x.rule)).not.toContain('step:3');
+	});
 });

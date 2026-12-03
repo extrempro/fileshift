@@ -22,8 +22,8 @@
 		<h2>4. Alte Daten und Sonderfälle</h2>
 		<p class="lead">
 			Manche Dateien passen nicht gut nach Teams, und manches wird vielleicht gar nicht mehr
-			gebraucht. Entscheide je Gruppe, was damit geschehen soll. Bis zum Umzug kannst du jede
-			Entscheidung ändern.
+			gebraucht. Entscheide je Gruppe, was damit geschehen soll. Vergiss nicht, je Gruppe zu
+			speichern. Bis zur Freigabe kannst du jede Entscheidung ändern.
 		</p>
 	</div>
 </header>
@@ -150,8 +150,8 @@
 		<section class="card" id="rechte">
 			<h3>Wer darf an die Dateien, die auf dem Laufwerk bleiben?</h3>
 			<p>
-				Diese Dateien kommen in einen eigenen Ordner eures Bereichs. Lege fest, wer dort lesen oder
-				ändern darf. Verantwortliche und Vertretung haben immer Zugriff.
+				Diese Dateien kommen in einen eigenen Ordner eures Bereichs. Lege fest, wer sie dort öffnen
+				oder ändern darf. Verantwortliche und Vertretung haben immer Zugriff.
 			</p>
 			{#if form?.rights && form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 			<form method="POST" action="?/rechte#rechte" class="stack">

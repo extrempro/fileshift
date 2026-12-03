@@ -3,6 +3,7 @@
  * Alle Funktionen arbeiten nur innerhalb des angegebenen Bereichs.
  */
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { stepReference } from '../area-help.ts';
 import {
 	AREA_RULES,
 	AREA_RULE_ORDER,
@@ -358,6 +359,17 @@ export async function requestHelp(areaId: string, rule: string, text: string, ac
 }
 
 /** Offene und beantwortete Bitten um Hilfe des Bereichs, neueste zuerst. */
+/** Bitte um Hilfe zu einem ganzen Schritt (1 bis 5) oder allgemein (0). */
+export async function requestStepHelp(
+	areaId: string,
+	step: number,
+	text: string,
+	accountId: string
+) {
+	const reference = stepReference(step);
+	if (!reference) return null;
+	return createRequest({ areaId, kind: 'help', reference, text, createdBy: accountId });
+}
 export async function areaHelpRequests(areaId: string) {
 	return getDb()
 		.select({

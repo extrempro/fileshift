@@ -39,8 +39,8 @@
 		<h2>2. Dateien bereinigen</h2>
 		<p class="lead">
 			Manche Dateien und Ordner können so nicht nach Teams umziehen. Hier steht, welche das sind und
-			was du tun kannst. Du änderst sie wie gewohnt direkt auf dem Laufwerk; nach der nächsten
-			Prüfung verschwinden sie aus dieser Liste.
+			was du tun kannst. Du benennst sie wie gewohnt direkt auf dem Laufwerk um. Danach wählst du
+			hier „Jetzt neu prüfen“; was behoben ist, verschwindet aus der Liste.
 		</p>
 	</div>
 </header>
@@ -81,8 +81,8 @@
 			<div>
 				<h3>Aufgeräumt? Lass neu prüfen</h3>
 				<p class="muted small">
-					Geprüft werden Namen und Pfadlängen in euren Ordnern, höchstens einmal pro Stunde. Alles
-					andere prüft fileshift jede Nacht.
+					Geprüft werden die Namen in euren Ordnern und ihre Länge, höchstens einmal pro Stunde.
+					Alles andere prüft fileshift jede Nacht.
 					{#if rc.lastAt}Zuletzt neu geprüft: {dateTime(rc.lastAt)}.{/if}
 				</p>
 				{#if rc.failed}
@@ -124,8 +124,8 @@
 			{#if g.rule === 'path_length' && lp}
 				<p>
 					<strong>So behebst du es:</strong> Du musst nicht jede Datei anfassen. Meist reicht es,
-					wenige Ordner mit langen Namen umzubenennen: Jeder kürzere Ordnername verkürzt alle Pfade
-					darunter. Der längste Pfad ist {formatNumber(lp.worst)} Zeichen zu lang.
+					wenige Ordner mit langen Namen umzubenennen: Ein kürzerer Ordnername hilft allen Dateien
+					darunter. Im schlimmsten Fall sind die Namen zusammen {formatNumber(lp.worst)} Zeichen zu lang.
 				</p>
 				{#if lp.groups.length > 0}
 					<h4>Hier bringt Kürzen am meisten</h4>
@@ -166,15 +166,16 @@
 						<strong>Was übrig bleibt:</strong>
 						{formatNumber(lp.rest)}
 						{lp.rest === 1 ? 'Eintrag braucht' : 'Einträge brauchen'} mehr als einen kürzeren Ordner.
-						Kürze dort den Dateinamen oder mehrere Ordner im Pfad; welche das sind, steht unten und in
-						der Liste.
+						Kürze dort den Dateinamen oder mehrere Ordner auf dem Weg zur Datei; welche das sind, steht
+						unten und in der Liste.
 					{/if}
 					{#if lp.truncated}
 						Ausgewertet sind die ersten {formatNumber(lp.total)} Einträge. Nach dem Kürzen und einer neuen
 						Prüfung folgen die nächsten.
 					{/if}
-					Wer einen Ordner umbenennt, ändert auch Verknüpfungen dorthin. Sag deinem Team Bescheid. Kommst
-					du nicht weiter, kann die IT manchmal den neuen Ort kürzer benennen: „IT um Hilfe bitten“.
+					Nach dem Umbenennen finden Verknüpfungen den Ordner nicht mehr unter dem alten Namen. Sag deinem
+					Team Bescheid. Kommst du nicht weiter, kann die IT manchmal den neuen Ort kürzer benennen: „IT
+					um Hilfe bitten“.
 				</p>
 			{:else}
 				<p><strong>So behebst du es:</strong> {t.how}</p>
@@ -262,8 +263,8 @@
 				{/if}
 				{#if f.excluded > 0}
 					<li>
-						{formatNumber(f.excluded)} Systemdateien und Verknüpfungen ziehen nicht mit um. Sie werden
-						in Teams nicht gebraucht.
+						{formatNumber(f.excluded)} Hilfsdateien des Computers und Verknüpfungen ziehen nicht mit um.
+						In Teams braucht sie niemand.
 					</li>
 				{/if}
 				{#if f.exceptions > 0}

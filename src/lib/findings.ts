@@ -200,13 +200,13 @@ export interface AreaRuleText {
 export const AREA_RULES: Record<string, AreaRuleText> = {
 	path_length: {
 		title: 'Ordner und Namen zu lang',
-		why: 'Ordnernamen und Dateiname zusammen sind hier länger, als Teams erlaubt. Diese Dateien können nicht umziehen.',
-		how: 'Kürze lange Ordnernamen oder leg die Dateien weniger tief verschachtelt ab. Oft reicht es, einen Ordner weit oben umzubenennen.'
+		why: 'Die Namen aller Ordner auf dem Weg zur Datei und der Dateiname zusammen sind hier länger, als Teams erlaubt. Diese Dateien können so nicht umziehen.',
+		how: 'Kürze lange Ordnernamen, oder leg die Dateien in weniger Unterordner. Oft reicht es, einen Ordner weit oben umzubenennen.'
 	},
 	local_path_length: {
-		title: 'Sehr lange Pfade',
-		why: 'Diese Dateien ziehen um. Wer sie später mit OneDrive auf den PC holt, kann sie wegen der Länge aber vielleicht nicht in Word oder Excel öffnen.',
-		how: 'Wenn ihr die Dateien oft braucht: Ordnernamen kürzen oder flacher ablegen. Sonst kannst du das so lassen.'
+		title: 'Lange Namen, die später am PC stören können',
+		why: 'Diese Dateien ziehen um. Wer sie später aus Teams auf den eigenen PC holt, kann sie wegen der langen Namen aber vielleicht nicht in Word oder Excel öffnen.',
+		how: 'Wenn ihr die Dateien oft braucht: Ordnernamen kürzen oder weniger Unterordner verwenden. Sonst kannst du das so lassen.'
 	},
 	invalid_char: {
 		title: 'Zeichen im Namen, die Teams nicht erlaubt',
@@ -226,12 +226,12 @@ export const AREA_RULES: Record<string, AreaRuleText> = {
 	nfd_name: {
 		title: 'Umlaute in Mac-Schreibweise',
 		why: 'Diese Namen wurden an einem Mac vergeben. Umlaute und Akzente sind darin anders gespeichert; das kann nach dem Umzug zu doppelten Dateien führen.',
-		how: 'Du musst nichts tun: fileshift gleicht die Schreibweise beim Umzug an. Wer mag, tippt den Namen einmal neu ein.'
+		how: 'Meist musst du nichts tun. Wer vorbeugen mag, tippt den Namen an einem Windows-PC einmal neu ein. Taucht nach dem Umzug eine Datei doppelt auf, sag der IT Bescheid.'
 	},
 	excel_links: {
 		title: 'Excel-Dateien mit Verknüpfungen zu anderen Dateien',
-		why: 'Diese Arbeitsmappen holen Werte aus anderen Dateien auf dem Laufwerk. Nach dem Umzug zeigen diese Verknüpfungen ins Leere.',
-		how: 'Vorher musst du nichts tun. Nach dem Umzug setzt du die Verknüpfung in Excel unter „Daten › Verknüpfungen bearbeiten“ auf den neuen Ort. Die Liste hilft dir, nichts zu vergessen.'
+		why: 'Diese Excel-Dateien holen Werte aus anderen Dateien auf dem Laufwerk. Nach dem Umzug finden sie diese Dateien nicht mehr.',
+		how: 'Vorher musst du nichts tun. Nach dem Umzug öffnest du die Datei und zeigst Excel im Menü „Daten“ bei den Verknüpfungen, wo die andere Datei jetzt liegt. Die Liste hilft dir, nichts zu vergessen.'
 	}
 };
 
@@ -265,7 +265,8 @@ export const SPECIAL_DECISIONS: Record<SpecialDecision, { label: string; meaning
 	move: { label: 'Zieht mit um', meaning: 'Die Dateien kommen mit an den neuen Ort.' },
 	move_rework: {
 		label: 'Zieht mit um, danach ist etwas zu tun',
-		meaning: 'Die Dateien kommen mit. Nach dem Umzug erinnert dich fileshift an die Nacharbeit.'
+		meaning:
+			'Die Dateien kommen mit. Danach richtet ihr sie am neuen Ort neu ein; die IT hilft, wenn ihr nicht weiterkommt.'
 	},
 	other_target: {
 		label: 'Kommt woanders hin',
@@ -279,7 +280,7 @@ export const SPECIAL_DECISIONS: Record<SpecialDecision, { label: string; meaning
 	delete: {
 		label: 'Wird nicht mehr gebraucht',
 		meaning:
-			'Ihr löscht die Dateien selbst auf dem Laufwerk, bevor der Umzug startet. fileshift löscht nichts.'
+			'Ihr löscht die Dateien selbst auf dem Laufwerk, bevor die Ruhephase beginnt. fileshift löscht nichts. Was niemand löscht, bleibt auf dem alten Laufwerk zurück.'
 	}
 };
 
@@ -302,7 +303,7 @@ export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
 	},
 	very_large: {
 		title: 'Sehr große Dateien',
-		why: 'Diese Dateien können umziehen, brauchen aber viel Platz und lassen sich schlecht auf den PC holen. Oft sind es Videos, Sicherungen oder Abbilder.',
+		why: 'Diese Dateien können umziehen, brauchen aber viel Platz und lassen sich schlecht auf den PC holen. Oft sind es Videos oder Sicherungskopien.',
 		suggested: 'move',
 		options: ALL
 	},
@@ -313,8 +314,8 @@ export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
 		options: ALL
 	},
 	type_pst: {
-		title: 'Outlook-Datendateien (PST)',
-		why: 'Das sind alte E-Mail-Archive. In Teams lassen sie sich nicht öffnen; sie gehören ins Postfach.',
+		title: 'Alte E-Mail-Archive aus Outlook',
+		why: 'Das sind Dateien mit der Endung .pst, in denen Outlook früher E-Mails abgelegt hat. In Teams lassen sie sich nicht öffnen; die E-Mails gehören ins Postfach.',
 		suggested: 'other_target',
 		options: ALL
 	},
@@ -326,12 +327,12 @@ export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
 	},
 	type_cad: {
 		title: 'CAD-Dateien',
-		why: 'Zeichnungen verweisen oft auf andere Dateien. Solche Verweise stimmen nach dem Umzug nicht mehr.',
+		why: 'Zeichnungen brauchen oft andere Dateien, die daneben liegen. Nach dem Umzug finden sie diese Dateien nicht mehr von allein.',
 		suggested: 'move_rework',
 		options: ALL
 	},
 	type_executable: {
-		title: 'Programme und Skripte',
+		title: 'Programme',
 		why: 'Programme lassen sich aus Teams heraus nicht wie gewohnt starten.',
 		suggested: 'keep_nas',
 		options: ALL
@@ -342,7 +343,7 @@ export const SPECIAL_RULE_ORDER = Object.keys(SPECIAL_RULES);
 
 /** Altbestand: ein ganzer Ordner, der seit Jahren kaum verändert wurde. */
 export const OLD_GROUP: SpecialRuleText = {
-	title: 'Alter Bestand',
+	title: 'Alter Ordner',
 	why: 'In diesem Ordner wurde seit über drei Jahren fast nichts mehr geändert. Vielleicht muss nicht alles mit nach Teams.',
 	suggested: 'move',
 	options: ['move', 'other_target', 'keep_nas', 'delete']

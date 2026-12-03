@@ -1,10 +1,25 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
-	import { NOT_MOVING, STEP_HELP, TERMS, TIMELINE, type AreaStep } from '#lib/area-help.ts';
+	import {
+		NOT_MOVING,
+		STEP_HELP,
+		TERMS,
+		TIMELINE,
+		firstOpenStep,
+		type AreaStep
+	} from '#lib/area-help.ts';
 	import { formatDay } from '#lib/waves.ts';
 	let { data } = $props();
 	const stepNrs: AreaStep[] = [1, 2, 3, 4, 5];
+	const target = $derived(firstOpenStep(data.steps));
+	const hrefs = $derived({
+		1: resolve('/bereich/[id]', { id: data.area.id }),
+		2: resolve('/bereich/[id]/dateien', { id: data.area.id }),
+		3: resolve('/bereich/[id]/zugriff', { id: data.area.id }),
+		4: resolve('/bereich/[id]/sonderfaelle', { id: data.area.id }),
+		5: resolve('/bereich/[id]/freigeben', { id: data.area.id })
+	});
 	// Die Phase der Welle bestimmt, wo ihr gerade steht
 	const current = $derived(
 		!data.wave || data.wave.phase === 'planning' ? 'preparation' : data.wave.phase
@@ -34,8 +49,10 @@
 		</p>
 	</div>
 	<div class="actions">
-		<a class="btn" href={resolve('/bereich/[id]', { id: data.area.id })}>
-			Zu Schritt 1 <Icon name="arrow" size={16} />
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+		<a class="btn" href={hrefs[target]}>
+			{data.locked ? 'Zu' : 'Weiter mit'} Schritt {target}: {STEP_HELP[target].label}
+			<Icon name="arrow" size={16} />
 		</a>
 	</div>
 </header>
@@ -46,17 +63,15 @@
 		<div>
 			<p class="label">Bisher</p>
 			<p><Icon name="drive" /> <strong>Ordner auf dem Laufwerk</strong></p>
-			<p class="muted small">
-				Rechte hängen an einzelnen Ordnern. Zugriff nur im Haus oder über VPN.
-			</p>
+			<p class="muted small">Wer was öffnen darf, ist für jeden Ordner einzeln geregelt.</p>
 		</div>
 		<div class="arrow" aria-hidden="true"><Icon name="arrow" size={24} /></div>
 		<div>
 			<p class="label">Neu</p>
 			<p><Icon name="grid" /> <strong>Teams mit Kanälen</strong></p>
 			<p class="muted small">
-				Wer im Team ist, sieht dessen Dateien. Gemeinsam bearbeiten, ältere Fassungen zurückholen,
-				von überall arbeiten.
+				Wer im Team ist, sieht dessen Dateien. Ihr könnt gemeinsam an einer Datei arbeiten und
+				ältere Fassungen zurückholen.
 			</p>
 		</div>
 	</div>
@@ -80,8 +95,10 @@
 		{/each}
 	</ol>
 	<p class="muted small">
-		Du kannst jederzeit unterbrechen und später weitermachen; alles wird gespeichert. Die Vertretung
-		kann alles vorbereiten, freigeben kann nur, wer verantwortlich ist.
+		Am besten gehst du die Schritte der Reihe nach durch. Oben auf jeder Seite steht, was zu tun ist
+		und woran du erkennst, dass der Schritt fertig ist. Du kannst jederzeit unterbrechen und später
+		weitermachen; alles wird gespeichert. Die Vertretung kann alles vorbereiten, freigeben kann nur,
+		wer verantwortlich ist.
 	</p>
 </section>
 
@@ -103,8 +120,8 @@
 <section class="card">
 	<h3>Was nicht nach Teams umzieht</h3>
 	<p>
-		Nicht alles ist in Teams gut aufgehoben. Nichts davon geht verloren: In Schritt 4 entscheidest
-		du je Gruppe, was damit geschieht.
+		Nicht alles ist in Teams gut aufgehoben. Nichts davon verschwindet einfach: In Schritt 4
+		entscheidest du je Gruppe, was damit geschieht.
 	</p>
 	<dl class="terms">
 		{#each NOT_MOVING as n (n.title)}
@@ -137,9 +154,11 @@
 <section class="card">
 	<h3>Wenn du nicht weiterkommst</h3>
 	<p>
-		In jedem Schritt gibt es „Änderung wünschen“ oder „IT um Hilfe bitten“. Die IT bekommt deine
-		Nachricht und antwortet dir an derselben Stelle. fileshift ändert und löscht nichts auf dem
-		Laufwerk.
+		Unter jedem Schritt steht „IT um Hilfe bitten“. Die IT bekommt deine Nachricht; die Antwort
+		findest du auf der Seite
+		<a href={resolve('/bereich/[id]/hilfe', { id: data.area.id })}>Hilfe von der IT</a>. In Schritt
+		1 gibt es zusätzlich „Änderung wünschen“ an jedem Ordner. fileshift ändert und löscht nichts auf
+		dem Laufwerk.
 	</p>
 	{#if data.help.contact}<p class="special">
 			<strong>Ansprechperson:</strong>

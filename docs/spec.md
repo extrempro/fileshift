@@ -267,7 +267,10 @@ Erklärungen für die Verantwortlichen:
 
 - **„So läuft der Umzug“** öffnet sich beim ersten Besuch und bleibt über den Kopf erreichbar: was passiert, die fünf Schritte, wann was passiert (Vorbereitung, Ruhephase, Umzug, danach), was nicht nach Teams umzieht, Begriffe, Hilfe. Dass die Seite gesehen wurde, merkt sich ein Cookie ohne Personenbezug.
 - **Jeder Schritt** hat einen aufklappbaren Kasten „Warum fragen wir das, und was passiert danach?“. Schritt 4 erklärt zusätzlich, was jede Entscheidung bedeutet.
-- **Texte der IT** (Einstellungen): wer bei Fragen hilft und wie man die Dateien erreicht, die auf dem Laufwerk bleiben. Beide sind freiwillig, höchstens 1000 Zeichen lang und werden als reiner Text gezeigt.
+- **Führung durch die Schritte**: Oben auf jeder Schrittseite steht in einem Kasten, was hier zu tun ist, woran man erkennt, dass der Schritt fertig ist, und der Stand. Ist der Schritt fertig, führt eine Schaltfläche zum ersten noch offenen Schritt, zuletzt zur Freigabe. Unten auf jeder Schrittseite stehen „Zurück“ und „Weiter“. In der Schrittleiste ist die aktuelle Seite mit „Du bist hier“ markiert. Die Reihenfolge ist empfohlen, aber nicht erzwungen; freigeben geht erst, wenn die Schritte 1 bis 4 fertig sind.
+- **„IT um Hilfe bitten“** steht unter jedem Schritt und führt auf die Seite „Hilfe von der IT“: Bitte zu einem Schritt oder allgemein, dazu alle Bitten des Bereichs mit den Antworten. Die Bitte ist eine Rückfrage der Art „Hilfe“ mit dem Bezug `step:<Nr>` (0 = allgemein).
+- **Sprache**: einfache Wörter ohne Fachbegriffe („Laufwerk“, „Tag des Umzugs“, „lange Namen“ statt „Pfad“). Besitzer sehen das neue Team schon vor dem Umzug; die Texte sagen, dass sie sich umsehen dürfen, dort aber noch nicht arbeiten.
+- **Texte der IT** (Einstellungen): wer bei Fragen hilft und wie man die Dateien erreicht, die auf dem Laufwerk bleiben. Beide sind freiwillig, höchstens 600 Zeichen lang und werden als reiner Text gezeigt.
 
 1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
 2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So behebst du es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
-	import { ruleInfo } from '#lib/findings.ts';
+	import { helpReferenceLabel } from '#lib/area-help.ts';
 	import { REQUEST_KIND_LABEL, REQUEST_STATUS_LABEL } from '#lib/requests.ts';
 	let { data, form } = $props();
 	const when = (d: Date) =>
@@ -16,7 +16,7 @@
 		<h1>Rückfragen</h1>
 		<p class="lead">
 			Änderungswünsche und Fragen aus den Bereichen. Eine Antwort erscheint im Bereich bei der
-			betroffenen Zeile.
+			betroffenen Zeile und unter „Hilfe von der IT“.
 		</p>
 	</div>
 </header>
@@ -52,7 +52,7 @@
 				Betrifft: <a href={resolve('/it/mapping/[id]', { id: r.mappingId })}>{r.mappingPath}</a>
 			</p>
 		{:else if r.rule}
-			<p class="small">Betrifft: {ruleInfo(r.rule).label} (Schritt „Dateien bereinigen“)</p>
+			<p class="small">Betrifft: {helpReferenceLabel(r.rule)}</p>
 		{:else if r.kind === 'change'}
 			<p class="small muted">Die betroffene Zeile im Mapping gibt es nicht mehr.</p>
 		{/if}

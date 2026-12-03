@@ -21,7 +21,7 @@
 		<h2>5. Freigeben</h2>
 		<p class="lead">
 			Mit der Freigabe sagst du der IT: So soll es umziehen. Danach legt die IT die Teams an und
-			plant den Umzug. Freigeben geht erst, wenn die vier Schritte davor fertig sind.
+			plant den Umzug. Freigeben geht erst, wenn die Schritte 1 bis 4 fertig sind.
 		</p>
 	</div>
 </header>
@@ -100,7 +100,36 @@
 	{/if}
 </section>
 
+{#if data.released}
+	<section class="card">
+		<h3>So geht es jetzt weiter</h3>
+		<ol class="after">
+			<li>
+				<strong>Die IT legt die Teams an.</strong> Als Besitzer siehst du das neue Team dann schon in
+				Teams. Du darfst dich dort umsehen. Arbeite aber noch nicht darin und leg dort nichts ab: Eure
+				Dateien kommen erst mit dem Umzug.
+			</li>
+			<li>
+				<strong>Ruhephase.</strong> Wenige Tage vor dem Umzug kopiert die IT eure Dateien zum ersten Mal.
+				Ihr arbeitet auf dem Laufwerk weiter, benennt dort aber nichts mehr um und verschiebt und löscht
+				nichts.
+			</li>
+			<li>
+				<strong>Tag des Umzugs.</strong> Alle bekommen ihren Zugriff. Ab dann arbeitet ihr in Teams.
+			</li>
+		</ol>
+	</section>
+{/if}
+
 <style>
+	.after {
+		margin: 0;
+		padding-left: 20px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		max-width: 75ch;
+	}
 	.steps,
 	.owners {
 		list-style: none;

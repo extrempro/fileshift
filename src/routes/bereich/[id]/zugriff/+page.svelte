@@ -16,10 +16,10 @@
 	<div>
 		<h2>3. Zugriff bestätigen</h2>
 		<p class="lead">
-			Wer soll am neuen Ort Zugriff haben? Die Listen zeigen, wer bisher auf die Ordner zugreifen
-			konnte. Entscheide für jede Person: Besitzer, Mitglied oder kein Zugriff. Mitglieder dürfen
-			lesen und ändern; „nur lesen“ gibt es in Teams nicht. In Teams gilt das für alles im Team oder
-			Kanal; Rechte auf einzelne Unterordner gibt es dort nicht.
+			Wer soll am neuen Ort Zugriff haben? Die Listen zeigen, wer bisher an die Ordner kam. Wähle
+			für jede Person: Besitzer, Mitglied oder kein Zugriff. Mitglieder dürfen alles im Team oder
+			Kanal öffnen und ändern. „Nur ansehen“ und eigene Rechte für einzelne Unterordner gibt es in
+			Teams nicht. Vergiss nicht, je Ort zu speichern.
 		</p>
 	</div>
 </header>

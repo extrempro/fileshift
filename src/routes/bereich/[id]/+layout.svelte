@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import NextStep from '#lib/components/NextStep.svelte';
-	import { STEP_HELP, type AreaStep } from '#lib/area-help.ts';
+	import StepGuide from '#lib/components/StepGuide.svelte';
+	import { STEP_HELP, stepGuide, type AreaStep } from '#lib/area-help.ts';
 	import { formatDay } from '#lib/waves.ts';
 	let { data, children } = $props();
 	const id = $derived(data.area.id);
@@ -41,6 +42,26 @@
 	});
 	const next = $derived(steps.find((s) => s.state === 'now'));
 	const onIntro = $derived(page.route.id === '/bereich/[id]/ablauf');
+	const onHelp = $derived(page.route.id === '/bereich/[id]/hilfe');
+	// Die Führung: was auf dieser Seite zu tun ist und wohin es danach geht
+	const here = $derived(steps.find((s) => s.here));
+	const hrefs = $derived(
+		Object.fromEntries(steps.map((s) => [s.nr, s.href])) as Record<AreaStep, string>
+	);
+	const guide = $derived(
+		here
+			? stepGuide({
+					here: here.nr,
+					steps: data.steps,
+					released: data.released,
+					locked: data.locked,
+					canRelease: data.role === 'owner'
+				})
+			: null
+	);
+	const helpHref = $derived(
+		resolve('/bereich/[id]/hilfe', { id }) + (here ? `?schritt=${here.nr}` : '')
+	);
 </script>
 
 <div class="areahead">
@@ -104,21 +125,16 @@
 						</span>
 					</span>
 					<span class="note">{s.note}</span>
+					{#if s.here}<span class="here">Du bist hier</span>{/if}
 				</a>
 			</li>
 		{/each}
 	</ol>
 </nav>
 
-{#if data.locked}
-	<p class="note ok" role="status">
-		{data.released
-			? 'Dieser Bereich ist freigegeben.'
-			: 'Für diesen Bereich liegt schon eine Freigabe vor; es fehlen noch weitere.'}
-		Die Entscheidungen sind gesperrt. Zum Ändern nimmt eine verantwortliche Person die Freigabe unter
-		„Freigeben“ zurück.
-	</p>
-{:else if next && !next.here && !onIntro}
+{#if guide}
+	<StepGuide {guide} {hrefs} />
+{:else if next && !data.locked}
 	<NextStep
 		title="Schritt {next.nr}: {next.label}."
 		text={next.note}
@@ -130,6 +146,41 @@
 <div class="page">
 	{@render children()}
 </div>
+
+{#if guide && here}
+	<nav class="stepnav" aria-label="Zum vorigen oder nächsten Schritt">
+		<div>
+			{#if guide.prev}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+				<a class="btn btn-secondary" href={hrefs[guide.prev]}>
+					<span aria-hidden="true">←</span> Zurück zu Schritt {guide.prev}
+				</a>
+			{/if}
+		</div>
+		<div class="fwd">
+			{#if guide.next}
+				{#if !guide.nextPrimary}
+					<span class="muted small">
+						Hier ist noch etwas offen. Du kannst trotzdem weitergehen und später zurückkommen;
+						freigeben geht erst, wenn die Schritte 1 bis 4 fertig sind.
+					</span>
+				{/if}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+				<a class="btn" class:btn-secondary={!guide.nextPrimary} href={hrefs[guide.next]}>
+					Weiter mit Schritt {guide.next}: {STEP_HELP[guide.next].label}
+					<Icon name="arrow" size={16} />
+				</a>
+			{/if}
+		</div>
+	</nav>
+{/if}
+{#if !onHelp}
+	<p class="helpline muted small">
+		Du kommst nicht weiter?
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+		<a href={helpHref}>IT um Hilfe bitten</a>
+	</p>
+{/if}
 
 <style>
 	.areahead {
@@ -211,6 +262,43 @@
 	a[aria-current='step'] .name {
 		font-weight: 700;
 	}
+	a[aria-current='step'] {
+		background: var(--surface);
+		box-shadow: 0 0 0 1px var(--border-strong);
+	}
+	.here {
+		margin-left: 32px;
+		font-size: 11.5px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+	.stepnav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px 24px;
+		justify-content: space-between;
+		align-items: center;
+		border-top: 1px solid var(--border);
+		padding-top: 16px;
+		margin-bottom: 12px;
+	}
+	.fwd {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 16px;
+		align-items: center;
+		justify-content: flex-end;
+		flex: 1 1 320px;
+	}
+	.fwd .muted {
+		max-width: 46ch;
+		text-align: right;
+	}
+	.helpline {
+		margin: 0 0 20px;
+	}
 	.dot {
 		display: inline-grid;
 		place-items: center;
@@ -242,7 +330,7 @@
 	}
 	.page,
 	:global(.next),
-	p.note {
+	:global(.guide) {
 		margin-bottom: 20px;
 	}
 </style>

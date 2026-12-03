@@ -37,7 +37,8 @@ export const actions = {
 			objectId: id
 		});
 		return {
-			message: 'Die Antwort ist gespeichert. Der Bereich sieht sie bei der betroffenen Zeile.'
+			message:
+				'Die Antwort ist gespeichert. Der Bereich sieht sie bei der betroffenen Zeile oder unter „Hilfe von der IT“.'
 		};
 	},
 
