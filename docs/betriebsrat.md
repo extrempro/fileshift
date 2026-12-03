@@ -29,6 +29,7 @@ fileshift unterstützt den Umzug der Abteilungs- und Transferlaufwerke nach Micr
 - fileshift wertet **keine Zugriffsprotokolle** aus. Es wird nicht erfasst, wer wann welche Datei oder welchen Ordner geöffnet oder geändert hat, und auch nicht, wie oft jemand ein Laufwerk nutzt.
 - Wie aktiv ein Ordner ist, wird nur aus dem Änderungsdatum der Dateien abgeleitet, ohne Bezug zu Personen.
 - Vorschläge, wer im neuen Team Zugriff bekommt, stammen nur aus den bisherigen Zugriffsrechten und aus dem Verzeichnis (Abteilung, Konto aktiv). Die Entscheidung treffen die Verantwortlichen des Bereichs.
+- Verantwortliche und Vertretungen können beim Hinzufügen einer Person im Verzeichnis nach Name oder E-Mail suchen. Sie sehen dabei Name, E-Mail-Adresse und Abteilung aktiver Konten, also Angaben, die auch in Outlook und Teams sichtbar sind. Suchanfragen werden nicht gespeichert.
 - Verantwortliche und Vertretungen sehen dafür die Namen und Abteilungen der Personen, die bisher auf ihre Ordner zugreifen konnten, und können weitere Personen über die Namenssuche hinzufügen. Mehr als Name und Abteilung zeigt die Suche nicht.
 
 ## Aufbewahrung und Löschung

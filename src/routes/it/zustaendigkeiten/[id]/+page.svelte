@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PersonSearch from '#lib/components/PersonSearch.svelte';
 	import { resolve } from '$app/paths';
 	import { describeTarget } from '#lib/mapping.ts';
 	let { data, form } = $props();
@@ -60,18 +61,15 @@
 	{#if data.isAdmin}
 		<h3>Person zuweisen</h3>
 		<form method="POST" action="?/zuweisen" class="inline">
-			<label class="grow">
-				Name oder Anmeldename
-				<input
-					type="text"
-					name="person"
-					maxlength="100"
-					required
+			<div class="grow">
+				<PersonSearch
+					id="person"
+					label="Name oder E-Mail"
 					value={form?.query ?? ''}
-					aria-invalid={form?.assignError ? 'true' : undefined}
-					aria-describedby={form?.assignError ? 'e-person' : undefined}
+					invalid={!!form?.assignError}
+					describedby={form?.assignError ? 'e-person' : undefined}
 				/>
-			</label>
+			</div>
 			<label>
 				Rolle
 				<select name="role" value={form?.role ?? 'owner'}>
@@ -79,7 +77,7 @@
 					<option value="deputy">Vertretung</option>
 				</select>
 			</label>
-			<button class="btn" type="submit">Suchen und zuweisen</button>
+			<button class="btn" type="submit">Zuweisen</button>
 		</form>
 		{#if form?.assignError}<p class="err" id="e-person" role="alert">{form.assignError}</p>{/if}
 		{#if !a.shared}

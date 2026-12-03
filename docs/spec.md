@@ -299,7 +299,8 @@ Einzelheiten zu Schritt 3:
 - Zur Wahl stehen Besitzer, Mitglied und kein Zugriff. „Nur lesen“ gibt es nicht: Teams kennt nur Besitzer und Mitglieder, und Mitglieder dürfen ändern. Wer bisher nur lesen konnte, ist entsprechend markiert.
 - Vorschlag je Person: Verantwortliche des Bereichs werden Besitzer, alle anderen Mitglied; deaktivierte Konten „kein Zugriff“. Nichts gilt, bevor der Bereich es speichert oder die Vorschläge übernimmt.
 - Hinweise: Konto deaktiviert, andere Abteilung als die Mehrheit, bisher Zugriff für alle, berechtigte Konten ohne Konto in Microsoft 365, fehlender Besitzer, Unterordner mit eigenen Rechten.
-- Der Bereich kann Personen hinzufügen (Suche nach Namen über aktive Konten, höchstens 8 Treffer) und wieder entfernen.
+- Der Bereich kann Personen hinzufügen und wieder entfernen.
+- **Personensuche** (hier und unter Zuständigkeiten): Das Eingabefeld sucht beim Tippen live in Entra nach Name, E-Mail oder Anmeldename (ab 2 Zeichen, nur aktive Konten, höchstens 8 Treffer mit Gesamtzahl). Die Treffer erscheinen in einem schwebenden Fenster mit Kreis, Name und E-Mail; ↑↓ wählt, Enter übernimmt, Esc schließt. Der freie Eintrag eines Namens bleibt möglich: Ohne Auswahl sucht fileshift beim Abschicken selbst und fragt bei mehreren Treffern nach. Ist Entra nicht erreichbar, sucht fileshift in den schon bekannten Konten. Beim Suchen wird nichts gespeichert; ein Konto entsteht erst, wenn jemand ausgewählt oder zur Wahl gestellt wird. Suchen dürfen die IT sowie Verantwortliche und Vertretungen, höchstens 90-mal je Minute.
 - Der Schritt ist fertig, wenn niemand mehr offen ist und jedes Team und jeder Kanal mindestens einen Besitzer hat. Ein Archiv hat keine Besitzer aus dem Bereich.
 - Ordnen zwei Bereiche Ordner demselben Team zu, entscheidet jeder Bereich für sich; bei der Teams-Anlage werden die Entscheidungen zusammengeführt (Etappe 5).
 

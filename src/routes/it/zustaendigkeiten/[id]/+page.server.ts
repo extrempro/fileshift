@@ -1,3 +1,4 @@
+import { accountForEntraId, searchPeopleAsAccounts } from '#lib/server/person-search.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
 	assignRole,
@@ -5,7 +6,6 @@ import {
 	getArea,
 	listAreas,
 	removeRole,
-	searchAccounts,
 	updateArea,
 	validateAreaName,
 	type AreaRole
@@ -71,9 +71,18 @@ export const actions = {
 		const query = String(form.get('person') ?? '').trim();
 		let accountId = form.get('accountId');
 		let name = '';
+		// In der Echtzeitsuche ausgewählt: Kennung aus Entra
+		const picked = form.get('entraId');
+		if (!isUuid(accountId) && isUuid(picked)) {
+			const account = await accountForEntraId(picked as string);
+			if (account) {
+				accountId = account.id;
+				name = account.displayName;
+			}
+		}
 		if (!isUuid(accountId)) {
 			// Ohne Auswahl: suchen. Ein Treffer wird direkt zugewiesen, mehrere stehen zur Wahl.
-			const hits = await searchAccounts(query);
+			const hits = await searchPeopleAsAccounts(query);
 			if (hits.length === 0) {
 				return fail(400, {
 					assignError:

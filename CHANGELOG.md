@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.28.0 · 03.12.2026 · Echtzeitsuche nach Personen in Entra
+
+- Zuständigkeiten und Schritt 3 der Bereichsansicht: Das Feld für Personen sucht schon beim Tippen in Entra.
+- Treffer erscheinen in einem schwebenden Fenster mit Kreis, Name und E-Mail; ↑↓ wählt, Enter übernimmt, Esc schließt.
+- Das Fenster zeigt „Suche in Entra …“, „Nichts gefunden“ oder die Zahl der Treffer.
+- Einen Namen frei einzutippen und abzuschicken geht weiterhin.
+
 ## 0.27.1 · 03.12.2026 · Menü bleibt stehen, Karten klarer getrennt
 
 - Das Menü der IT bleibt beim Blättern stehen; Konto, Hell/Dunkel und „Abmelden“ sind auch auf langen Seiten immer sichtbar.

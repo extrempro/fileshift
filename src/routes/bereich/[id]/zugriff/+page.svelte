@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PersonSearch from '#lib/components/PersonSearch.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { countChip } from '#lib/chips.ts';
 	import Why from '#lib/components/Why.svelte';
@@ -187,19 +188,16 @@
 
 			<form method="POST" action="?/hinzufuegen#{anchor(i)}" class="inline">
 				<input type="hidden" name="space" value={s.key} />
-				<label class="grow">
-					Person hinzufügen (Name)
-					<input
-						type="text"
-						name="person"
-						maxlength="100"
-						required
+				<div class="grow">
+					<PersonSearch
+						id="person-{i}"
+						label="Person hinzufügen (Name oder E-Mail)"
 						value={form?.space === s.key ? (form?.query ?? '') : ''}
-						aria-invalid={form?.space === s.key && form?.addError ? 'true' : undefined}
-						aria-describedby={form?.space === s.key && form?.addError ? `e-${i}` : undefined}
+						invalid={form?.space === s.key && !!form?.addError}
+						describedby={form?.space === s.key && form?.addError ? `e-${i}` : undefined}
 					/>
-				</label>
-				<button class="btn btn-secondary" type="submit">Suchen und hinzufügen</button>
+				</div>
+				<button class="btn btn-secondary" type="submit">Hinzufügen</button>
 			</form>
 			{#if form?.space === s.key && form?.addError}
 				<p class="err" id="e-{i}" role="alert">{form.addError}</p>

@@ -6,7 +6,7 @@ import {
 	areaAccess,
 	saveAccess
 } from '#lib/server/area-access.ts';
-import { searchAccounts } from '#lib/server/areas.ts';
+import { accountForEntraId, searchPeopleAsAccounts } from '#lib/server/person-search.ts';
 import { canWorkInArea } from '#lib/server/auth/access.ts';
 import { requireOpenArea } from '#lib/server/area-guard.ts';
 import { audit } from '#lib/server/audit.ts';
@@ -90,8 +90,13 @@ export const actions = {
 		const space = spaceOf(form);
 		const query = String(form.get('person') ?? '').trim();
 		let accountId = form.get('accountId');
+		// In der Echtzeitsuche ausgewählt: Kennung aus Entra
+		const picked = form.get('entraId');
+		if (!isUuid(accountId) && isUuid(picked)) {
+			accountId = (await accountForEntraId(picked as string))?.id ?? null;
+		}
 		if (!isUuid(accountId)) {
-			const hits = await searchAccounts(query);
+			const hits = await searchPeopleAsAccounts(query);
 			if (hits.length === 0) {
 				return fail(400, {
 					space,

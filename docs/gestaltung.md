@@ -20,18 +20,19 @@ Das Menü folgt dem Ablauf: 1 Analyse (Prüfbericht, Berechtigungen), 2 Planung 
 
 Alle Bausteine stehen in `src/app.css` und `src/lib/components`. Seiten haben eigene Stile nur für die Anordnung.
 
-| Baustein    | Wofür                                   | Wie                                                                 |
-| ----------- | --------------------------------------- | ------------------------------------------------------------------- |
-| Chip        | Stand eines Dings                       | `Chip` mit `kind` und Wort; Zuordnung in `src/lib/chips.ts`         |
-| Knopf       | Aktion                                  | `.btn` (Hauptaktion), `.btn-secondary`, `.btn-quiet`, `.btn-danger` |
-| Feld        | Eingabe                                 | `label` mit Text oben, Hilfe darunter (`.hint`), Fehler mit `.err`  |
-| Feldgruppe  | zusammengehörige Felder                 | `fieldset.card` mit `legend`                                        |
-| Formular    | Felder untereinander oder nebeneinander | `.stack` oder `.inline` (mit `.grow` für das breite Feld)           |
-| Sichten     | Filter und Umschalter                   | `nav.tabs` mit Links, aktuelle Sicht über `aria-current`            |
-| Hinweis     | Meldung nach einer Aktion, Warnung      | `.note` mit `ok`, `warn`, `bad`                                     |
-| Fortschritt | Mengen und Schritte                     | `.bar` für Mengen, `.segs` für die fünf Schritte                    |
-| Erklärung   | „Warum fragen wir das?“                 | `Why` in den Schritten der Bereichsansicht                          |
-| Symbol      | Menü, Chips, Knöpfe                     | `Icon` mit Namen aus `src/lib/icons.ts`                             |
+| Baustein      | Wofür                                             | Wie                                                                 |
+| ------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| Chip          | Stand eines Dings                                 | `Chip` mit `kind` und Wort; Zuordnung in `src/lib/chips.ts`         |
+| Knopf         | Aktion                                            | `.btn` (Hauptaktion), `.btn-secondary`, `.btn-quiet`, `.btn-danger` |
+| Feld          | Eingabe                                           | `label` mit Text oben, Hilfe darunter (`.hint`), Fehler mit `.err`  |
+| Feldgruppe    | zusammengehörige Felder                           | `fieldset.card` mit `legend`                                        |
+| Formular      | Felder untereinander oder nebeneinander           | `.stack` oder `.inline` (mit `.grow` für das breite Feld)           |
+| Sichten       | Filter und Umschalter                             | `nav.tabs` mit Links, aktuelle Sicht über `aria-current`            |
+| Hinweis       | Meldung nach einer Aktion, Warnung                | `.note` mit `ok`, `warn`, `bad`                                     |
+| Fortschritt   | Mengen und Schritte                               | `.bar` für Mengen, `.segs` für die fünf Schritte                    |
+| Personensuche | Person aus Entra wählen oder Namen frei eintippen | `PersonSearch`: Feld mit schwebender Trefferliste, ↑↓, Enter, Esc   |
+| Erklärung     | „Warum fragen wir das?“                           | `Why` in den Schritten der Bereichsansicht                          |
+| Symbol        | Menü, Chips, Knöpfe                               | `Icon` mit Namen aus `src/lib/icons.ts`                             |
 
 ## Stand: immer Farbe, Symbol und Wort
 
