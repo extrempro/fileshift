@@ -393,14 +393,10 @@ Einzelheiten zu Schritt 5:
 
 ### Schreibschutz am Stichtag
 
-- Umsetzung über die Freigabe-Berechtigungen in DSM (eigene Ebene über den Windows-ACLs): Alle Einträge mit „Lesen/Schreiben“ werden auf „Nur lesen“ gesetzt. Die Windows-ACLs bleiben unverändert; der Schritt ist dadurch vollständig umkehrbar.
-- Wichtig: Bei Konflikten gilt in DSM „Kein Zugriff“ vor „Lesen/Schreiben“ vor „Nur lesen“. Ein zusätzlicher Eintrag „Nur lesen“ reicht daher nicht, es müssen alle Schreib-Einträge umgestellt werden.
-- Automatisierung über die DSM-API `SYNO.Core.Share.Permission`. Diese API ist von Synology nicht offiziell dokumentiert (interne API) und kann sich mit DSM-Updates ändern. Daher:
-  - optional und standardmäßig aus; eigenes DSM-Konto nur für diesen Zweck,
-  - vor dem Setzen wird der bisherige Stand gespeichert, damit „Schreibschutz aufheben“ ihn wiederherstellen kann,
-  - nach dem Setzen liest fileshift die Berechtigungen zurück und prüft das Ergebnis,
-  - Rückfallweg: Checkliste für die IT zum Umstellen in DSM von Hand, danach Prüfung durch fileshift über die API (nur lesend).
-- Vor der Umsetzung wird die API gegen die eingesetzte DSM-Version getestet.
+- **Offen (Stand 04.12.2026):** Die frühere Annahme, die Freigabe-Berechtigungen in DSM seien eine eigene Ebene über den Windows-ACLs, stimmt für Freigaben mit Windows-ACL nicht. DSM schreibt die Freigabe-Berechtigung dort als vererbbaren Eintrag in die ACL des obersten Ordners der Freigabe.
+- Folge: „Lesen/Schreiben“ auf „Nur lesen“ umzustellen ändert nur diesen Eintrag. Unterordner mit eigenen Einträgen (der Scan zeigt sie als „eigene Rechte“) können beschreibbar bleiben. Ob das so ist, wird an einer Testfreigabe geprüft, bevor der erste Bereich umzieht.
+- Je nach Ergebnis: Umstellen der Freigabe-Berechtigungen (wenn es reicht), sonst ein anderer Weg, zum Beispiel ein Skript der IT-Verwaltung nach dem Muster der neuen Ablage, das die Schreibrechte sichert, entzieht und wiederherstellen kann. fileshift selbst schreibt weiterhin nicht auf die NAS.
+- Die früher geplante Automatisierung über die interne DSM-API `SYNO.Core.Share.Permission` ist zurückgestellt, bis der Weg feststeht.
 
 ### Ablauf je Bereich
 
@@ -449,12 +445,13 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
 - Ablage genau: `/<Bereich>/<Name der Quelle>/<Originalpfad>`. Verschoben werden die Dateien der Gruppen, für die der Bereich die neue Ablage gewählt hat, und alte Ordner als Ganzes.
 - Übertragung am Stichtag durch **Verschieben** auf der NAS. fileshift erzeugt dafür ein Skript; die IT-Verwaltung führt es per SSH aus. Die Seite „Neue Ablage – Schritt für Schritt“ je Bereich führt durch sieben Schritte; offen ist immer nur der nächste:
   1. **Vorab prüfen**: Einstellungen zur NAS vollständig, Bereiche freigegeben, alle Personen mit Recht haben ein Konto im lokalen AD, Gruppennamen eindeutig, keine Namen mit Steuerzeichen. Die Seite zeigt die Gruppen mit ihren Mitgliedern und die erwarteten Pfade der Quellen auf der NAS zum Gegenprüfen.
-  2. **Gruppen und Snapshot**: Die IT bestätigt, dass die Gruppen im AD angelegt und befüllt sind und die NAS sie kennt, sowie Schnappschüsse der Quell-Freigaben und der neuen Ablage.
-  3. **Skript**: fileshift hält das Skript fest (Kennung aus dem Inhalt, SHA-256 zum Vergleich auf der NAS). Ändert sich die Liste vor dem Verschieben, muss es neu erzeugt und der Probelauf wiederholt werden; nach dem Verschieben gilt das festgehaltene Skript weiter.
-  4. **Probelauf** (`probe`): ändert nichts, zählt und zeigt die Rechte.
-  5. **Verschieben** (`run`): legt Bereichsordner an, setzt Rechte, schreibt `_LIESMICH.txt`. Schlägt dabei etwas fehl (zum Beispiel kennt die NAS eine Gruppe nicht), bricht das Skript ab, bevor es etwas verschiebt. Sonst verschiebt es. Überschreibt nichts am Ziel; ein erneuter Lauf überspringt, was schon verschoben ist.
-  6. **Ergebnis prüfen** (`check`): alles am Ziel, nichts mehr in der Quelle, Rechte vorhanden.
-  7. **Abschluss**: Stichprobe mit einem Konto des Bereichs, Hinweis zu den Schnappschüssen; fileshift vermerkt die Rechte als gesetzt.
+  2. **Freigabe (einmalig):** Die neue Ablage ist eine Freigabe mit Windows-ACL. Weil DSM die Freigabe-Berechtigung als vererbbaren Eintrag an den obersten Ordner schreibt, bekommt dort keine große Gruppe „Lesen/Schreiben“ oder „Nur lesen“: Administratoren Vollzugriff (vererbt), alle anderen nur „Ordner durchsuchen, auflisten, Attribute lesen“ auf **diesen Ordner allein**. Die Rechte je Bereich kommen ausschließlich aus den zwei Gruppen am Bereichsordner.
+  3. **Gruppen und Snapshot**: Die IT bestätigt, dass die Gruppen im AD angelegt und befüllt sind und die NAS sie kennt, sowie Schnappschüsse der Quell-Freigaben und der neuen Ablage.
+  4. **Skript**: fileshift hält das Skript fest (Kennung aus dem Inhalt, SHA-256 zum Vergleich auf der NAS). Ändert sich die Liste vor dem Verschieben, muss es neu erzeugt und der Probelauf wiederholt werden; nach dem Verschieben gilt das festgehaltene Skript weiter.
+  5. **Probelauf** (`probe`): ändert nichts, zählt und zeigt die Rechte.
+  6. **Verschieben** (`run`): legt Bereichsordner an, setzt Rechte, schreibt `_LIESMICH.txt`. Schlägt dabei etwas fehl (zum Beispiel kennt die NAS eine Gruppe nicht), bricht das Skript ab, bevor es etwas verschiebt. Sonst verschiebt es. Überschreibt nichts am Ziel; ein erneuter Lauf überspringt, was schon verschoben ist.
+  7. **Ergebnis prüfen** (`check`): alles am Ziel, nichts mehr in der Quelle, Rechte vorhanden.
+  8. **Abschluss**: Stichprobe mit einem Konto des Bereichs, Hinweis zu den Schnappschüssen; fileshift vermerkt die Rechte als gesetzt.
 - Jeder Lauf endet mit einer Zeile `ERGEBNIS <Aufruf> <Kennung> <in Ordnung> <fehlt> <Ziel belegt> <Fehler> <Rechte>`. Die IT trägt sie ein; nur ein Ergebnis, das zur Kennung und zur erwarteten Zahl passt, schließt den Schritt ab.
 - Einstellungen „Neue Ablage auf der NAS“: Volume (z. B. `/volume1`), Name der Freigabe, Schreibweise der Domänenkonten (`DOMÄNE\name` oder `name@domäne`) Name der Domäne und Muster für die Gruppennamen. Der Pfad einer Quelle auf der NAS ergibt sich aus dem Volume und ihrem UNC-Pfad.
 - fileshift selbst schreibt nie auf die NAS, weder in die alten Freigaben noch in die neue Ablage. Das Ergebnis der Läufe kennt fileshift nur aus der eingetragenen Zeile; der nächste Scan zeigt zusätzlich, dass die Dateien in der Quelle fehlen.
@@ -567,7 +564,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                         |
 | Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                   |
 | Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                         |
-| Schreibschutz am Stichtag     | DSM-API optional, mit Rückfallweg von Hand (Abschnitt 11)                                                                         |
+| Schreibschutz am Stichtag     | offen: Freigabe-Berechtigung reicht bei Ordnern mit eigenen Rechten womöglich nicht; Test an einer Testfreigabe (Abschnitt 11)    |
 | Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
 | Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
 | Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
