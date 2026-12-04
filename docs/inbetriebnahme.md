@@ -162,9 +162,10 @@ Seite des Bereichs) führt dich durch. Ohne gesetzten und geprüften Schreibschu
 
 1. Einmalig in den Einstellungen › „Neue Ablage auf der NAS“ eintragen, wem das Schreiben verweigert
    wird: die Gruppe, in der alle Konten sind, zum Beispiel `group:FIRMA-A\Domain Users`.
-2. Vor dem ersten echten Einsatz an einem Testordner mit einem Unterordner mit eigenen Schreibrechten
-   prüfen, dass der Schutz auch dort greift: Schutz setzen, dann mit einem normalen Konto im
-   Unterordner eine Datei anlegen, ändern und löschen. Alles drei muss abgelehnt werden.
+2. Dass der Schutz auch in Unterordnern mit eigenen Schreibrechten greift, ist an einer NAS mit DSM 7
+   bestätigt. Nach einem größeren DSM-Update lohnt sich der Test erneut: Schutz an einem Testordner
+   setzen, dann mit einem normalen Konto in einem Unterordner mit eigenen Schreibrechten eine Datei
+   anlegen, ändern und löschen. Alles drei muss abgelehnt werden.
 3. Das Skript nach dem Setzen auf der NAS behalten: Mit `unlock` hebt es den Schutz wieder auf.
 
 ## 4. Teams anlegen (ab Version 0.17.0)

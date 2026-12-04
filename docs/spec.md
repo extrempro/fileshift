@@ -399,7 +399,7 @@ Einzelheiten zu Schritt 5:
 - Seite „Schreibschutz – Schritt für Schritt“ je Bereich: Vorab prüfen · Skript auf die NAS bringen (Kennung aus dem Inhalt, SHA-256 zum Vergleich) · Probelauf · Schreibschutz setzen · Prüfen. Die IT trägt jeweils die Ergebniszeile ein; nur ein passendes Ergebnis schließt den Schritt ab. Steht der Schutz, gilt das festgehaltene Skript, auch wenn sich die Ordner des Bereichs danach ändern; „Aufheben“ setzt die Seite zurück.
 - **Pflicht:** Der Stand „Tag des Umzugs“ lässt sich erst setzen, wenn der Schreibschutz gesetzt und geprüft ist. Die Station „Umgezogen“ nennt ihn als ersten Schritt.
 - fileshift schreibt weiterhin nicht auf die NAS und prüft das Ergebnis nicht selbst. Alle Schritte stehen im Verlauf.
-- **Noch ungeprüft an einer echten NAS:** ob der vererbte Verweigern-Eintrag auch in Unterordnern mit eigenen Schreibrechten gewinnt. Greift er dort nicht, bleibt als Rückfall: am alten Ordner des Bereichs die Vererbung abschalten, nur Leserechte setzen und eigene Einträge darunter entfernen (nicht ohne Schnappschuss umkehrbar).
+- **An einer NAS geprüft (DSM 7, 04.12.2026):** Der vererbte Verweigern-Eintrag gewinnt auch in Unterordnern mit eigenen Schreibrechten; Anlegen, Ändern und Löschen werden dort abgelehnt. Noch offen ist nur der erste Lauf des Skripts selbst an einem echten Bereich.
 - Die früher geplante Automatisierung über die interne DSM-API `SYNO.Core.Share.Permission` entfällt.
 
 ### Ablauf je Bereich
@@ -562,19 +562,19 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ### Entschieden (02.12.2026)
 
-| Thema                         | Entscheidung                                                                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ansprache                     | durchgehend „du“                                                                                                                                 |
-| Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                                        |
-| Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                                  |
-| Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                                        |
-| Schreibschutz am Stichtag     | Skript der IT-Verwaltung mit Verweigern-Eintrag je Bereich; Wirkung in Unterordnern mit eigenen Rechten noch an der NAS zu prüfen (Abschnitt 11) |
-| Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                                      |
-| Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                                |
-| Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge                     |
-| „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen                            |
-| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Bereich; nie bei Überschneidung mit einem anderen Ziel                                        |
-| Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal                |
+| Thema                         | Entscheidung                                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Ansprache                     | durchgehend „du“                                                                                                                  |
+| Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                         |
+| Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                   |
+| Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                         |
+| Schreibschutz am Stichtag     | Skript der IT-Verwaltung mit Verweigern-Eintrag je Bereich; Wirkung an einer NAS bestätigt (Abschnitt 11)                         |
+| Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
+| Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
+| Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
+| „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen             |
+| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Bereich; nie bei Überschneidung mit einem anderen Ziel                         |
+| Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
 
 ### Offen
 
