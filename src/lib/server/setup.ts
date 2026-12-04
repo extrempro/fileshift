@@ -67,6 +67,10 @@ export interface TreeNode {
 		role: FolderRole;
 		own: boolean;
 		mappingId: string | null;
+		/** Ziel der eigenen Zeile, als Vorgabe beim Ändern der Rolle */
+		target: MappingTarget | null;
+		/** Zulässige Namen aus dem Ordnernamen, als Vorgabe für Team und Kanal */
+		names: { team: string; channel: string };
 		/** Das Ziel ist in Microsoft 365 schon angelegt: Die Zuordnung lässt sich nicht mehr aufheben */
 		locked: boolean;
 	} | null;
@@ -237,6 +241,11 @@ async function children(
 						role: own ? roleOfTarget(own.target) : 'inherit',
 						own: !!own,
 						mappingId: own?.id ?? null,
+						target: own?.target ?? null,
+						names: {
+							team: teamNameFrom(folderName(r.path)),
+							channel: channelNameFrom(folderName(r.path))
+						},
 						locked: !!own && ['provisioned', 'migrated', 'done'].includes(own.status)
 					}
 				: null,
@@ -478,6 +487,7 @@ export async function areaSetup(areaId: string) {
 		const target = toTarget(r.m);
 		return {
 			id: r.m.id,
+			sourceId: r.m.sourceId,
 			sourceName: r.sourceName,
 			sourcePath: r.m.sourcePath,
 			status: r.m.status,

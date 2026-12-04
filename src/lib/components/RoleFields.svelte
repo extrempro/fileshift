@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import { stay } from '#lib/forms.ts';
 	import {
 		FOLDER_ROLES,
 		FOLDER_ROLE_LABEL,
@@ -8,24 +6,31 @@
 		type FolderRole
 	} from '#lib/setup.ts';
 	import type { MappingTarget } from '#lib/mapping.ts';
-	// Rolle eines Ordners im Bereich: Team, Kanal, privater Kanal, Ordner im Kanal, Archiv, neue Ablage.
+	// Rolle eines zugeordneten Ordners, direkt am Ordner im Baum. Kein eigenes Formular: Die Felder
+	// gehören zum Formular des Baums; der Knopf nennt Bereich und Zuordnung.
 	let {
 		areaId,
 		mappingId,
-		path,
+		name,
 		role,
 		target,
+		names,
 		teamName,
+		keep = '',
 		locked = false,
 		error = ''
 	}: {
 		areaId: string;
 		mappingId: string;
-		path: string;
+		/** Name des Ordners */
+		name: string;
 		role: FolderRole;
-		target: MappingTarget;
+		target: MappingTarget | null;
+		/** Zulässige Namen aus dem Ordnernamen */
+		names: { team: string; channel: string };
 		/** Name des Teams des Bereichs, als Vorgabe für Kanäle */
 		teamName: string;
+		keep?: string;
 		/** Das Ziel ist schon angelegt: nichts mehr zu ändern */
 		locked?: boolean;
 		error?: string;
@@ -34,18 +39,13 @@
 	let chosen = $state<FolderRole>(role);
 	const needsTeam = $derived(chosen !== 'inherit' && chosen !== 'share');
 	const needsChannel = $derived(chosen === 'channel' || chosen === 'private');
-	const last = $derived(path.split('/').pop() ?? path);
 </script>
 
-<!-- Ohne Neuladen: Die Seite bleibt, wo sie ist, und der Bereich bleibt geöffnet -->
-<form method="POST" action="?/rolle&bereich={areaId}" class="role" use:enhance={stay}>
-	<input type="hidden" name="areaId" value={areaId} />
-	<input type="hidden" name="mappingId" value={mappingId} />
-	<p class="path">{path}</p>
+<div class="role">
 	<div class="fields">
 		<label>
 			Wird zu
-			<select name="role" bind:value={chosen} disabled={locked}>
+			<select name="role-{mappingId}" bind:value={chosen} disabled={locked}>
 				{#each FOLDER_ROLES as r (r)}
 					<option value={r}>
 						{r === 'inherit' ? 'Ordner im Kanal (nichts Eigenes)' : FOLDER_ROLE_LABEL[r]}
@@ -58,13 +58,18 @@
 				{chosen === 'archive' ? 'Name des Archivs' : 'Name des Teams'}
 				<input
 					type="text"
-					name="team"
+					name="team-{mappingId}"
 					maxlength="120"
-					required
 					disabled={locked}
-					value={chosen === 'archive' && target.targetKind !== 'archive'
-						? `${last} Archiv`
-						: target.teamName || teamName || last}
+					value={chosen === 'archive'
+						? target?.targetKind === 'archive'
+							? target.teamName
+							: `${names.team} Archiv`
+						: target?.targetKind === 'team'
+							? target.teamName
+							: chosen === 'team'
+								? names.team
+								: teamName || names.team}
 				/>
 			</label>
 		{/if}
@@ -73,25 +78,22 @@
 				Name des Kanals
 				<input
 					type="text"
-					name="channel"
+					name="channel-{mappingId}"
 					maxlength="50"
-					required
 					disabled={locked}
-					value={target.channelName || last}
+					value={target?.channelName || names.channel}
 				/>
 			</label>
 		{/if}
 		{#if !locked}
-			<button class="btn btn-secondary" type="submit">Speichern</button>
 			<button
-				class="undo"
+				class="btn btn-secondary"
 				type="submit"
-				formaction="?/aufheben&bereich={areaId}"
-				formnovalidate
-				name="aufheben"
-				value={mappingId}
+				formaction="?/rolle{keep}"
+				name="rolle"
+				value="{areaId}/{mappingId}"
 			>
-				Zuordnung aufheben<span class="visually-hidden">: {path}</span>
+				Speichern<span class="visually-hidden">: {name}</span>
 			</button>
 		{/if}
 	</div>
@@ -100,17 +102,15 @@
 		{#if locked}Das Ziel ist schon angelegt; die Rolle lässt sich nicht mehr ändern.{/if}
 	</p>
 	{#if error}<p class="err" role="alert">{error}</p>{/if}
-</form>
+</div>
 
 <style>
 	.role {
-		border-top: 1px solid var(--border);
-		padding: 10px 0;
-	}
-	.path {
-		margin: 0 0 6px;
-		font-weight: 600;
-		overflow-wrap: anywhere;
+		margin: 8px 0 4px;
+		padding: 10px 12px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg);
 	}
 	.fields {
 		display: flex;
@@ -118,21 +118,19 @@
 		gap: 8px 12px;
 		align-items: flex-end;
 	}
+	.fields label {
+		font-size: 13px;
+		flex: 1 1 170px;
+	}
 	.grow {
 		flex: 1 1 160px;
 	}
-	.undo {
-		min-height: 40px;
-		border: 0;
-		background: none;
-		padding: 0 4px;
-		color: var(--danger);
-		font: inherit;
-		font-weight: 600;
-		text-decoration: underline;
-		cursor: pointer;
-	}
 	p.small {
 		margin: 6px 0 0;
+	}
+	.err {
+		margin: 6px 0 0;
+		color: var(--danger);
+		font-weight: 600;
 	}
 </style>

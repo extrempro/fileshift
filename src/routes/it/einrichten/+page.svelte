@@ -5,7 +5,6 @@
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import FolderTree from '#lib/components/FolderTree.svelte';
-	import RoleForm from '#lib/components/RoleForm.svelte';
 	import TeamsPreview from '#lib/components/TeamsPreview.svelte';
 	import { formatBytes } from '#lib/findings.ts';
 	import {
@@ -54,6 +53,23 @@
 	});
 	const cov = $derived(data.tree.coverage);
 	const teamName = $derived(setup?.preview.teams[0]?.name ?? '');
+	// Geöffneter Bereich: Rolle direkt am Ordner ändern; der Weg zu seinen Ordnern klappt auf
+	const edit = $derived.by(() => {
+		if (!setup) return null;
+		const reveal: Record<string, true> = {};
+		for (const f of setup.folders) {
+			const parts = f.sourcePath.split('/');
+			for (let i = 1; i < parts.length; i++)
+				reveal[`${f.sourceId}/${parts.slice(0, i).join('/')}`] = true;
+		}
+		return {
+			areaId: setup.area.id,
+			// Hat der Bereich noch kein Team, heißt es wie der Bereich
+			teamName: teamName || setup.area.name,
+			reveal: Object.keys(reveal),
+			error: form?.roleFor ? { id: form.roleFor, text: form.roleError ?? '' } : null
+		};
+	});
 	const areaHref = (id: string) => `${resolve('/it/einrichten')}?bereich=${id}`;
 	const pct = $derived(cov.folders > 0 ? Math.round((cov.assigned / cov.folders) * 100) : 0);
 </script>
@@ -65,8 +81,8 @@
 		<h1>Bereiche einrichten</h1>
 		<p class="lead">
 			Links siehst du die Ordner aus dem letzten Scan. Hake an, was zusammengehört, und mach daraus
-			einen Bereich. Rechts legst du fest, was aus jedem Ordner wird: ein Team, ein Kanal oder ein
-			Archiv.
+			einen Bereich. Was aus einem Ordner wird (Team, Kanal oder Archiv), legst du direkt am Ordner
+			fest; rechts siehst du, wie es in Teams aussieht.
 		</p>
 	</div>
 	<div class="actions">
@@ -146,6 +162,7 @@
 						readonly={!data.isAdmin}
 						currentArea={setup?.area.id ?? null}
 						{keep}
+						{edit}
 						onrefresh={recount}
 					/>
 				{/if}
@@ -225,7 +242,7 @@
 						<a class="small" href={resolve('/it/einrichten')}>schließen</a>
 					</div>
 					<h3>So sieht es in Teams aus</h3>
-					<TeamsPreview preview={setup.preview} />
+					<TeamsPreview preview={setup.preview} limit={6} />
 					{#if setup.preview.privateChannels > 30}
 						<p class="note warn">
 							Teams erlaubt je Team höchstens 30 private Kanäle. Mach aus einigen einen gewöhnlichen
@@ -233,58 +250,19 @@
 						</p>
 					{/if}
 
-					<h3>Was aus jedem Ordner wird</h3>
 					{#if setup.folders.length === 0}
 						<p class="muted">Dieser Bereich hat noch keine Ordner. Hake links welche an.</p>
+					{:else}
+						<p class="muted small">
+							Was aus einem Ordner wird, änderst du links direkt am Ordner: Die Ordner dieses
+							Bereichs sind dort hervorgehoben.
+						</p>
 					{/if}
-					{#each setup.folders as f (f.id + f.role)}
-						<RoleForm
-							areaId={setup.area.id}
-							mappingId={f.id}
-							path={f.sourcePath}
-							role={f.role}
-							target={f.target}
-							{teamName}
-							locked={!data.isAdmin || ['provisioned', 'migrated', 'done'].includes(f.status)}
-							error={form?.roleFor === f.id ? form.roleError : ''}
-						/>
-					{/each}
 					{#if setup.area.released}
 						<p class="note warn">
 							Dieser Bereich ist schon freigegeben. Änderst du ein Ziel, muss der Bereich neu
 							freigeben.
 						</p>
-					{/if}
-
-					{#if data.isAdmin}
-						<details class="undo">
-							<summary>Etwas falsch zugeordnet?</summary>
-							<ul>
-								<li>
-									<strong>Ein Ordner ist falsch:</strong> „Zuordnung aufheben“ am Ordner, hier oder links
-									im Baum. Er steht danach wieder ohne Bereich da.
-								</li>
-								<li>
-									<strong>Team statt Kanal oder umgekehrt:</strong> oben bei „Wird zu“ umstellen und speichern.
-								</li>
-								<li>
-									<strong>Alles zurück:</strong> Bereich auflösen. Alle Ordner stehen wieder ohne Bereich
-									da; eingetragene Verantwortliche und was der Bereich schon entschieden hat, gehen verloren.
-								</li>
-							</ul>
-							<p class="muted small">
-								Bis hierhin ist in Microsoft 365 nichts angelegt; das passiert erst unter „Teams“.
-								Danach lässt sich die Zuordnung hier nicht mehr aufheben.
-							</p>
-							<form method="POST" action="?/aufloesen" class="inline" use:enhance={stay}>
-								<input type="hidden" name="areaId" value={setup.area.id} />
-								<label class="check">
-									<input type="checkbox" name="sicher" value="1" />
-									Ja, Bereich „{setup.area.name}“ auflösen
-								</label>
-								<button class="btn btn-secondary" type="submit">Bereich auflösen</button>
-							</form>
-						</details>
 					{/if}
 
 					<div class="go">
@@ -316,6 +294,37 @@
 			{/if}
 		</div>
 	</div>
+	{#if data.isAdmin && setup}
+		<details class="card undo">
+			<summary>Etwas falsch zugeordnet?</summary>
+			<ul>
+				<li>
+					<strong>Ein Ordner ist falsch:</strong> „Zuordnung aufheben“ am Ordner im Baum. Er steht danach
+					wieder ohne Bereich da.
+				</li>
+				<li>
+					<strong>Team statt Kanal oder umgekehrt:</strong> am Ordner im Baum bei „Wird zu“ umstellen
+					und speichern.
+				</li>
+				<li>
+					<strong>Alles zurück:</strong> Bereich auflösen. Alle Ordner stehen wieder ohne Bereich da;
+					eingetragene Verantwortliche und was der Bereich schon entschieden hat, gehen verloren.
+				</li>
+			</ul>
+			<p class="muted small">
+				Bis hierhin ist in Microsoft 365 nichts angelegt; das passiert erst unter „Teams“. Danach
+				lässt sich die Zuordnung hier nicht mehr aufheben.
+			</p>
+			<form method="POST" action="?/aufloesen" class="inline" use:enhance={stay}>
+				<input type="hidden" name="areaId" value={setup.area.id} />
+				<label class="check">
+					<input type="checkbox" name="sicher" value="1" />
+					Ja, Bereich „{setup.area.name}“ auflösen
+				</label>
+				<button class="btn btn-secondary" type="submit">Bereich auflösen</button>
+			</form>
+		</details>
+	{/if}
 {/if}
 
 <style>
@@ -333,16 +342,14 @@
 	.side .note {
 		margin: 0 0 12px;
 	}
+	/* Die Spalte bleibt kurz und klebt; sie scrollt nie selbst */
 	.side {
 		position: sticky;
 		top: 16px;
-		max-height: calc(100dvh - 32px);
-		overflow-y: auto;
 	}
-	@media (max-width: 1100px) {
+	@media (max-width: 1100px), (max-height: 720px) {
 		.side {
 			position: static;
-			max-height: none;
 		}
 	}
 	.guide ul {

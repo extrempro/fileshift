@@ -49,7 +49,7 @@ export const IT_GUIDE: Record<ItPage, ItGuide> = {
 		targetLabel: 'Bereiche einrichten'
 	},
 	einrichten: {
-		task: 'Hake links an, was zusammengehört, und mach daraus einen Bereich. Leg rechts fest, was aus jedem Ordner wird.',
+		task: 'Hake links an, was zusammengehört, und mach daraus einen Bereich. Leg am Ordner fest, was aus ihm wird.',
 		doneWhen:
 			'Kein Ordner steht mehr „ohne Bereich“ da, und jeder Bereich zeigt rechts die Vorschau, die du willst.',
 		then: 'Trag bei jedem Bereich die Verantwortlichen und die Frist ein. Die Übersicht zeigt, wo das noch fehlt.',

@@ -81,3 +81,7 @@ Anmelden, „Abgemeldet“ und „Kein Zugriff“ teilen sich einen Rahmen (`Ent
 ## Menü der IT-Ansicht
 
 Das Menü lässt sich einklappen (Knopf oben im Menü, `aria-expanded`). Eingeklappt zeigt es nur die Symbole; die Namen bleiben für Screenreader erhalten und erscheinen als Tooltip. Die Vorliebe steht im Cookie `fileshift-menue` (nur „auf“ oder „zu“, keine Angaben zur Person), damit die Seite schon vom Server passend kommt. Auf schmalen Bildschirmen ist das Menü immer ausgeklappt.
+
+## Nur die Seite scrollt
+
+Innerhalb der Seite gibt es keine Bereiche mit eigener senkrechter Scrollleiste. Bei „Bereiche einrichten“ heißt das: Die rechte Spalte zeigt nur die Vorschau „So sieht es in Teams aus“ (je Team höchstens sechs Kanäle, der Rest klappt auf) und klebt am oberen Rand; die Rolle eines Ordners steht direkt am Ordner im Baum (`RoleFields`). Ausnahmen: breite Tabellen (waagerecht), das Menü, aufklappende Auswahllisten.

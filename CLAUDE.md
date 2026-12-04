@@ -38,5 +38,6 @@ die jeder lesen darf: keine Hostnamen, IP-Adressen, Tenant-IDs, Zugangsdaten, Fi
 - **Rückmeldung am Ort der Aktion.** Aktionen liefern Erfolg unter `message` (oder `…Message`) und Fehler unter `error` (oder `…Error`); der Baustein blendet beides unten rechts ein. Fehler stehen zusätzlich am Feld (`role="alert"`). Keine Meldung nur am Seitenanfang.
 - **Knöpfe zeigen, dass sie arbeiten,** und sind währenddessen gesperrt (erledigt der Baustein).
 - Ausnahmen vom Baustein: Anmelden, Abmelden, die Wahl der Darstellung und Downloads.
+- **Nur die Seite scrollt.** Keine Bereiche mit eigener senkrechter Scrollleiste innerhalb der Seite (`overflow-y` mit begrenzter Höhe). Was neben langem Inhalt sichtbar bleiben soll, ist kurz und klebt (`position: sticky`); wird es zu lang, wird es eingeklappt oder bekommt eine eigene Seite. Ausnahmen: breite Tabellen dürfen waagerecht scrollen, das Menü darf scrollen, wenn es höher ist als das Fenster, ebenso aufklappende Auswahllisten (Personensuche).
 - Jede Funktion mit Unit-Tests; Datenbankzugriffe mit Tests gegen `TEST_DATABASE_URL`.
 - Betroffene Nachweise in `docs/` aktualisieren (Sicherheit, Betriebsrat), wenn sich etwas ändert.

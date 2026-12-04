@@ -118,14 +118,14 @@ export const actions = {
 	rolle: async ({ request, locals }) => {
 		const actor = admin(locals);
 		const form = await request.formData();
-		const areaId = form.get('areaId');
-		const mappingId = form.get('mappingId');
-		const role = form.get('role');
+		// Der Knopf am Ordner nennt Bereich und Zuordnung; die Felder tragen die Zuordnung im Namen
+		const [areaId, mappingId] = String(form.get('rolle') ?? '').split('/');
+		const role = form.get(`role-${mappingId}`);
 		if (!isUuid(areaId) || !isUuid(mappingId) || !isFolderRole(role))
 			error(400, 'Ungültige Angabe.');
 		const result = await setFolderRole(areaId, mappingId, role, {
-			team: String(form.get('team') ?? '').slice(0, 200),
-			channel: String(form.get('channel') ?? '').slice(0, 200)
+			team: String(form.get(`team-${mappingId}`) ?? '').slice(0, 200),
+			channel: String(form.get(`channel-${mappingId}`) ?? '').slice(0, 200)
 		});
 		if (!result.ok) return fail(400, { roleFor: mappingId, roleError: result.error });
 		await audit({

@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.43.0 · 04.12.2026 · Bereiche einrichten ohne Scrollleiste in der Scrollleiste
+
+- Die rechte Spalte scrollt nicht mehr selbst. Sie zeigt nur noch die Vorschau „So sieht es in Teams aus“ und den Knopf „Weiter“.
+- Was aus einem Ordner wird, änderst du direkt am Ordner im Baum: Öffnest du einen Bereich, klappt der Baum zu seinen Ordnern auf, und an jedem steht „Wird zu“ mit den Namen von Team und Kanal.
+- Hat ein Team mehr als sieben Kanäle, zeigt die Vorschau die ersten sechs; der Rest klappt auf.
+- „Etwas falsch zugeordnet?“ mit „Bereich auflösen“ steht jetzt unter dem Baum.
+- Stellst du einen Ordner auf „Kanal“ um, ist als Team das Team des Bereichs vorgeschlagen und als Kanalname ein Name ohne unzulässige Zeichen.
+
 ## 0.42.0 · 03.12.2026 · Kein Springen mehr nach Knöpfen, Menü einklappbar
 
 - Überall in der Anwendung, in der IT-Ansicht und in der Bereichsansicht: Nach einem Klick auf einen Knopf lädt die Seite nicht mehr neu und springt nicht nach oben. Eingaben und aufgeklappte Stellen bleiben, wie sie sind.

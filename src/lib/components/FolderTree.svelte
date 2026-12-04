@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RoleFields from './RoleFields.svelte';
 	import { tick, untrack } from 'svelte';
 	import FolderTree from './FolderTree.svelte';
 	import { resolve } from '$app/paths';
@@ -13,7 +14,8 @@
 		readonly = false,
 		currentArea = null,
 		keep = '',
-		onrefresh
+		onrefresh,
+		edit = null
 	}: {
 		nodes: TreeNode[];
 		level?: number;
@@ -26,6 +28,14 @@
 		keep?: string;
 		/** Wird gerufen, wenn nachgeladene Unterordner neu vom Server gekommen sind */
 		onrefresh?: () => void;
+		/** Geöffneter Bereich: Seine Ordner zeigen die Rolle zum Ändern und sind aufgeklappt */
+		edit?: {
+			areaId: string;
+			teamName: string;
+			/** "Quelle/Pfad" aller Ordner, die aufgeklappt sein sollen */
+			reveal: string[];
+			error: { id: string; text: string } | null;
+		} | null;
 	} = $props();
 
 	let open = $state<Record<string, boolean>>({});
@@ -62,6 +72,20 @@
 			busy[n.path] = false;
 		}
 	}
+
+	// Ordner des geöffneten Bereichs sollen sichtbar sein: den Weg dorthin einmal aufklappen
+	const revealed: Record<string, true> = {};
+	$effect(() => {
+		const want = edit?.reveal ?? [];
+		for (const n of nodes) {
+			const key = `${n.sourceId}/${n.path}`;
+			if (!want.includes(key) || revealed[key]) continue;
+			revealed[key] = true;
+			untrack(() => {
+				if (!isOpen(n)) void toggle(n);
+			});
+		}
+	});
 
 	// Nach einer Änderung kommen die Ordner neu vom Server: Nachgeladene Unterordner dann auch
 	// neu holen, damit ihre Zuordnung stimmt. Aufgeklappt bleibt, was aufgeklappt war.
@@ -175,6 +199,20 @@
 								</select>
 							</label>
 						{/if}
+						{#if edit && a?.own && a.mappingId && a.areaId === edit.areaId}
+							<RoleFields
+								areaId={edit.areaId}
+								mappingId={a.mappingId}
+								name={n.name}
+								role={a.role}
+								target={a.target}
+								names={a.names}
+								teamName={edit.teamName}
+								{keep}
+								locked={readonly || a.locked}
+								error={edit.error?.id === a.mappingId ? edit.error.text : ''}
+							/>
+						{/if}
 						{#if !readonly}
 							<div class="acts">
 								{#if n.suggestion}
@@ -250,6 +288,7 @@
 							{currentArea}
 							{keep}
 							{onrefresh}
+							{edit}
 						/>
 					{/if}
 				{/if}
