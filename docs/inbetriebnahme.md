@@ -2,6 +2,9 @@
 
 Alle Werte in dieser Anleitung sind Beispiele (`example.com`, Platzhalter-GUIDs).
 
+Was vor dem ersten echten Umzug an einem Testbereich zu prüfen ist, steht in
+[`testanleitung.md`](testanleitung.md).
+
 ## 1. App-Registrierung in Entra
 
 1. **Neue App-Registrierung** „fileshift“, nur Konten dieses Verzeichnisses.
