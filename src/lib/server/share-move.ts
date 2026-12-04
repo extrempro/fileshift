@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { SPECIAL_RULES } from '../findings.ts';
 import {
+	parseExtraEntries,
 	NAS_DEFAULTS,
 	aclAccount,
 	groupName,
@@ -270,6 +271,8 @@ export async function movePlan(areaId: string, today = new Date()): Promise<Move
 			}
 			if (people.length === 0)
 				problems.push(`Für den Bereich „${area.name}“ ist niemand mit Zugriff eingetragen.`);
+			// Der Bereichsordner erbt nichts von oben: Verwaltung und weitere Konten stehen ausdrücklich da
+			acl.push(...parseExtraEntries(settings.extraEntries).entries);
 
 			moveAreas.push({
 				name: area.name,

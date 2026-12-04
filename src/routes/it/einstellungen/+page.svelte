@@ -345,6 +345,29 @@
 					{nasErrors.groupPattern}
 				</span>{/if}
 		</label>
+		<label>
+			Weitere Einträge an jedem Bereichsordner
+			<textarea
+				name="extraEntries"
+				rows="4"
+				maxlength="2000"
+				spellcheck="false"
+				aria-invalid={nasErrors.extraEntries ? 'true' : undefined}
+				aria-describedby="h-extra"
+				placeholder="group:administrators voll">{nas.extraEntries}</textarea
+			>
+			<span class="hint" id="h-extra">
+				Ein Bereichsordner erbt nichts vom Hauptordner der Freigabe. Zugriff hat nur, wer hier
+				steht, und die zwei Gruppen des Bereichs. Je Zeile ein Eintrag in der Schreibweise der NAS,
+				dahinter das Recht: „voll“, „aendern“ oder „lesen“. Mindestens ein Eintrag mit „voll“ ist
+				nötig, sonst kommt die Verwaltung nicht mehr an die Ordner. Beispiel: <code>
+					group:FIRMA-A\Domain Admins voll
+				</code>.
+			</span>
+			{#if nasErrors.extraEntries}<span class="err" role="alert">
+					{nasErrors.extraEntries}
+				</span>{/if}
+		</label>
 		{#if !ro}<div><button class="btn" type="submit">Angaben speichern</button></div>{/if}
 	</fieldset>
 </form>

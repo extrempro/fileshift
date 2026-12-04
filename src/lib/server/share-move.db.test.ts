@@ -86,7 +86,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(await movePlan('00000000-0000-4000-8000-000000000000')).toBeNull();
 		const plan = (await movePlan(ids.fin))!;
 		expect(plan.problems).toEqual([
-			'In den Einstellungen fehlt: Volume der NAS, Name der Freigabe für die neue Ablage, Schreibweise der Konten, Name der Domäne.',
+			'In den Einstellungen fehlt: Volume der NAS, Name der Freigabe für die neue Ablage, Schreibweise der Konten, Name der Domäne, mindestens ein weiterer Eintrag mit „voll“ (zum Beispiel die Administratoren).',
 			'Bereich „Finanzen“ ist noch nicht freigegeben.'
 		]);
 		expect((await moveView(ids.fin))!.step).toBe(1);
@@ -100,7 +100,13 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(bad.errors.volume).toBeDefined();
 		expect((await loadNasSettings()).volume).toBe('');
 		const ok = await saveNasSettings(
-			{ volume: '/volume1', share: 'sonderdaten', accountFormat: 'backslash', domain: 'FIRMA-A' },
+			{
+				volume: '/volume1',
+				share: 'sonderdaten',
+				accountFormat: 'backslash',
+				domain: 'FIRMA-A',
+				extraEntries: 'group:administrators voll'
+			},
 			ids.ina
 		);
 		expect(ok.errors).toEqual({});
@@ -109,7 +115,8 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			share: 'sonderdaten',
 			accountFormat: 'backslash',
 			domain: 'FIRMA-A',
-			groupPattern: 'fs-ablage-{bereich}-{recht}'
+			groupPattern: 'fs-ablage-{bereich}-{recht}',
+			extraEntries: 'group:administrators voll'
 		});
 	});
 
@@ -144,7 +151,11 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		);
 		expect(plan.script).not.toContain('ina.beispiel');
 		expect(plan.count).toBe(2);
-		expect(plan.rightCount).toBe(2);
+		expect(plan.rightCount).toBe(3);
+		// Der Bereichsordner erbt nichts; die Verwaltung steht ausdrücklich da
+		expect(plan.script).toContain(
+			"right '/volume1/sonderdaten/Finanzen' 'group:administrators' rwxpdDaARWcCo"
+		);
 		// Der alte Ordner als Ganzes; die Datei darin wird nicht noch einmal genannt
 		expect(plan.script).toContain(
 			"move '/volume1/abt/Finanzen/Alt' '/volume1/sonderdaten/Finanzen/Abteilungen/Finanzen/Alt'"
@@ -255,7 +266,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect((await m.keepScript(ids.fin, ids.ina)).ok).toBe(true);
 		const view = (await m.moveView(ids.fin))!;
 		expect(view.step).toBe(4);
-		expect(view.kept).toMatchObject({ count: 2, rights: 2, stale: false });
+		expect(view.kept).toMatchObject({ count: 2, rights: 3, stale: false });
 		expect(view.kept!.hash).toMatch(/^[0-9a-f]{64}$/);
 		const t = view.kept!.token;
 
@@ -265,7 +276,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			problems: ['1 von 2 Einträgen sind in Ordnung.', '1 Einträge fehlen in der Quelle.']
 		});
 		expect((await m.submitResult(ids.fin, 'probe', 'unsinn', ids.ina)).ok).toBe(false);
-		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 2`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 3`, ids.ina)).ok).toBe(
 			false
 		);
 		expect(await step()).toBe(4);
@@ -296,10 +307,10 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(
 			(await m.submitResult(ids.fin, 'probe', `ERGEBNIS probe ${t} 2 0 0 0 0`, ids.ina)).ok
 		).toBe(true);
-		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 0`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 1`, ids.ina)).ok).toBe(
 			false
 		);
-		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 1`, ids.ina)).ok).toBe(
+		expect((await m.submitResult(ids.fin, 'run', `ERGEBNIS run ${t} 2 0 0 0 2`, ids.ina)).ok).toBe(
 			true
 		);
 		expect((await m.moveView(ids.fin))!.step).toBe(6);
@@ -319,7 +330,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect((await m.finishMove(ids.fin, ids.ina)).ok).toBe(false);
 		const t = view.kept!.token;
 		expect(
-			(await m.submitResult(ids.fin, 'check', `ERGEBNIS check ${t} 2 0 0 0 1`, ids.ina)).ok
+			(await m.submitResult(ids.fin, 'check', `ERGEBNIS check ${t} 2 0 0 0 2`, ids.ina)).ok
 		).toBe(true);
 		expect((await m.finishMove(ids.fin, ids.ina)).ok).toBe(true);
 		view = (await m.moveView(ids.fin))!;

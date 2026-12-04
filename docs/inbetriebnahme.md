@@ -128,30 +128,30 @@ dich durch.
 
 Einmalig vorzubereiten:
 
-1. In DSM eine Freigabe für die neue Ablage anlegen, zum Beispiel `sonderdaten`, und ihre
-   Berechtigungen so setzen:
-   - Administratoren: „Lesen/Schreiben“.
-   - Domänen-Benutzer: „Benutzerdefiniert“ mit nur „Ordner durchsuchen“, „Ordner auflisten“ und
-     „Attribute lesen“, angewendet auf „Dieser Ordner“ allein.
-   - Keine weitere Gruppe mit „Lesen/Schreiben“ oder „Nur lesen“. DSM schreibt diese Berechtigung als
-     vererbbaren Eintrag an den obersten Ordner; alle Bereichsordner würden sie erben, und jeder
-     könnte alle Bereiche lesen oder ändern.
-   - Prüfen: `sudo synoacltool -get "/volume1/sonderdaten"` – der Eintrag der Domänen-Benutzer darf
-     nicht auf `fd--` enden (das hieße: vererbt auf Dateien und Ordner darunter).
-   - Empfohlen: in der Freigabe „Unterordner und Dateien vor Benutzern ohne Berechtigungen
-     ausblenden“ einschalten.
+1. In DSM eine Freigabe für die neue Ablage anlegen, zum Beispiel `sonderdaten`. Alle, die einen
+   Bereich darin erreichen sollen, brauchen auf der Freigabe mindestens „Nur lesen“ (zum Beispiel die
+   Domänen-Benutzer), damit sie bis zum Ordner ihres Bereichs kommen. Mehr als Lesen gibt die Freigabe
+   niemandem außer der Verwaltung: DSM schreibt die Berechtigung als vererbbaren Eintrag an den obersten
+   Ordner. Die Ordner der Bereiche erben davon nichts; das Skript schaltet die Vererbung dort ab.
+   Empfohlen: „Unterordner und Dateien vor Benutzern ohne Berechtigungen ausblenden“ einschalten.
 2. SSH in DSM einschalten (Systemsteuerung › Terminal & SNMP); anmelden kann sich nur, wer zur
    Gruppe der Administratoren gehört.
 3. Auf der NAS nachsehen, wie Konten der Domäne geschrieben werden:
    `sudo synoacltool -get "/volume1/abteilungen/ein-ordner"` – entweder `FIRMA-A\ina.beispiel`
    oder `ina.beispiel@example.com`.
 4. In fileshift unter Einstellungen › „Neue Ablage auf der NAS“ eintragen: Volume (`/volume1`),
-   Name der Freigabe, Schreibweise der Konten, Name der Domäne und das Muster für die Gruppennamen.
+   Name der Freigabe, Schreibweise der Konten, Name der Domäne, das Muster für die Gruppennamen und
+   die weiteren Einträge an jedem Bereichsordner. Mindestens ein Eintrag mit „voll“ ist nötig, zum
+   Beispiel `group:administrators voll` und `group:FIRMA-A\Domain Admins voll`; ein Konto für die
+   Sicherung bekäme `user:FIRMA-A\svc-sicherung lesen`.
 5. Je Bereich: die Gruppen im AD anlegen, die die Schritt-für-Schritt-Seite nennt (zwei je Bereich).
 
-Noch ungeprüft: Verschobene Ordner bringen eigene Einträge aus der alten Freigabe mit. Nach dem ersten
-Lauf mit einem Testbereich in DSM nachsehen, ob an verschobenen Unterordnern alte Gruppen stehen; das
-Skript entfernt sie bisher nicht.
+Verschobene Ordner bringen eigene Einträge aus der alten Freigabe mit. Das Skript entfernt sie, sodass
+alles nur noch vom Ordner des Bereichs erbt; der Kontrolllauf meldet, wenn irgendwo eigene Rechte
+übrig sind. Bei vielen Dateien dauert dieser Teil, weil jeder Pfad einzeln behandelt wird.
+
+Noch ungeprüft an einer echten NAS: der ganze Lauf mit echten Daten. Zuerst einen kleinen Testbereich
+verschieben und die Rechte danach in DSM ansehen.
 
 ## 4. Teams anlegen (ab Version 0.17.0)
 

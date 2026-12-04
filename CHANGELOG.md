@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.44.0 · 04.12.2026 · Neue Ablage: Bereichsordner erbt nichts, mitgebrachte Rechte werden entfernt
+
+- Der Ordner eines Bereichs in der neuen Ablage erbt nichts mehr vom Hauptordner der Freigabe. Zugriff haben nur die zwei Gruppen des Bereichs und die „weiteren Einträge“ aus den Einstellungen.
+- Neue Einstellung „Weitere Einträge an jedem Bereichsordner“, zum Beispiel die Administratoren mit „voll“ oder ein Konto für die Sicherung mit „lesen“. Mindestens ein Eintrag mit „voll“ ist nötig; bis er eingetragen ist, meldet die Schritt-für-Schritt-Seite ihn als fehlend.
+- Verschobene Ordner und Dateien verlieren die Rechte, die sie aus der alten Freigabe mitbringen, und erben nur noch vom Ordner des Bereichs.
+- Der Kontrolllauf meldet jetzt auch: Einträge am Bereichsordner, die dort nicht hingehören (RECHT ZU VIEL), eine eingeschaltete Vererbung (ERBT NOCH) und eigene Rechte an verschobenen Ordnern (EIGENE RECHTE).
+- Skripte, die vor dieser Version erzeugt wurden, gelten nicht mehr; die Seite verlangt ein neues.
+
 ## 0.43.0 · 04.12.2026 · Bereiche einrichten ohne Scrollleiste in der Scrollleiste
 
 - Die rechte Spalte scrollt nicht mehr selbst. Sie zeigt nur noch die Vorschau „So sieht es in Teams aus“ und den Knopf „Weiter“.

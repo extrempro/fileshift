@@ -90,7 +90,7 @@
 						<strong>{data.areas.length}</strong>
 						{data.areas.length === 1 ? 'Bereich' : 'Bereichen'}, dazu
 						<strong>{expectedRights}</strong>
-						{expectedRights === 1 ? 'Gruppe' : 'Gruppen'} mit Rechten.
+						{expectedRights === 1 ? 'Eintrag' : 'Einträgen'} mit Rechten am Bereichsordner.
 						{#if data.target}Ziel auf der NAS: <code>{data.target}</code>{/if}
 					</p>
 					{#if data.problems.length > 0}
@@ -122,8 +122,10 @@
 						<h3>Gruppen im AD</h3>
 						<p class="small">
 							Die Rechte hängen an zwei Gruppen je Bereich. Leg sie im AD an und nimm die genannten
-							Personen auf; das Skript trägt nur die Gruppen am Ordner ein. Wer später dazukommt
-							oder geht, wird nur noch in der Gruppe geändert.
+							Personen auf; das Skript trägt die Gruppen am Ordner ein, dazu die weiteren Einträge
+							aus den Einstellungen (zum Beispiel die Administratoren). Der Ordner des Bereichs erbt
+							nichts vom Hauptordner der Freigabe. Wer später dazukommt oder geht, wird nur noch in
+							der Gruppe geändert.
 						</p>
 						<div class="scroll">
 							<table>
@@ -252,15 +254,18 @@
 						<p>Der Probelauf ändert nichts. Er zeigt, was das Skript tun würde, und zählt mit.</p>
 					{:else if s.nr === 5}
 						<p>
-							<strong>Jetzt wird verschoben.</strong> Das Skript legt die Ordner der Bereiche an, setzt
-							die Rechte und schreibt die Liesmich-Datei. Nur wenn das klappt, verschiebt es die Einträge;
-							kennt die NAS eine Gruppe nicht, bricht es vorher ab. Bricht die Verbindung ab, starte es
-							einfach noch einmal: Was schon verschoben ist, überspringt es.
+							<strong>Jetzt wird verschoben.</strong> Das Skript legt die Ordner der Bereiche an, schaltet
+							dort die Vererbung von oben ab, setzt die Rechte und schreibt die Liesmich-Datei. Nur wenn
+							das klappt, verschiebt es die Einträge; kennt die NAS eine Gruppe nicht, bricht es vorher
+							ab. Verschobene Ordner und Dateien verlieren ihre mitgebrachten eigenen Rechte und erben
+							nur noch vom Ordner des Bereichs; bei vielen Dateien dauert das. Bricht die Verbindung ab,
+							starte es einfach noch einmal: Was schon verschoben ist, überspringt es.
 						</p>
 					{:else}
 						<p>
-							Die Prüfung ändert nichts. Sie sieht nach, ob alles am Ziel liegt und die Rechte
-							stehen.
+							Die Prüfung ändert nichts. Sie sieht nach, ob alles am Ziel liegt, ob am Ordner des
+							Bereichs genau die vorgesehenen Rechte stehen und ob darunter nichts mehr eigene
+							Rechte hat.
 						</p>
 					{/if}
 					<pre><code>sudo sh {file} {mode}</code></pre>
@@ -276,8 +281,9 @@
 						Die Zahlen bedeuten: in Ordnung · {mode === 'check'
 							? 'noch in der Quelle'
 							: 'fehlt in der Quelle'}
-						· Ziel schon belegt · Fehler · gesetzte Rechte (eins je Gruppe). Zeilen mit FEHLT, ZIEL BELEGT
-						oder FEHLER in der Ausgabe nennen die betroffenen Einträge.
+						· Ziel schon belegt · Fehler · gesetzte Rechte (eins je Eintrag am Bereichsordner). Zeilen
+						mit FEHLT, ZIEL BELEGT, FEHLER, RECHT ZU VIEL, ERBT NOCH oder EIGENE RECHTE in der Ausgabe
+						nennen, was betroffen ist.
 					</p>
 					{#if !ro}
 						<form method="POST" action="?/ergebnis" class="stack" use:enhance={stay}>

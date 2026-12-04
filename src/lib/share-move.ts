@@ -16,6 +16,12 @@ export interface NasSettings {
 	domain: string;
 	/** Muster für die Namen der beiden Gruppen je Bereich, mit {bereich} und {recht} */
 	groupPattern: string;
+	/**
+	 * Weitere Einträge an jedem Bereichsordner, je Zeile „user|group:Name Recht“, zum Beispiel
+	 * die Administratoren mit „voll“. Der Bereichsordner erbt nichts von oben; was hier nicht
+	 * steht, hat keinen Zugriff.
+	 */
+	extraEntries: string;
 }
 
 export const GROUP_PATTERN_DEFAULT = 'fs-ablage-{bereich}-{recht}';
@@ -25,10 +31,55 @@ export const NAS_DEFAULTS: NasSettings = {
 	share: '',
 	accountFormat: '',
 	domain: '',
-	groupPattern: GROUP_PATTERN_DEFAULT
+	groupPattern: GROUP_PATTERN_DEFAULT,
+	extraEntries: ''
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+export type ShareRightKind = 'read' | 'change';
+/** Rechte an einem Ordner der neuen Ablage; „full“ nur für die weiteren Einträge (Verwaltung). */
+export type AclRight = ShareRightKind | 'full';
+
+const EXTRA_RIGHT: Record<string, AclRight> = {
+	voll: 'full',
+	lesen: 'read',
+	aendern: 'change',
+	ändern: 'change'
+};
+export const MAX_EXTRA_ENTRIES = 10;
+
+/**
+ * Liest die weiteren Einträge: je Zeile „group:FIRMA-A\Domain Admins voll“. Der Name darf
+ * Leerzeichen enthalten, aber keinen Doppelpunkt, keine Anführungszeichen und keine Steuerzeichen.
+ */
+export function parseExtraEntries(text: string): {
+	entries: { principal: string; right: AclRight }[];
+	errors: string[];
+} {
+	const entries: { principal: string; right: AclRight }[] = [];
+	const errors: string[] = [];
+	const lines = text
+		.replace(/\r/g, '')
+		.split('\n')
+		.map((l) => l.trim())
+		.filter(Boolean);
+	if (lines.length > MAX_EXTRA_ENTRIES) errors.push(`Höchstens ${MAX_EXTRA_ENTRIES} Einträge.`);
+	for (const line of lines.slice(0, MAX_EXTRA_ENTRIES)) {
+		const m = /^(user|group):([^:'"\p{Cc}]{1,120}?)\s+(voll|lesen|aendern|ändern)$/u.exec(line);
+		if (!m) {
+			errors.push(`„${line.slice(0, 60)}“ passt nicht zur Form „group:Name voll“.`);
+			continue;
+		}
+		const principal = `${m[1]}:${m[2].trim()}`;
+		if (entries.some((e) => e.principal.toLowerCase() === principal.toLowerCase())) {
+			errors.push(`„${principal}“ steht mehrfach da.`);
+			continue;
+		}
+		entries.push({ principal, right: EXTRA_RIGHT[m[3]] });
+	}
+	return { entries, errors };
+}
 
 /** Liest die Eingaben; unbrauchbare Werte werden zu „nicht gesetzt“. */
 export function parseNasSettings(input: Partial<Record<keyof NasSettings, unknown>> | null) {
@@ -55,12 +106,22 @@ export function parseNasSettings(input: Partial<Record<keyof NasSettings, unknow
 	)
 		errors.groupPattern =
 			'Das Muster braucht {bereich} und {recht}; sonst sind nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich erlaubt.';
+	const extraText = typeof input?.extraEntries === 'string' ? input.extraEntries : '';
+	const extra = parseExtraEntries(extraText);
+	if (extra.errors.length > 0) errors.extraEntries = extra.errors.join(' ');
 	const settings: NasSettings = {
 		volume: errors.volume ? '' : volume,
 		share: errors.share ? '' : share,
 		accountFormat: errors.accountFormat ? '' : (format as AccountFormat),
 		domain: errors.domain ? '' : domain,
-		groupPattern: errors.groupPattern ? GROUP_PATTERN_DEFAULT : pattern
+		groupPattern: errors.groupPattern ? GROUP_PATTERN_DEFAULT : pattern,
+		// In gleicher Form zurück, wie sie gelesen werden
+		extraEntries: extra.entries
+			.map(
+				(e) =>
+					`${e.principal} ${e.right === 'full' ? 'voll' : e.right === 'read' ? 'lesen' : 'aendern'}`
+			)
+			.join('\n')
 	};
 	return { settings, errors };
 }
@@ -72,6 +133,9 @@ export function missingNasSettings(s: NasSettings): string[] {
 	if (!s.share) missing.push('Name der Freigabe für die neue Ablage');
 	if (!s.accountFormat) missing.push('Schreibweise der Konten');
 	if (!s.domain) missing.push('Name der Domäne');
+	// Der Bereichsordner erbt nichts: Ohne Eintrag mit Vollzugriff käme die Verwaltung nicht mehr heran
+	if (!parseExtraEntries(s.extraEntries).entries.some((e) => e.right === 'full'))
+		missing.push('mindestens ein weiterer Eintrag mit „voll“ (zum Beispiel die Administratoren)');
 	return missing;
 }
 
@@ -107,12 +171,11 @@ export function isScriptSafePath(path: string): boolean {
 	);
 }
 
-export type ShareRightKind = 'read' | 'change';
-
 /** Rechte in der Schreibweise von synoacltool. */
-export const ACL_PERMS: Record<ShareRightKind, string> = {
+export const ACL_PERMS: Record<AclRight, string> = {
 	read: 'r-x---a-R-c--',
-	change: 'rwxpdDaARWc--'
+	change: 'rwxpdDaARWc--',
+	full: 'rwxpdDaARWcCo'
 };
 
 /** Der Bereichsname als Teil eines Gruppennamens: klein, ohne Umlaute und Sonderzeichen. */
@@ -173,7 +236,7 @@ export interface MoveArea {
 	/** Ordner des Bereichs in der neuen Ablage, voller Pfad auf der NAS */
 	folder: string;
 	/** Wem der Ordner gehört: Einträge wie group:FIRMA-A\\name */
-	rights: { principal: string; right: ShareRightKind }[];
+	rights: { principal: string; right: AclRight }[];
 	/** Text der Liesmich-Datei */
 	readme: string;
 	items: MoveItem[];
@@ -186,7 +249,13 @@ export const README_NAME = '_LIESMICH.txt';
 
 /**
  * Das Skript für die NAS. Es kennt drei Aufrufe: „probe“ ändert nichts und zeigt nur,
- * „run“ verschiebt und setzt die Rechte, „check“ prüft danach. Am Ende steht immer eine
+ * „run“ verschiebt und setzt die Rechte, „check“ prüft danach.
+ *
+ * Rechte (an einer NAS geprüft, DSM 7): Der Bereichsordner erbt nichts von oben
+ * (`-del-archive … is_inherit` entfernt die geerbten Einträge) und bekommt nur die genannten
+ * Einträge. Verschobene Ordner und Dateien verlieren mitgebrachte eigene Einträge
+ * (`-enforce-inherit` wirkt nur auf den einen Pfad, deshalb über `find` auf jeden) und erben
+ * danach nur noch vom Bereichsordner. Am Ende steht immer eine
  * Zeile „ERGEBNIS …“, die in fileshift eingetragen wird. Ein zweiter Lauf von „run“
  * überspringt, was schon verschoben ist.
  */
@@ -208,7 +277,19 @@ export function buildMoveScript(input: { title: string; token: string; areas: Mo
 		'esac',
 		'if [ "$(id -u)" != "0" ]; then echo "Bitte mit sudo starten."; exit 2; fi',
 		'ok=0; missing=0; blocked=0; failed=0; rights=0',
+		'TMP="$(mktemp)" || exit 2',
+		'trap \'rm -f "$TMP"\' EXIT',
 		'there() { [ -e "$1" ] || [ -L "$1" ]; }',
+		'# Mitgebrachte eigene Rechte entfernen: Alles unter dem Pfad erbt nur noch von oben',
+		'inherit() {',
+		'  bad="$(find "$1" ! -type l ! -exec sh -c \'synoacltool -enforce-inherit "$1" >/dev/null 2>&1\' _ {} \\; -print 2>/dev/null | head -n 3)"',
+		'  if [ -n "$bad" ]; then failed=$((failed+1)); printf "%s\\n" "RECHTE FEHLER $bad"; fi',
+		'}',
+		'# Prüfen, dass unter dem Pfad nichts mehr eigene Rechte hat',
+		'inherited() {',
+		'  bad="$(find "$1" ! -type l -exec sh -c \'synoacltool -get "$1" 2>/dev/null | grep -q "(level:0)"\' _ {} \\; -print 2>/dev/null | head -n 3)"',
+		'  if [ -n "$bad" ]; then failed=$((failed+1)); printf "%s\\n" "EIGENE RECHTE $bad"; fi',
+		'}',
 		'move() {',
 		'  src="$1"; dst="$2"',
 		'  case "$MODE" in',
@@ -217,19 +298,38 @@ export function buildMoveScript(input: { title: string; token: string; areas: Mo
 		'      elif there "$dst"; then blocked=$((blocked+1)); printf "%s\\n" "ZIEL BELEGT  $dst"',
 		'      else ok=$((ok+1)); fi ;;',
 		'    run)',
-		'      if there "$dst" && ! there "$src"; then ok=$((ok+1)); return; fi',
+		'      if there "$dst" && ! there "$src"; then ok=$((ok+1)); inherit "$dst"; return; fi',
 		'      if ! there "$src"; then missing=$((missing+1)); printf "%s\\n" "FEHLT        $src"; return; fi',
 		'      if there "$dst"; then blocked=$((blocked+1)); printf "%s\\n" "ZIEL BELEGT  $dst"; return; fi',
-		'      if mkdir -p "$(dirname "$dst")" && mv -n "$src" "$dst" && ! there "$src"; then ok=$((ok+1))',
+		'      if mkdir -p "$(dirname "$dst")" && mv -n "$src" "$dst" && ! there "$src"; then ok=$((ok+1)); inherit "$dst"',
 		'      else failed=$((failed+1)); printf "%s\\n" "FEHLER       $src"; fi ;;',
 		'    check)',
-		'      if there "$dst" && ! there "$src"; then ok=$((ok+1))',
+		'      if there "$dst" && ! there "$src"; then ok=$((ok+1)); inherited "$dst"',
 		'      elif there "$src"; then missing=$((missing+1)); printf "%s\\n" "NOCH IN DER QUELLE  $src"',
 		'      else failed=$((failed+1)); printf "%s\\n" "NIRGENDS     $dst"; fi ;;',
 		'  esac',
 		'}',
+		'# Bereichsordner anlegen; er erbt nichts von oben',
 		'area() {',
-		'  if [ "$MODE" = "run" ]; then mkdir -p "$1" || { printf "%s\\n" "FEHLER       $1"; failed=$((failed+1)); }; fi',
+		'  [ "$MODE" = "run" ] || return 0',
+		'  mkdir -p "$1" || { printf "%s\\n" "FEHLER       $1"; failed=$((failed+1)); return; }',
+		'  if synoacltool -get "$1" 2>/dev/null | grep -q "^Archive:.*is_inherit"; then',
+		'    synoacltool -del-archive "$1" is_inherit >/dev/null || { printf "%s\\n" "VERERBUNG FEHLER $1"; failed=$((failed+1)); }',
+		'  fi',
+		'}',
+		'# Prüfen: Der Bereichsordner erbt nichts und hat nur die genannten Einträge',
+		'only() {',
+		'  [ "$MODE" = "check" ] || return 0',
+		'  dir="$1"; shift',
+		'  synoacltool -get "$dir" > "$TMP" 2>/dev/null',
+		'  if grep -q "^Archive:.*is_inherit" "$TMP"; then failed=$((failed+1)); printf "%s\\n" "ERBT NOCH    $dir"; fi',
+		'  sed -n "s/^[[:space:]]*\\[[0-9]*\\][[:space:]]*\\(.*\\)[[:space:]]*(level:[0-9]*)[[:space:]]*$/\\1/p" "$TMP" | sed "s/[[:space:]]*$//" > "$TMP.ace"',
+		'  while IFS= read -r ace; do',
+		'    hit=0',
+		'    for want in "$@"; do [ "$ace" = "$want" ] && hit=1; done',
+		'    if [ "$hit" = 0 ]; then failed=$((failed+1)); printf "%s\\n" "RECHT ZU VIEL $ace  $dir"; fi',
+		'  done < "$TMP.ace"',
+		'  rm -f "$TMP.ace"',
 		'}',
 		'right() {',
 		'  dir="$1"; who="$2"; perms="$3"',
@@ -256,6 +356,9 @@ export function buildMoveScript(input: { title: string; token: string; areas: Mo
 			lines.push(`right ${shQuote(a.folder)} ${shQuote(r.principal)} ${ACL_PERMS[r.right]}`);
 			rightCount++;
 		}
+		lines.push(
+			`only ${shQuote(a.folder)} ${a.rights.map((r) => shQuote(`${r.principal}:allow:${ACL_PERMS[r.right]}:fd--`)).join(' ')}`
+		);
 		const readme = `${a.folder}/${README_NAME}`;
 		const mark = `FILESHIFT_LIESMICH_${i}`;
 		lines.push(

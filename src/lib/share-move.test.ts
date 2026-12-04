@@ -1,5 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+	appendFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -14,6 +24,7 @@ import {
 	groupSlug,
 	isScriptSafePath,
 	missingNasSettings,
+	parseExtraEntries,
 	nasPathOfUnc,
 	parseNasSettings,
 	parseResultLine,
@@ -28,7 +39,9 @@ describe('Einstellungen zur NAS', () => {
 			volume: ' /volume1/ ',
 			share: 'sonderdaten',
 			accountFormat: 'backslash',
-			domain: 'FIRMA-A'
+			domain: 'FIRMA-A',
+			extraEntries:
+				' group:FIRMA-A\\Domain Admins   voll \r\n\ngroup:administrators voll\nuser:FIRMA-A\\svc-sicherung lesen'
 		});
 		expect(r.errors).toEqual({});
 		expect(r.settings).toEqual({
@@ -36,9 +49,49 @@ describe('Einstellungen zur NAS', () => {
 			share: 'sonderdaten',
 			accountFormat: 'backslash',
 			domain: 'FIRMA-A',
-			groupPattern: 'fs-ablage-{bereich}-{recht}'
+			groupPattern: 'fs-ablage-{bereich}-{recht}',
+			extraEntries:
+				'group:FIRMA-A\\Domain Admins voll\ngroup:administrators voll\nuser:FIRMA-A\\svc-sicherung lesen'
 		});
 		expect(missingNasSettings(r.settings)).toEqual([]);
+		// Ohne Eintrag mit Vollzugriff käme die Verwaltung nicht mehr an die Ordner
+		expect(missingNasSettings({ ...r.settings, extraEntries: 'group:x lesen' })).toEqual([
+			'mindestens ein weiterer Eintrag mit „voll“ (zum Beispiel die Administratoren)'
+		]);
+	});
+
+	it('liest die weiteren Einträge am Bereichsordner', () => {
+		expect(
+			parseExtraEntries('group:FIRMA-A\\Domain Admins voll\nuser:ina.beispiel@example.com ändern')
+		).toEqual({
+			entries: [
+				{ principal: 'group:FIRMA-A\\Domain Admins', right: 'full' },
+				{ principal: 'user:ina.beispiel@example.com', right: 'change' }
+			],
+			errors: []
+		});
+		expect(parseExtraEntries('').entries).toEqual([]);
+		for (const bad of [
+			'Domain Admins voll',
+			'group:a:b voll',
+			"group:a'b voll",
+			'group:a alles',
+			'group: voll',
+			'group:a\tb voll'
+		])
+			expect(parseExtraEntries(bad).errors, bad).toHaveLength(1);
+		expect(
+			parseExtraEntries('group:a voll\nGROUP:A lesen'.replace('GROUP', 'group')).errors[0]
+		).toContain('mehrfach');
+		expect(
+			parseExtraEntries(
+				Array(11)
+					.fill(0)
+					.map((_, i) => `group:g${i} lesen`)
+					.join('\n')
+			).errors[0]
+		).toContain('Höchstens 10');
+		expect(parseNasSettings({ extraEntries: 'unsinn' }).errors.extraEntries).toBeDefined();
 	});
 
 	it('weist Unbrauchbares zurück', () => {
@@ -54,11 +107,12 @@ describe('Einstellungen zur NAS', () => {
 			share: '',
 			accountFormat: '',
 			domain: '',
-			groupPattern: 'fs-ablage-{bereich}-{recht}'
+			groupPattern: 'fs-ablage-{bereich}-{recht}',
+			extraEntries: ''
 		});
 		expect(parseNasSettings({ share: '..' }).errors.share).toBeDefined();
 		expect(parseNasSettings({ share: "a'b" }).errors.share).toBeDefined();
-		expect(missingNasSettings(parseNasSettings(null).settings)).toHaveLength(4);
+		expect(missingNasSettings(parseNasSettings(null).settings)).toHaveLength(5);
 	});
 });
 
@@ -231,7 +285,8 @@ describe('Skript', () => {
 				folder: dst,
 				rights: [
 					{ principal: 'group:FIRMA-A\\fs-ablage-finanzen-aendern', right: 'change' },
-					{ principal: 'group:FIRMA-A\\nachlese', right: 'read' }
+					{ principal: 'group:FIRMA-A\\nachlese', right: 'read' },
+					{ principal: 'group:FIRMA-A\\Domain Admins', right: 'full' }
 				],
 				readme: 'Zeile 1\nFILESHIFT_LIESMICH_0\n$(echo nein)',
 				items: [
@@ -247,12 +302,33 @@ describe('Skript', () => {
 	// Nachbau von synoacltool und id: Das Skript verlangt Root und setzt Rechte mit dem Werkzeug der NAS
 	const bin = join(root, 'bin');
 	mkdirSync(bin);
-	const acl = join(root, 'acl.txt');
-	writeFileSync(
-		join(bin, 'synoacltool'),
-		`#!/bin/sh\nif [ "$1" = "-get" ]; then cat "${acl}" 2>/dev/null; exit 0; fi\nif [ "$1" = "-add" ]; then printf '%s\\n' "$3" >> "${acl}"; exit 0; fi\nexit 1\n`,
-		{ mode: 0o755 }
-	);
+	// Rechte je Pfad: Datei mit den eigenen Einträgen, daneben eine Marke „erbt nicht“.
+	// Solange ein Pfad erbt, zeigt -get zusätzlich einen geerbten Eintrag (level:1).
+	const acl = join(root, 'acl');
+	mkdirSync(acl);
+	const aclFile = (path: string) => join(acl, createHash('md5').update(path).digest('hex'));
+	const own = (path: string) =>
+		existsSync(aclFile(path)) ? readFileSync(aclFile(path), 'utf8').trim().split('\n') : [];
+	const fake = [
+		'#!/bin/sh',
+		`f="${acl}/$(printf '%s' "$2" | md5sum | cut -d' ' -f1)"`,
+		'case "$1" in',
+		'  -get)',
+		'    echo "ACL version: 1"',
+		'    if [ -f "$f.single" ]; then echo "Archive: has_ACL,is_support_ACL"; else echo "Archive: is_inherit,has_ACL,is_support_ACL"; fi',
+		'    echo "Owner: [root(user)]"; echo "---------------------"',
+		'    i=0',
+		'    if [ -f "$f" ]; then while IFS= read -r l; do printf "\\t [%s] %s (level:0)\\n" "$i" "$l"; i=$((i+1)); done < "$f"; fi',
+		`    [ -f "$f.single" ] || printf "\\t [%s] %s (level:1)\\n" "$i" 'group:FIRMA-A\\Alle:allow:r-x---a-R-c--:fd--'`,
+		'    ;;',
+		'  -add) printf "%s\\n" "$3" >> "$f" ;;',
+		'  -del-archive) [ "$3" = "is_inherit" ] && : > "$f.single" ;;',
+		'  -enforce-inherit) rm -f "$f" "$f.single" ;;',
+		'  *) exit 1 ;;',
+		'esac',
+		''
+	].join('\n');
+	writeFileSync(join(bin, 'synoacltool'), fake, { mode: 0o755 });
 	writeFileSync(join(bin, 'id'), '#!/bin/sh\necho 0\n', { mode: 0o755 });
 	const run = (mode: string) => {
 		const out = execFileSync('sh', [file, mode], {
@@ -264,7 +340,7 @@ describe('Skript', () => {
 
 	it('zählt Einträge und Rechte', () => {
 		expect(built.count).toBe(2);
-		expect(built.rights).toBe(2);
+		expect(built.rights).toBe(3);
 		expect(built.script).toContain(
 			`'group:FIRMA-A\\fs-ablage-finanzen-aendern' ${ACL_PERMS.change}`
 		);
@@ -285,7 +361,7 @@ describe('Skript', () => {
 		expect(out).toContain('group:FIRMA-A\\nachlese');
 		expect(existsSync(dst)).toBe(false);
 		expect(existsSync(join(src, 'Finanzen', odd))).toBe(true);
-		expect(existsSync(acl)).toBe(false);
+		expect(readdirSync(acl)).toEqual([]);
 	});
 
 	it('verschiebt, setzt Rechte, schreibt die Liesmich-Datei; ein zweiter Lauf ändert nichts mehr', () => {
@@ -294,7 +370,7 @@ describe('Skript', () => {
 			missing: 0,
 			blocked: 0,
 			failed: 0,
-			rights: 2
+			rights: 3
 		});
 		expect(readFileSync(join(dst, 'Quelle', 'Finanzen', odd), 'utf8')).toBe('a');
 		expect(readFileSync(join(dst, 'Quelle', 'Finanzen', 'Alt', 'Tief', 'b.txt'), 'utf8')).toBe('b');
@@ -305,16 +381,43 @@ describe('Skript', () => {
 		expect(readFileSync(join(dst, '_LIESMICH.txt'), 'utf8')).toBe(
 			'Zeile 1\n FILESHIFT_LIESMICH_0\n$(echo nein)\n'
 		);
-		expect(readFileSync(acl, 'utf8').trim().split('\n')).toEqual([
+		// Der Bereichsordner erbt nichts mehr und hat genau die drei Einträge
+		expect(existsSync(`${aclFile(dst)}.single`)).toBe(true);
+		expect(own(dst)).toEqual([
 			`group:FIRMA-A\\fs-ablage-finanzen-aendern:allow:${ACL_PERMS.change}:fd--`,
-			`group:FIRMA-A\\nachlese:allow:${ACL_PERMS.read}:fd--`
+			`group:FIRMA-A\\nachlese:allow:${ACL_PERMS.read}:fd--`,
+			`group:FIRMA-A\\Domain Admins:allow:${ACL_PERMS.full}:fd--`
 		]);
-		expect(run('run').result).toMatchObject({ ok: 2, failed: 0, rights: 2 });
-		expect(readFileSync(acl, 'utf8').trim().split('\n')).toHaveLength(2);
+		// Ein verschobener Unterordner bringt eigene Rechte mit: Der zweite Lauf räumt sie weg
+		const deep = join(dst, 'Quelle', 'Finanzen', 'Alt', 'Tief');
+		writeFileSync(aclFile(deep), 'group:FIRMA-A\\alt-rw:allow:rwxpdDaARWcCo:fd--\n');
+		expect(run('run').result).toMatchObject({ ok: 2, failed: 0, rights: 3 });
+		expect(own(dst)).toHaveLength(3);
+		expect(own(deep)).toEqual([]);
 	});
 
 	it('Prüfung bestätigt das Ergebnis und meldet, was noch in der Quelle liegt', () => {
-		expect(run('check').result).toMatchObject({ ok: 2, missing: 0, failed: 0, rights: 2 });
+		expect(run('check').result).toMatchObject({ ok: 2, missing: 0, failed: 0, rights: 3 });
+		// Eigene Rechte an einem verschobenen Ordner, ein fremder Eintrag am Bereichsordner
+		// und eine wieder eingeschaltete Vererbung fallen auf
+		const deep = join(dst, 'Quelle', 'Finanzen', 'Alt', 'Tief');
+		writeFileSync(aclFile(deep), 'group:FIRMA-A\\alt-rw:allow:rwxpdDaARWcCo:fd--\n');
+		const withOwn = run('check');
+		expect(withOwn.result).toMatchObject({ ok: 2, failed: 1 });
+		expect(withOwn.out).toContain(`EIGENE RECHTE ${deep}`);
+		rmSync(aclFile(deep));
+		appendFileSync(aclFile(dst), 'group:FIRMA-A\\fremd:allow:r-x---a-R-c--:fd--\n');
+		const extra = run('check');
+		expect(extra.result).toMatchObject({ failed: 1 });
+		expect(extra.out).toContain('RECHT ZU VIEL group:FIRMA-A\\fremd:allow:r-x---a-R-c--:fd--');
+		writeFileSync(aclFile(dst), own(dst).slice(0, 3).join('\n') + '\n');
+		rmSync(`${aclFile(dst)}.single`);
+		const inherits = run('check');
+		// geerbter Eintrag vom Hauptordner und die Vererbung selbst
+		expect(inherits.result).toMatchObject({ failed: 2 });
+		expect(inherits.out).toContain(`ERBT NOCH    ${dst}`);
+		writeFileSync(`${aclFile(dst)}.single`, '');
+		expect(run('check').result).toMatchObject({ ok: 2, failed: 0, rights: 3 });
 		mkdirSync(join(src, 'Finanzen', 'Alt'));
 		const again = run('check');
 		expect(again.result).toMatchObject({ ok: 1, missing: 1 });

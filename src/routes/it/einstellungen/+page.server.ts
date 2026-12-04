@@ -53,14 +53,18 @@ export const actions = {
 			share: form.get('share'),
 			accountFormat: form.get('accountFormat'),
 			domain: form.get('domain'),
-			groupPattern: form.get('groupPattern')
+			groupPattern: form.get('groupPattern'),
+			extraEntries: form.get('extraEntries')
 		};
 		const result = await saveNasSettings(input, locals.principal!.accountId);
 		if (Object.keys(result.errors).length > 0) {
 			return fail(400, {
 				nasErrors: result.errors,
 				nasValues: Object.fromEntries(
-					Object.entries(input).map(([k, v]) => [k, String(v ?? '').slice(0, 100)])
+					Object.entries(input).map(([k, v]) => [
+						k,
+						String(v ?? '').slice(0, k === 'extraEntries' ? 2000 : 100)
+					])
 				)
 			});
 		}
