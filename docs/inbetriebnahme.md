@@ -153,6 +153,20 @@ alles nur noch vom Ordner des Bereichs erbt; der Kontrolllauf meldet, wenn irgen
 Noch ungeprüft an einer echten NAS: der ganze Lauf mit echten Daten. Zuerst einen kleinen Testbereich
 verschieben und die Rechte danach in DSM ansehen.
 
+### Schreibschutz der alten Ordner am Tag des Umzugs (ab Version 0.45.0)
+
+Am Tag des Umzugs darf in den alten Ordnern eines Bereichs niemand mehr schreiben. Auch dafür schreibt
+fileshift ein Skript, das du per SSH ausführst; die Seite „Schreibschutz – Schritt für Schritt“ (auf der
+Seite des Bereichs) führt dich durch. Ohne gesetzten und geprüften Schreibschutz lässt sich der Stand
+„Tag des Umzugs“ nicht setzen.
+
+1. Einmalig in den Einstellungen › „Neue Ablage auf der NAS“ eintragen, wem das Schreiben verweigert
+   wird: die Gruppe, in der alle Konten sind, zum Beispiel `group:FIRMA-A\Domain Users`.
+2. Vor dem ersten echten Einsatz an einem Testordner mit einem Unterordner mit eigenen Schreibrechten
+   prüfen, dass der Schutz auch dort greift: Schutz setzen, dann mit einem normalen Konto im
+   Unterordner eine Datei anlegen, ändern und löschen. Alles drei muss abgelehnt werden.
+3. Das Skript nach dem Setzen auf der NAS behalten: Mit `unlock` hebt es den Schutz wieder auf.
+
 ## 4. Teams anlegen (ab Version 0.17.0)
 
 fileshift legt Teams und Kanäle erst an, wenn du es je Team auslöst. Dafür braucht die

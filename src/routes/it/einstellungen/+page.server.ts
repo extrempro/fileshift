@@ -54,7 +54,8 @@ export const actions = {
 			accountFormat: form.get('accountFormat'),
 			domain: form.get('domain'),
 			groupPattern: form.get('groupPattern'),
-			extraEntries: form.get('extraEntries')
+			extraEntries: form.get('extraEntries'),
+			lockPrincipal: form.get('lockPrincipal')
 		};
 		const result = await saveNasSettings(input, locals.principal!.accountId);
 		if (Object.keys(result.errors).length > 0) {
@@ -63,7 +64,7 @@ export const actions = {
 				nasValues: Object.fromEntries(
 					Object.entries(input).map(([k, v]) => [
 						k,
-						String(v ?? '').slice(0, k === 'extraEntries' ? 2000 : 100)
+						String(v ?? '').slice(0, k === 'extraEntries' ? 2000 : 130)
 					])
 				)
 			});

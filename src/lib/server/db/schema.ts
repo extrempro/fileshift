@@ -547,3 +547,23 @@ export const shareMoves = pgTable('share_move', {
 	updatedBy: uuid('updated_by').references(() => accounts.id, { onDelete: 'set null' }),
 	updatedAt: updatedAt()
 });
+
+/**
+ * Schreibschutz der alten Ordner eines Bereichs am Tag des Umzugs: das festgehaltene Skript
+ * und was die IT-Verwaltung als Ergebnis eingetragen hat. fileshift führt nichts auf der NAS aus.
+ */
+export const writeLocks = pgTable('write_lock', {
+	areaId: uuid('area_id')
+		.primaryKey()
+		.references(() => areas.id, { onDelete: 'cascade' }),
+	script: text('script'),
+	token: text('token'),
+	folderCount: integer('folder_count'),
+	probeAt: timestamp('probe_at', { withTimezone: true }),
+	lockedAt: timestamp('locked_at', { withTimezone: true }),
+	checkedAt: timestamp('checked_at', { withTimezone: true }),
+	/** Zuletzt aufgehoben; danach beginnt die Seite wieder vorn */
+	unlockedAt: timestamp('unlocked_at', { withTimezone: true }),
+	updatedBy: uuid('updated_by').references(() => accounts.id, { onDelete: 'set null' }),
+	updatedAt: updatedAt()
+});

@@ -368,6 +368,26 @@
 					{nasErrors.extraEntries}
 				</span>{/if}
 		</label>
+		<label>
+			Wem am Tag des Umzugs das Schreiben verweigert wird
+			<input
+				type="text"
+				name="lockPrincipal"
+				maxlength="130"
+				spellcheck="false"
+				value={nas.lockPrincipal}
+				aria-invalid={nasErrors.lockPrincipal ? 'true' : undefined}
+				aria-describedby="h-lock"
+			/>
+			<span class="hint" id="h-lock">
+				Für den Schreibschutz der alten Ordner am Tag des Umzugs: die Gruppe, in der alle Konten
+				sind, in der Schreibweise der NAS. Beispiel: <code>group:FIRMA-A\Domain Users</code>. Lesen
+				bleibt für alle möglich.
+			</span>
+			{#if nasErrors.lockPrincipal}<span class="err" role="alert">
+					{nasErrors.lockPrincipal}
+				</span>{/if}
+		</label>
 		{#if !ro}<div><button class="btn" type="submit">Angaben speichern</button></div>{/if}
 	</fieldset>
 </form>

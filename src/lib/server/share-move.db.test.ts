@@ -116,7 +116,8 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			accountFormat: 'backslash',
 			domain: 'FIRMA-A',
 			groupPattern: 'fs-ablage-{bereich}-{recht}',
-			extraEntries: 'group:administrators voll'
+			extraEntries: 'group:administrators voll',
+			lockPrincipal: ''
 		});
 	});
 

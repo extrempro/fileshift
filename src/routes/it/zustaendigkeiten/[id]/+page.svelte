@@ -37,6 +37,8 @@
 				return '#umzug';
 			case 'export':
 				return resolve('/it/zustaendigkeiten/[id]/export', { id });
+			case 'lock':
+				return resolve('/it/zustaendigkeiten/[id]/schreibschutz', { id });
 			case 'reports':
 				return resolve('/it/zustaendigkeiten/[id]/berichte', { id });
 			default:
@@ -68,6 +70,7 @@
 		<Chip kind={movePhaseChip(m.phase)} label={MOVE_PHASE_LABEL[m.phase]} />
 	</div>
 	{#if form?.moveMessage}<p class="note ok" role="status">{form.moveMessage}</p>{/if}
+	{#if form?.moveError}<p class="note bad" role="alert">{form.moveError}</p>{/if}
 
 	<h3>Frist für die Freigabe</h3>
 	<p class="due {due.kind}">{due.text}</p>
@@ -160,6 +163,12 @@
 		</a>
 		<a class="btn btn-secondary" href={resolve('/it/zustaendigkeiten/[id]/berichte', { id: a.id })}>
 			Berichte und Abgleich
+		</a>
+		<a
+			class="btn btn-secondary"
+			href={resolve('/it/zustaendigkeiten/[id]/schreibschutz', { id: a.id })}
+		>
+			Schreibschutz der alten Ordner
 		</a>
 		<a class="btn btn-secondary" href={resolve('/it/zustaendigkeiten/[id]/ablage', { id: a.id })}>
 			Neue Ablage – Schritt für Schritt

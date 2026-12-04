@@ -393,10 +393,14 @@ Einzelheiten zu Schritt 5:
 
 ### Schreibschutz am Stichtag
 
-- **Offen (Stand 04.12.2026):** Die frühere Annahme, die Freigabe-Berechtigungen in DSM seien eine eigene Ebene über den Windows-ACLs, stimmt für Freigaben mit Windows-ACL nicht. DSM schreibt die Freigabe-Berechtigung dort als vererbbaren Eintrag in die ACL des obersten Ordners der Freigabe.
-- Folge: „Lesen/Schreiben“ auf „Nur lesen“ umzustellen ändert nur diesen Eintrag. Unterordner mit eigenen Einträgen (der Scan zeigt sie als „eigene Rechte“) können beschreibbar bleiben. Ob das so ist, wird an einer Testfreigabe geprüft, bevor der erste Bereich umzieht.
-- Je nach Ergebnis: Umstellen der Freigabe-Berechtigungen (wenn es reicht), sonst ein anderer Weg, zum Beispiel ein Skript der IT-Verwaltung nach dem Muster der neuen Ablage, das die Schreibrechte sichert, entzieht und wiederherstellen kann. fileshift selbst schreibt weiterhin nicht auf die NAS.
-- Die früher geplante Automatisierung über die interne DSM-API `SYNO.Core.Share.Permission` ist zurückgestellt, bis der Weg feststeht.
+- Die Freigabe-Berechtigungen in DSM eignen sich nicht: Bei Freigaben mit Windows-ACL schreibt DSM sie als vererbbaren Eintrag an den obersten Ordner. „Nur lesen“ dort lässt Unterordner mit eigenen Schreibrechten beschreibbar (an einer NAS nachgestellt).
+- Stattdessen je Bereich ein Skript nach dem Muster der neuen Ablage, das die IT-Verwaltung per SSH ausführt. Es setzt an jedem obersten Ordner des Bereichs in der alten Freigabe **einen** Eintrag „Schreiben verweigern“ (`deny`, vererbt auf Ordner und Dateien) für die Gruppe aus den Einstellungen (vorgesehen: alle Konten der Domäne). Verweigert werden Schreiben, Anhängen, Löschen, Attribute schreiben, Rechte ändern und Besitz übernehmen; Lesen bleibt, auch für das Lesekonto und Migration Manager. Die vorhandenen Rechte bleiben unangetastet.
+- Aufrufe: `probe` (ändert nichts), `lock` (setzt den Eintrag, wiederholbar), `check` (prüft, dass der Eintrag an jedem Ordner selbst steht; ein geerbter zählt nicht), `unlock` (entfernt genau diesen Eintrag; Ordner, die inzwischen verschoben sind, zählen als erledigt). Jeder Lauf endet mit `ERGEBNIS <Aufruf> <Kennung> <in Ordnung> <fehlt> <Fehler>`.
+- Seite „Schreibschutz – Schritt für Schritt“ je Bereich: Vorab prüfen · Skript auf die NAS bringen (Kennung aus dem Inhalt, SHA-256 zum Vergleich) · Probelauf · Schreibschutz setzen · Prüfen. Die IT trägt jeweils die Ergebniszeile ein; nur ein passendes Ergebnis schließt den Schritt ab. Steht der Schutz, gilt das festgehaltene Skript, auch wenn sich die Ordner des Bereichs danach ändern; „Aufheben“ setzt die Seite zurück.
+- **Pflicht:** Der Stand „Tag des Umzugs“ lässt sich erst setzen, wenn der Schreibschutz gesetzt und geprüft ist. Die Station „Umgezogen“ nennt ihn als ersten Schritt.
+- fileshift schreibt weiterhin nicht auf die NAS und prüft das Ergebnis nicht selbst. Alle Schritte stehen im Verlauf.
+- **Noch ungeprüft an einer echten NAS:** ob der vererbte Verweigern-Eintrag auch in Unterordnern mit eigenen Schreibrechten gewinnt. Greift er dort nicht, bleibt als Rückfall: am alten Ordner des Bereichs die Vererbung abschalten, nur Leserechte setzen und eigene Einträge darunter entfernen (nicht ohne Schnappschuss umkehrbar).
+- Die früher geplante Automatisierung über die interne DSM-API `SYNO.Core.Share.Permission` entfällt.
 
 ### Ablauf je Bereich
 
@@ -558,19 +562,19 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ### Entschieden (02.12.2026)
 
-| Thema                         | Entscheidung                                                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Ansprache                     | durchgehend „du“                                                                                                                  |
-| Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                         |
-| Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                   |
-| Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                         |
-| Schreibschutz am Stichtag     | offen: Freigabe-Berechtigung reicht bei Ordnern mit eigenen Rechten womöglich nicht; Test an einer Testfreigabe (Abschnitt 11)    |
-| Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
-| Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
-| Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
-| „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen             |
-| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Bereich; nie bei Überschneidung mit einem anderen Ziel                         |
-| Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
+| Thema                         | Entscheidung                                                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ansprache                     | durchgehend „du“                                                                                                                                 |
+| Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                                        |
+| Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                                  |
+| Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                                        |
+| Schreibschutz am Stichtag     | Skript der IT-Verwaltung mit Verweigern-Eintrag je Bereich; Wirkung in Unterordnern mit eigenen Rechten noch an der NAS zu prüfen (Abschnitt 11) |
+| Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                                      |
+| Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                                |
+| Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge                     |
+| „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen                            |
+| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Bereich; nie bei Überschneidung mit einem anderen Ziel                                        |
+| Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal                |
 
 ### Offen
 

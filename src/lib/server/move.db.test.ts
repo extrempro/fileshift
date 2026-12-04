@@ -84,7 +84,8 @@ describe.skipIf(!testDbUrl)('Umzug je Bereich', () => {
 			mappings: 2,
 			targets: 1,
 			targetsReady: 0,
-			openRequests: 0
+			openRequests: 0,
+			writeLocked: false
 		});
 		const list = await m.listMoves();
 		// Einkauf hat Ordner, aber niemanden, der verantwortlich ist

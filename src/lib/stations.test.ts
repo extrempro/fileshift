@@ -25,7 +25,8 @@ const base: StationInput = {
 	targetsReady: 2,
 	phase: 'preparation',
 	cutoverDate: parseDay('2027-03-15'),
-	openRequests: 0
+	openRequests: 0,
+	writeLocked: false
 };
 
 describe('areaStatus', () => {
@@ -69,7 +70,12 @@ describe('areaStatus', () => {
 		expect(at({ phase: 'quiet' })).toMatchObject({
 			current: 'cutover',
 			word: 'Ruhephase',
-			who: 'it'
+			who: 'it',
+			link: 'lock'
+		});
+		expect(at({ phase: 'quiet', writeLocked: true })).toMatchObject({
+			current: 'cutover',
+			link: 'dates'
 		});
 		expect(at({ phase: 'cutover' })).toMatchObject({
 			current: 'done',

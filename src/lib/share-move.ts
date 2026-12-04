@@ -22,6 +22,8 @@ export interface NasSettings {
 	 * steht, hat keinen Zugriff.
 	 */
 	extraEntries: string;
+	/** Wem am Tag des Umzugs das Schreiben in den alten Ordnern verweigert wird, z. B. group:FIRMA-A\\Domain Users */
+	lockPrincipal: string;
 }
 
 export const GROUP_PATTERN_DEFAULT = 'fs-ablage-{bereich}-{recht}';
@@ -32,7 +34,8 @@ export const NAS_DEFAULTS: NasSettings = {
 	accountFormat: '',
 	domain: '',
 	groupPattern: GROUP_PATTERN_DEFAULT,
-	extraEntries: ''
+	extraEntries: '',
+	lockPrincipal: ''
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -48,6 +51,18 @@ const EXTRA_RIGHT: Record<string, AclRight> = {
 	ändern: 'change'
 };
 export const MAX_EXTRA_ENTRIES = 10;
+
+/** Wem verweigert wird, in der Schreibweise von synoacltool: „group:FIRMA-A\\Domain Users“. */
+export function parseLockPrincipal(input: unknown): { value: string; error: string | null } {
+	const text = typeof input === 'string' ? input.trim() : '';
+	if (!text) return { value: '', error: null };
+	if (!/^(user|group):[^:'"\p{Cc}]{1,120}$/u.test(text))
+		return {
+			value: '',
+			error: 'Bitte in der Form „group:Name“ angeben, zum Beispiel group:FIRMA-A\\Domain Users.'
+		};
+	return { value: text, error: null };
+}
 
 /**
  * Liest die weiteren Einträge: je Zeile „group:FIRMA-A\Domain Admins voll“. Der Name darf
@@ -109,6 +124,8 @@ export function parseNasSettings(input: Partial<Record<keyof NasSettings, unknow
 	const extraText = typeof input?.extraEntries === 'string' ? input.extraEntries : '';
 	const extra = parseExtraEntries(extraText);
 	if (extra.errors.length > 0) errors.extraEntries = extra.errors.join(' ');
+	const lock = parseLockPrincipal(input?.lockPrincipal);
+	if (lock.error) errors.lockPrincipal = lock.error;
 	const settings: NasSettings = {
 		volume: errors.volume ? '' : volume,
 		share: errors.share ? '' : share,
@@ -121,7 +138,8 @@ export function parseNasSettings(input: Partial<Record<keyof NasSettings, unknow
 				(e) =>
 					`${e.principal} ${e.right === 'full' ? 'voll' : e.right === 'read' ? 'lesen' : 'aendern'}`
 			)
-			.join('\n')
+			.join('\n'),
+		lockPrincipal: lock.value
 	};
 	return { settings, errors };
 }

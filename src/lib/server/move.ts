@@ -5,7 +5,7 @@ import { areaStatus } from '../stations.ts';
 import { largest, moveLight } from '../storage.ts';
 import { areasOverview } from './area-release.ts';
 import { getDb } from './db/index.ts';
-import { areas, folders, mappings, requests } from './db/schema.ts';
+import { areas, folders, mappings, requests, writeLocks } from './db/schema.ts';
 import { latestScanId } from './mappings.ts';
 import { loadStorage } from './storage.ts';
 
@@ -118,7 +118,7 @@ export async function moveOfArea(areaId: string) {
 /** Je Bereich: Ordner, Ziele in Teams (und wie viele schon angelegt sind), offene Rückfragen. */
 export async function areaWork() {
 	const db = getDb();
-	const [m, r] = await Promise.all([
+	const [m, r, locks] = await Promise.all([
 		db
 			.select({
 				areaId: mappings.areaId,
@@ -133,29 +133,53 @@ export async function areaWork() {
 			.select({ areaId: requests.areaId, n: sql<number>`count(*)::int` })
 			.from(requests)
 			.where(eq(requests.status, 'open'))
-			.groupBy(requests.areaId)
+			.groupBy(requests.areaId),
+		db
+			.select({ areaId: writeLocks.areaId })
+			.from(writeLocks)
+			.where(and(isNotNull(writeLocks.lockedAt), isNotNull(writeLocks.checkedAt)))
 	]);
+	const locked = new Set(locks.map((l) => l.areaId));
 	const open = new Map(r.map((x) => [x.areaId, x.n]));
 	const out = new Map<
 		string,
-		{ mappings: number; targets: number; targetsReady: number; openRequests: number }
+		{
+			mappings: number;
+			targets: number;
+			targetsReady: number;
+			openRequests: number;
+			writeLocked: boolean;
+		}
 	>();
 	for (const x of m) {
 		out.set(x.areaId!, {
 			mappings: x.mappings,
 			targets: x.targets,
 			targetsReady: x.targetsReady,
-			openRequests: open.get(x.areaId!) ?? 0
+			openRequests: open.get(x.areaId!) ?? 0,
+			writeLocked: locked.has(x.areaId!)
 		});
 	}
 	for (const [areaId, n] of open) {
 		if (!out.has(areaId))
-			out.set(areaId, { mappings: 0, targets: 0, targetsReady: 0, openRequests: n });
+			out.set(areaId, {
+				mappings: 0,
+				targets: 0,
+				targetsReady: 0,
+				openRequests: n,
+				writeLocked: locked.has(areaId)
+			});
 	}
 	return out;
 }
 
-const NO_WORK = { mappings: 0, targets: 0, targetsReady: 0, openRequests: 0 };
+const NO_WORK = {
+	mappings: 0,
+	targets: 0,
+	targetsReady: 0,
+	openRequests: 0,
+	writeLocked: false
+};
 
 /** Stationen, Statuswort und nächster Schritt eines Bereichs (für die Seite je Bereich). */
 export async function statusOfArea(areaId: string) {

@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.45.0 · 04.12.2026 · Schreibschutz der alten Ordner – Schritt für Schritt
+
+- Neue Seite je Bereich „Schreibschutz – Schritt für Schritt“: fileshift schreibt ein Skript, das du per SSH auf der NAS ausführst. Es setzt an den alten Ordnern des Bereichs einen Eintrag „Schreiben verweigern“; Lesen bleibt möglich, die vorhandenen Rechte bleiben unangetastet.
+- Schritte: vorab prüfen, Skript auf die NAS bringen, Probelauf, Schreibschutz setzen, prüfen. Mit demselben Skript hebst du den Schutz wieder auf.
+- Der Stand „Tag des Umzugs“ lässt sich erst setzen, wenn der Schreibschutz gesetzt und geprüft ist. Die Seite des Bereichs nennt ihn als ersten Schritt am Tag des Umzugs.
+- Neue Einstellung „Wem am Tag des Umzugs das Schreiben verweigert wird“ (bei „Neue Ablage auf der NAS“).
+- Noch nicht an einer echten NAS geprüft: ob der Schutz auch in Unterordnern mit eigenen Schreibrechten greift. Die Anleitung zur Inbetriebnahme beschreibt den Test dafür.
+
 ## 0.44.0 · 04.12.2026 · Neue Ablage: Bereichsordner erbt nichts, mitgebrachte Rechte werden entfernt
 
 - Der Ordner eines Bereichs in der neuen Ablage erbt nichts mehr vom Hauptordner der Freigabe. Zugriff haben nur die zwei Gruppen des Bereichs und die „weiteren Einträge“ aus den Einstellungen.

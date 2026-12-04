@@ -88,7 +88,7 @@ export const IT_GUIDE: Record<ItPage, ItGuide> = {
 	areaReports: {
 		task: 'Lade nach jedem Lauf die Berichte aus Migration Manager hoch und geh die Fehler durch.',
 		doneWhen: 'Der Abgleich zeigt für jeden Ordner, dass alles angekommen ist.',
-		then: 'Setz beim Bereich den Stand weiter: nach dem letzten Lauf auf „Tag des Umzugs“, am Ende auf „abgeschlossen“.',
+		then: 'Setz beim Bereich den Stand weiter: am Tag des Umzugs nach dem Schreibschutz auf „Tag des Umzugs“, am Ende auf „abgeschlossen“.',
 		target: 'area',
 		targetLabel: 'Zurück zum Bereich'
 	}

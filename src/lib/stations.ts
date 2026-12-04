@@ -79,10 +79,12 @@ export interface StationInput {
 	cutoverDate: Date | null;
 	/** Offene Rückfragen des Bereichs an die IT */
 	openRequests: number;
+	/** Der Schreibschutz der alten Ordner ist gesetzt und geprüft */
+	writeLocked: boolean;
 }
 
 export type NextLink =
-	'setup' | 'people' | 'requests' | 'teams' | 'dates' | 'export' | 'reports' | null;
+	'setup' | 'people' | 'requests' | 'teams' | 'dates' | 'export' | 'lock' | 'reports' | null;
 
 export interface AreaStatus {
 	stations: { key: StationKey; label: string; state: 'done' | 'now' | 'later' }[];
@@ -217,12 +219,22 @@ export function areaStatus(a: StationInput): AreaStatus {
 						linkLabel: 'Tag des Umzugs eintragen'
 					};
 		case 'cutover':
+			if (!a.writeLocked)
+				return {
+					...base,
+					word: word('cutover'),
+					chip: 'wait',
+					who: 'it',
+					next: `Am Tag des Umzugs (${formatDay(a.cutoverDate)}) zuerst: Schreibschutz der alten Ordner setzen und prüfen. Erst danach lässt sich der Stand auf „Tag des Umzugs“ setzen.`,
+					link: 'lock',
+					linkLabel: 'Schreibschutz setzen'
+				};
 			return {
 				...base,
 				word: word('cutover'),
 				chip: 'wait',
 				who: 'it',
-				next: `Am Tag des Umzugs (${formatDay(a.cutoverDate)}): letzter Lauf, neue Ablage verschieben, Mitglieder freischalten. Dann den Stand auf „Tag des Umzugs“ setzen.`,
+				next: 'Der Schreibschutz steht. Setz den Stand auf „Tag des Umzugs“, dann: letzter Lauf, neue Ablage verschieben, Mitglieder freischalten.',
 				link: 'dates',
 				linkLabel: 'Stand setzen'
 			};

@@ -1,3 +1,4 @@
+import { isWriteLocked } from '#lib/server/write-lock.ts';
 import { accountForEntraId, searchPeopleAsAccounts } from '#lib/server/person-search.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
@@ -114,6 +115,12 @@ export const actions = {
 		const actor = guard(locals, params.id);
 		const phase = (await request.formData()).get('phase');
 		if (!isMovePhase(phase)) error(400, 'Ungültige Angabe.');
+		// Am Tag des Umzugs darf in den alten Ordnern niemand mehr schreiben
+		if (phase === 'cutover' && !(await isWriteLocked(params.id)))
+			return fail(400, {
+				moveError:
+					'Vorher muss der Schreibschutz der alten Ordner gesetzt und geprüft sein (Seite „Schreibschutz“).'
+			});
 		const result = await setAreaPhase(params.id, phase);
 		if (!result) error(404, 'Bereich nicht gefunden.');
 		if (result.before !== result.after) {

@@ -51,7 +51,8 @@ describe('Einstellungen zur NAS', () => {
 			domain: 'FIRMA-A',
 			groupPattern: 'fs-ablage-{bereich}-{recht}',
 			extraEntries:
-				'group:FIRMA-A\\Domain Admins voll\ngroup:administrators voll\nuser:FIRMA-A\\svc-sicherung lesen'
+				'group:FIRMA-A\\Domain Admins voll\ngroup:administrators voll\nuser:FIRMA-A\\svc-sicherung lesen',
+			lockPrincipal: ''
 		});
 		expect(missingNasSettings(r.settings)).toEqual([]);
 		// Ohne Eintrag mit Vollzugriff käme die Verwaltung nicht mehr an die Ordner
@@ -108,7 +109,8 @@ describe('Einstellungen zur NAS', () => {
 			accountFormat: '',
 			domain: '',
 			groupPattern: 'fs-ablage-{bereich}-{recht}',
-			extraEntries: ''
+			extraEntries: '',
+			lockPrincipal: ''
 		});
 		expect(parseNasSettings({ share: '..' }).errors.share).toBeDefined();
 		expect(parseNasSettings({ share: "a'b" }).errors.share).toBeDefined();
