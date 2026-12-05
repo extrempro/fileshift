@@ -284,11 +284,20 @@ export async function treeRoots() {
 		return {
 			scanned: false,
 			sources: [],
-			coverage: { folders: 0, assigned: 0, bytes: '0', assignedBytes: '0' }
+			coverage: {
+				folders: 0,
+				assigned: 0,
+				suggested: 0,
+				blocked: 0,
+				bytes: '0',
+				assignedBytes: '0'
+			}
 		};
 	const out = [];
 	let total = 0;
 	let assigned = 0;
+	let suggested = 0;
+	let blocked = 0;
 	let bytes = 0n;
 	let assignedBytes = 0n;
 	for (const s of sourceRows) {
@@ -299,6 +308,8 @@ export async function treeRoots() {
 			for (const n of node.container ? (node.children ?? []) : [node]) {
 				total++;
 				bytes += BigInt(n.bytes);
+				if (n.suggestion) suggested++;
+				if (n.blockers > 0) blocked++;
 				if (n.assignment) {
 					assigned++;
 					assignedBytes += BigInt(n.bytes);
@@ -313,10 +324,90 @@ export async function treeRoots() {
 		coverage: {
 			folders: total,
 			assigned,
+			suggested,
+			blocked,
 			bytes: bytes.toString(),
 			assignedBytes: assignedBytes.toString()
 		}
 	};
+}
+
+export interface FolderHit {
+	sourceId: string;
+	sourceName: string;
+	path: string;
+	name: string;
+	bytes: string;
+	/** Bereich, zu dem der Ordner gehört (eigene Zeile oder über einen Ordner darüber) */
+	areaName: string | null;
+	assigned: boolean;
+}
+
+/** So tief sucht die Namenssuche: Bereiche entstehen aus den oberen Ebenen. */
+export const SEARCH_DEPTH = 4;
+const MAX_HITS = 30;
+
+/**
+ * Ordner nach Namen suchen, für das Suchfeld über dem Baum. Verglichen wird nur der Name
+ * des Ordners selbst, ohne Rücksicht auf Groß- und Kleinschreibung, bis zur Ebene
+ * `SEARCH_DEPTH`. Höher liegende Ordner stehen vorn.
+ */
+export async function searchFolders(query: string): Promise<FolderHit[]> {
+	const q = query.trim().toLowerCase();
+	const scanId = await latestScanId();
+	if (!scanId || q.length < 2) return [];
+	const db = getDb();
+	// Tiefe 0 ist die Quelle selbst; split_part verträgt keine 0
+	const name = sql`lower(split_part(${folders.path}, '/', greatest(${folders.depth}, 1)))`;
+	const [rows, mapped] = await Promise.all([
+		db
+			.select({
+				sourceId: folders.sourceId,
+				sourceName: sources.name,
+				path: folders.path,
+				bytes: folders.bytesTotal
+			})
+			.from(folders)
+			.innerJoin(sources, eq(sources.id, folders.sourceId))
+			.where(
+				and(
+					eq(folders.scanId, scanId),
+					sql`${folders.depth} between 1 and ${SEARCH_DEPTH}`,
+					eq(sources.active, true),
+					sql`position(${q} in ${name}) > 0`
+				)
+			)
+			.orderBy(folders.depth, sources.name, folders.path)
+			.limit(MAX_HITS),
+		db
+			.select({
+				sourceId: mappings.sourceId,
+				sourcePath: mappings.sourcePath,
+				areaName: areas.name
+			})
+			.from(mappings)
+			.leftJoin(areas, eq(areas.id, mappings.areaId))
+	]);
+	return rows.map((r) => {
+		let hit: (typeof mapped)[number] | null = null;
+		for (const m of mapped) {
+			if (
+				m.sourceId === r.sourceId &&
+				(m.sourcePath === r.path || isBelow(r.path, m.sourcePath)) &&
+				(!hit || m.sourcePath.length > hit.sourcePath.length)
+			)
+				hit = m;
+		}
+		return {
+			sourceId: r.sourceId,
+			sourceName: r.sourceName,
+			path: r.path,
+			name: folderName(r.path),
+			bytes: r.bytes.toString(),
+			areaName: hit?.areaName ?? null,
+			assigned: !!hit
+		};
+	});
 }
 
 export interface Pick {

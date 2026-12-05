@@ -9,6 +9,7 @@ import {
 	createAreaFromFolders,
 	dissolveArea,
 	removeFolder,
+	searchFolders,
 	setFolderRole,
 	treeRoots,
 	type Pick
@@ -19,16 +20,29 @@ import {
 	splitFolder,
 	unsplitFolder
 } from '#lib/server/suggestions.ts';
-import { isAddMode, isFolderRole, isPickRole, type AddMode } from '#lib/setup.ts';
+import {
+	isAddMode,
+	isFolderRole,
+	isPickRole,
+	isTreeFilter,
+	type AddMode,
+	type TreeFilter
+} from '#lib/setup.ts';
 
 export async function load({ url, locals }) {
 	const chosen = url.searchParams.get('bereich');
-	const [tree, areas, setup] = await Promise.all([
+	const zeige = url.searchParams.get('zeige');
+	const show: TreeFilter = isTreeFilter(zeige) ? zeige : 'alle';
+	const query = (url.searchParams.get('suche') ?? '').trim().slice(0, 80);
+	// Ein Treffer der Suche: Der Baum klappt den Weg dorthin auf und zeigt den Ordner rechts
+	const focus = parsePick(url.searchParams.get('ordner'));
+	const [tree, areas, setup, hits] = await Promise.all([
 		treeRoots(),
 		areaOptions(),
-		isUuid(chosen) ? areaSetup(chosen) : null
+		isUuid(chosen) ? areaSetup(chosen) : null,
+		query.length >= 2 ? searchFolders(query) : null
 	]);
-	return { tree, areas, setup, isAdmin: isItAdmin(locals.principal) };
+	return { tree, areas, setup, show, query, hits, focus, isAdmin: isItAdmin(locals.principal) };
 }
 
 const MAX_PICKS = 200;

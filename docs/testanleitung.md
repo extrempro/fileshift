@@ -50,10 +50,10 @@ In fileshift:
 
 - [ ] **Prüfbericht** › „Scan starten“ und warten, bis er fertig ist.
 - [ ] **Bereiche einrichten**: `fileshift-test` aufklappen, `Allgemein`, `Vertraulich` und
-      `Alt, Ablage` anhaken, bei `Vertraulich` „Wird zu: Privater Kanal“, bei `Alt, Ablage`
-      „Wird zu: Archiv“ wählen. Name des Bereichs: `Test`. „Neuen Bereich anlegen“.
-- [ ] `Allgemein` aufklappen, `Bleibt` anhaken, „Wird zu: Neue Ablage außerhalb von Teams“, unten
-      den Bereich `Test` wählen und „Hinzufügen“.
+      `Alt, Ablage` anhaken. Rechts unter „Wird zu“ bei `Vertraulich` „Privater Kanal“ und bei
+      `Alt, Ablage` „Archiv“ wählen. Name des Bereichs: `Test`. „Neuen Bereich anlegen“.
+- [ ] `Allgemein` aufklappen, `Bleibt` anhaken, rechts „Neue Ablage außerhalb von Teams“ wählen,
+      darunter den Bereich `Test` wählen und „Hinzufügen“.
 - [ ] Auf der Seite des Bereichs dich selbst als verantwortlich eintragen, eine Frist setzen.
 - [ ] In die Bereichsansicht wechseln und die Schritte 1 bis 4 durchgehen. In Schritt 3 mindestens
       eine weitere Person für das Team und eine für den privaten Kanal eintragen (für Test 9). In

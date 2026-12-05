@@ -260,3 +260,43 @@ export function topMost<T extends { sourceId: string; path: string }>(items: T[]
 		(i) => !items.some((o) => o !== i && o.sourceId === i.sourceId && isBelow(i.path, o.path))
 	);
 }
+
+/** Filter über dem Ordnerbaum auf „Bereiche einrichten“. */
+export const TREE_FILTERS = ['alle', 'offen', 'vorschlag', 'hindernis'] as const;
+export type TreeFilter = (typeof TREE_FILTERS)[number];
+export const isTreeFilter = (v: unknown): v is TreeFilter =>
+	typeof v === 'string' && (TREE_FILTERS as readonly string[]).includes(v);
+
+export const TREE_FILTER_LABEL: Record<TreeFilter, string> = {
+	alle: 'Alle',
+	offen: 'Ohne Bereich',
+	vorschlag: 'Mit Vorschlag',
+	hindernis: 'Mit Hindernissen'
+};
+
+/**
+ * Ob ein Ordner unter dem Filter zu sehen ist. Sammelordner bleiben bei „offen“ und
+ * „vorschlag“ stehen, weil die Ordner darunter zugeordnet werden. Hindernisse zählen
+ * den ganzen Ordner samt allem darunter, der Weg zu ihnen bleibt also sichtbar.
+ */
+export function showsNode(
+	filter: TreeFilter,
+	node: { assigned: boolean; container: boolean; suggested: boolean; blockers: number }
+): boolean {
+	switch (filter) {
+		case 'alle':
+			return true;
+		case 'offen':
+			return node.container || !node.assigned;
+		case 'vorschlag':
+			return node.container || node.suggested;
+		case 'hindernis':
+			return node.blockers > 0;
+	}
+}
+
+/** Die Ordner über einem Ordner, vom obersten an: „A/B/C“ ergibt „A“ und „A/B“. */
+export function ancestors(path: string): string[] {
+	const parts = path.split('/');
+	return parts.slice(1).map((_, i) => parts.slice(0, i + 1).join('/'));
+}

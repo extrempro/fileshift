@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.48.0 · 05.12.2026 · Bereiche einrichten übersichtlicher
+
+- Der Ordnerbaum zeigt je Ordner nur noch eine Zeile: Haken, Name, Größe und ob er schon zu einem Bereich gehört.
+- Alles Weitere steht rechts in einem Feld, das sich danach richtet, was du gerade tust: Ordner anhaken zeigt die Auswahl mit „Wird zu“ und den Knöpfen zum Anlegen; ein Klick auf einen Namen zeigt Größe, Rechte, Hindernisse und Vorschlag; ein geöffneter Bereich zeigt die Vorschau.
+- Die Leiste am unteren Rand und der Abschnitt „Etwas falsch zugeordnet?“ entfallen. Rolle ändern, „Zuordnung aufheben“ und „Bereich auflösen“ stehen jetzt rechts.
+- Neu über dem Baum: Filter „Ohne Bereich“, „Mit Vorschlag“ und „Mit Hindernissen“ mit Zähler und eine Suche nach Ordnernamen.
+
 ## 0.47.1 · 05.12.2026 · Darstellung in der Bereichsansicht wieder mit Wörtern
 
 - In der Bereichsansicht steht die Wahl der Darstellung wieder als „Automatisch“, „Hell“, „Dunkel“. Mit 0.47.0 waren dort versehentlich nur noch Symbole zu sehen.

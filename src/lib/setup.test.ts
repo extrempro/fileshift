@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { MappingTarget } from './mapping.ts';
 import {
 	FOLDER_ROLES,
+	TREE_FILTERS,
+	ancestors,
+	isTreeFilter,
+	showsNode,
 	folderName,
 	isFolderRole,
 	roleOfTarget,
@@ -158,5 +162,35 @@ describe('pickSummary', () => {
 		).toBe(
 			'Es entsteht: 2 Kanäle im Team „Finanzen“: „Löhne“, „Berichte“ (1 privat); ein eigenes Team: „Finanzen“; ein Archiv: „Alt“; 1 Ordner für die neue Ablage: „Programme“.'
 		);
+	});
+});
+
+describe('Filter über dem Baum', () => {
+	const node = (over: Partial<Parameters<typeof showsNode>[1]> = {}) => ({
+		assigned: false,
+		container: false,
+		suggested: false,
+		blockers: 0,
+		...over
+	});
+	it('kennt nur die vier Filter', () => {
+		expect(TREE_FILTERS.every(isTreeFilter)).toBe(true);
+		expect(isTreeFilter('weg')).toBe(false);
+		expect(isTreeFilter(null)).toBe(false);
+	});
+	it('zeigt je Filter die passenden Ordner; Sammelordner bleiben als Weg stehen', () => {
+		expect(showsNode('alle', node({ assigned: true }))).toBe(true);
+		expect(showsNode('offen', node())).toBe(true);
+		expect(showsNode('offen', node({ assigned: true }))).toBe(false);
+		expect(showsNode('offen', node({ assigned: true, container: true }))).toBe(true);
+		expect(showsNode('vorschlag', node({ suggested: true }))).toBe(true);
+		expect(showsNode('vorschlag', node())).toBe(false);
+		expect(showsNode('vorschlag', node({ container: true }))).toBe(true);
+		expect(showsNode('hindernis', node({ blockers: 2 }))).toBe(true);
+		expect(showsNode('hindernis', node({ container: true }))).toBe(false);
+	});
+	it('nennt die Ordner über einem Ordner', () => {
+		expect(ancestors('A')).toEqual([]);
+		expect(ancestors('A/B/C')).toEqual(['A', 'A/B']);
 	});
 });

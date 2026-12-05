@@ -93,7 +93,13 @@ describe.skipIf(!testDbUrl)('Bereiche einrichten', () => {
 		expect(root.children!.map((c) => c.name)).toEqual(['50%_Rabatt', 'Einkauf', 'Finanzen']);
 		const fin = root.children!.find((c) => c.name === 'Finanzen')!;
 		expect(fin).toMatchObject({ blockers: 2, rights: null, hasChildren: true, bytes: '3000' });
-		expect(tree.coverage).toEqual({ folders: 3, assigned: 0, bytes: '5000', assignedBytes: '0' });
+		expect(tree.coverage).toMatchObject({
+			folders: 3,
+			assigned: 0,
+			blocked: 1,
+			bytes: '5000',
+			assignedBytes: '0'
+		});
 
 		const deeper = (await treeChildren(ids.src, 'Abt/Finanzen'))!;
 		expect(deeper.map((c) => [c.name, c.blockers, c.old, c.ownRights])).toEqual([
@@ -101,6 +107,20 @@ describe.skipIf(!testDbUrl)('Bereiche einrichten', () => {
 			['Uralt', 0, true, false]
 		]);
 		expect(await treeChildren(ids.src, 'Gibt/Es/Nicht')).toEqual([]);
+	});
+
+	it('sucht Ordner nach Namen, ohne Groß- und Kleinschreibung und ohne Platzhalter', async () => {
+		const { searchFolders } = await import('./setup.ts');
+		expect(await searchFolders('f')).toEqual([]);
+		const hits = await searchFolders(' finan ');
+		expect(hits.map((h) => [h.path, h.assigned, h.areaName])).toEqual([
+			['Abt/Finanzen', false, null]
+		]);
+		// Nur der Name des Ordners zählt, nicht der Weg dorthin
+		expect((await searchFolders('abt')).map((h) => h.path)).toEqual(['Abt']);
+		// Prozentzeichen und Unterstrich sind gewöhnliche Zeichen
+		expect((await searchFolders('50%_')).map((h) => h.path)).toEqual(['Abt/50%_Rabatt']);
+		expect(await searchFolders('%%')).toEqual([]);
 	});
 
 	it('legt einen Bereich aus einem Ordner an: Er wird das Team', async () => {

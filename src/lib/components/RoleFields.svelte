@@ -6,8 +6,8 @@
 		type FolderRole
 	} from '#lib/setup.ts';
 	import type { MappingTarget } from '#lib/mapping.ts';
-	// Rolle eines zugeordneten Ordners, direkt am Ordner im Baum. Kein eigenes Formular: Die Felder
-	// gehören zum Formular des Baums; der Knopf nennt Bereich und Zuordnung.
+	// Rolle eines zugeordneten Ordners. Kein eigenes Formular: Die Felder gehören zum Formular
+	// des Baums (`form`); der Knopf nennt Bereich und Zuordnung.
 	let {
 		areaId,
 		mappingId,
@@ -17,6 +17,7 @@
 		names,
 		teamName,
 		keep = '',
+		form = undefined,
 		locked = false,
 		error = ''
 	}: {
@@ -31,6 +32,8 @@
 		/** Name des Teams des Bereichs, als Vorgabe für Kanäle */
 		teamName: string;
 		keep?: string;
+		/** Kennung des Formulars, zu dem die Felder gehören, wenn sie außerhalb davon stehen */
+		form?: string;
 		/** Das Ziel ist schon angelegt: nichts mehr zu ändern */
 		locked?: boolean;
 		error?: string;
@@ -45,7 +48,7 @@
 	<div class="fields">
 		<label>
 			Wird zu
-			<select name="role-{mappingId}" bind:value={chosen} disabled={locked}>
+			<select name="role-{mappingId}" {form} bind:value={chosen} disabled={locked}>
 				{#each FOLDER_ROLES as r (r)}
 					<option value={r}>
 						{r === 'inherit' ? 'Ordner im Kanal (nichts Eigenes)' : FOLDER_ROLE_LABEL[r]}
@@ -59,6 +62,7 @@
 				<input
 					type="text"
 					name="team-{mappingId}"
+					{form}
 					maxlength="120"
 					disabled={locked}
 					value={chosen === 'archive'
@@ -79,6 +83,7 @@
 				<input
 					type="text"
 					name="channel-{mappingId}"
+					{form}
 					maxlength="50"
 					disabled={locked}
 					value={target?.channelName || names.channel}
@@ -89,6 +94,7 @@
 			<button
 				class="btn btn-secondary"
 				type="submit"
+				{form}
 				formaction="?/rolle{keep}"
 				name="rolle"
 				value="{areaId}/{mappingId}"
@@ -107,10 +113,6 @@
 <style>
 	.role {
 		margin: 8px 0 4px;
-		padding: 10px 12px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg);
 	}
 	.fields {
 		display: flex;

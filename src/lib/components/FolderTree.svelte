@@ -1,54 +1,59 @@
 <script lang="ts">
-	import RoleFields from './RoleFields.svelte';
 	import { tick, untrack } from 'svelte';
 	import FolderTree from './FolderTree.svelte';
 	import { resolve } from '$app/paths';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
-	import { FOLDER_ROLE_LABEL, PICK_ROLES } from '#lib/setup.ts';
+	import { FOLDER_ROLE_LABEL, showsNode, type TreeFilter } from '#lib/setup.ts';
 	import type { TreeNode } from '#lib/server/setup.ts';
-	// Ordnerbaum zum Einrichten der Bereiche. Unterordner werden beim Aufklappen nachgeladen.
+	// Ordnerbaum zum Einrichten der Bereiche: je Ordner eine Zeile. Einzelheiten und alles, was
+	// sich am Ordner tun lässt, zeigt die Seite rechts, sobald der Name angeklickt ist.
+	// Unterordner werden beim Aufklappen nachgeladen.
 	let {
 		nodes,
 		level = 1,
-		onlyOpen = false,
+		show = 'alle',
 		readonly = false,
 		currentArea = null,
 		keep = '',
 		onrefresh,
-		edit = null
+		reveal = [],
+		selected = null,
+		onselect
 	}: {
 		nodes: TreeNode[];
 		level?: number;
-		/** Nur zeigen, was noch keinen Bereich hat */
-		onlyOpen?: boolean;
+		/** Filter über dem Baum */
+		show?: TreeFilter;
 		readonly?: boolean;
 		/** Der Bereich, der rechts geöffnet ist: seine Ordner sind hervorgehoben */
 		currentArea?: string | null;
-		/** Hängt an jede Aktion, damit der geöffnete Bereich offen bleibt ("&bereich=…") */
+		/** Hängt an jede Aktion, damit Bereich und Filter bleiben ("&bereich=…") */
 		keep?: string;
 		/** Wird gerufen, wenn nachgeladene Unterordner neu vom Server gekommen sind */
 		onrefresh?: () => void;
-		/** Geöffneter Bereich: Seine Ordner zeigen die Rolle zum Ändern und sind aufgeklappt */
-		edit?: {
-			areaId: string;
-			teamName: string;
-			/** "Quelle/Pfad" aller Ordner, die aufgeklappt sein sollen */
-			reveal: string[];
-			error: { id: string; text: string } | null;
-		} | null;
+		/** "Quelle/Pfad" aller Ordner, die aufgeklappt sein sollen */
+		reveal?: string[];
+		/** "Quelle/Pfad" des Ordners, dessen Einzelheiten rechts stehen */
+		selected?: string | null;
+		/** Ordner gewählt (`byUser`) oder nach einer Änderung neu vom Server gekommen */
+		onselect?: (node: TreeNode, byUser: boolean) => void;
 	} = $props();
 
 	let open = $state<Record<string, boolean>>({});
 	let loaded = $state<Record<string, TreeNode[]>>({});
 	let busy = $state<Record<string, boolean>>({});
 	let failed = $state<Record<string, boolean>>({});
-	// Angehakte Ordner: Dort lässt sich gleich wählen, was daraus wird
-	let ticked = $state<Record<string, boolean>>({});
 
 	const isOpen = (n: TreeNode) => open[n.path] ?? !!n.children;
 	const kids = (n: TreeNode) => loaded[n.path] ?? n.children ?? null;
 	const pickValue = (n: TreeNode) => `${n.sourceId}/${n.path}`;
-	const day = (d: Date | null) => (d ? new Date(d).toLocaleDateString('de-DE') : '–');
+	const visible = (n: TreeNode) =>
+		showsNode(show, {
+			assigned: !!n.assignment,
+			container: n.container,
+			suggested: !!n.suggestion,
+			blockers: n.blockers
+		});
 
 	async function fetchKids(n: TreeNode): Promise<TreeNode[]> {
 		const url = `${resolve('/api/ordner')}?quelle=${n.sourceId}&pfad=${encodeURIComponent(n.path)}`;
@@ -73,18 +78,27 @@
 		}
 	}
 
-	// Ordner des geöffneten Bereichs sollen sichtbar sein: den Weg dorthin einmal aufklappen
+	// Ordner des geöffneten Bereichs und ein Treffer der Suche sollen sichtbar sein:
+	// den Weg dorthin einmal aufklappen
 	const revealed: Record<string, true> = {};
 	$effect(() => {
-		const want = edit?.reveal ?? [];
+		const want = reveal;
 		for (const n of nodes) {
-			const key = `${n.sourceId}/${n.path}`;
+			const key = pickValue(n);
 			if (!want.includes(key) || revealed[key]) continue;
 			revealed[key] = true;
 			untrack(() => {
 				if (!isOpen(n)) void toggle(n);
 			});
 		}
+	});
+
+	// Der gewählte Ordner: Kommt er (neu) vom Server, bekommt die Seite den aktuellen Stand
+	$effect(() => {
+		const want = selected;
+		if (!want) return;
+		const hit = nodes.find((n) => pickValue(n) === want);
+		if (hit) untrack(() => onselect?.(hit, false));
 	});
 
 	// Nach einer Änderung kommen die Ordner neu vom Server: Nachgeladene Unterordner dann auch
@@ -114,15 +128,14 @@
 <ul class="level" role={level === 1 ? 'tree' : 'group'}>
 	{#each nodes as n (n.path)}
 		{@const a = n.assignment}
-		{@const hidden = onlyOpen && !!a && !n.container}
-		{#if !hidden}
+		{#if visible(n)}
 			<li
 				role="treeitem"
 				aria-expanded={n.hasChildren ? isOpen(n) : undefined}
-				aria-selected="false"
+				aria-selected={selected === pickValue(n)}
 				class:mine={!!a && a.areaId === currentArea && currentArea !== null}
 			>
-				<div class="row">
+				<div class="row" class:sel={selected === pickValue(n)}>
 					{#if n.hasChildren}
 						<button
 							type="button"
@@ -142,140 +155,110 @@
 							name="ordner"
 							value={pickValue(n)}
 							aria-label="{n.name} auswählen"
-							onchange={(e) => (ticked[n.path] = e.currentTarget.checked)}
 						/>
 					{:else}
 						<span class="nocheck" aria-hidden="true"></span>
 					{/if}
 
-					<div class="body">
-						<div class="line">
-							<span class="name">{n.name}</span>
-							{#if n.container}
-								<span class="mark">Sammelordner</span>
-							{:else if a}
-								<span class="mark area" class:via={!a.own}>
-									{a.areaName ?? 'ohne Bereich'} · {a.own
-										? FOLDER_ROLE_LABEL[a.role]
-										: 'kommt mit dem Ordner darüber'}
-								</span>
-							{:else}
-								<span class="mark none">ohne Bereich</span>
-							{/if}
-							{#if n.old}<span
-									class="mark old"
-									title="Über 90 % der Dateien sind seit drei Jahren unverändert"
-								>
-									alt
-								</span>{/if}
-							{#if n.blockers > 0}
-								<span class="mark stop">
-									{formatNumber(n.blockers)}
-									{n.blockers === 1 ? 'Hindernis' : 'Hindernisse'}
-								</span>
-							{/if}
-						</div>
-						<div class="meta">
-							{formatBytes(Number(n.bytes))} · {formatNumber(n.files)}
-							{n.files === 1 ? 'Datei' : 'Dateien'} · zuletzt geändert {day(n.lastModifiedAt)}
-							{#if n.rights}
-								· Rechte:
-								{#each n.rights as r, i (i)}{i > 0 ? ', ' : ' '}{r.name} ({r.right}){/each}{n.moreRights >
-								0
-									? ` und ${n.moreRights} weitere`
-									: ''}
-							{:else}
-								· Rechte wie der Ordner darüber
-							{/if}
-						</div>
-						{#if ticked[n.path] && !readonly && !n.container && !a?.own}
-							<label class="becomes">
-								Wird zu
-								<select name="rolle-{pickValue(n)}">
-									<option value="">Vorschlag von fileshift</option>
-									{#each PICK_ROLES as r (r)}<option value={r}>
-											{FOLDER_ROLE_LABEL[r]}
-										</option>{/each}
-								</select>
-							</label>
+					<span class="what">
+						<button
+							type="button"
+							class="name"
+							onclick={() => onselect?.(n, true)}
+							title="Einzelheiten zu „{n.name}“ rechts zeigen"
+						>
+							{n.name}
+						</button>
+						{#if n.suggestion}<span class="mark hint">Vorschlag</span>{/if}
+						{#if n.old}
+							<span
+								class="mark old"
+								title="Über 90 % der Dateien sind seit drei Jahren unverändert"
+							>
+								alt
+							</span>
 						{/if}
-						{#if edit && a?.own && a.mappingId && a.areaId === edit.areaId}
-							<RoleFields
-								areaId={edit.areaId}
-								mappingId={a.mappingId}
-								name={n.name}
-								role={a.role}
-								target={a.target}
-								names={a.names}
-								teamName={edit.teamName}
-								{keep}
-								locked={readonly || a.locked}
-								error={edit.error?.id === a.mappingId ? edit.error.text : ''}
-							/>
+						{#if n.blockers > 0}
+							<span class="mark stop">
+								{formatNumber(n.blockers)}
+								{n.blockers === 1 ? 'Hindernis' : 'Hindernisse'}
+							</span>
 						{/if}
-						{#if !readonly}
-							<div class="acts">
-								{#if n.suggestion}
-									<span class="small">
-										Vorschlag: {n.suggestion.kind === 'archive' ? 'Archiv' : 'Team'} „{n.suggestion
-											.teamName}“{n.suggestion.channels > 0
-											? ` mit ${n.suggestion.channels} ${n.suggestion.channels === 1 ? 'privatem Kanal' : 'privaten Kanälen'}`
-											: ''}
-									</span>
-									<button
-										class="linkbtn"
-										type="submit"
-										formaction="?/vorschlag{keep}"
-										name="vorschlag"
-										value={pickValue(n)}
-									>
-										Übernehmen
-									</button>
-								{/if}
-								{#if a?.own && a.mappingId && !a.locked}
-									<button
-										class="linkbtn"
-										type="submit"
-										formaction="?/aufheben{keep}"
-										formnovalidate
-										name="aufheben"
-										value={a.mappingId}
-										title="Der Ordner steht danach wieder ohne Bereich da"
-									>
-										Zuordnung aufheben<span class="visually-hidden">: {n.name}</span>
-									</button>
-								{/if}
-								{#if n.container}
-									<button
-										class="linkbtn"
-										type="submit"
-										formaction="?/einzeln{keep}"
-										name="sammel"
-										value={pickValue(n)}
-									>
-										Kein Sammelordner
-									</button>
-								{:else if !a && n.hasChildren}
-									<button
-										class="linkbtn"
-										type="submit"
-										formaction="?/sammel{keep}"
-										name="sammel"
-										value={pickValue(n)}
-										title="Zugeordnet werden dann die Ordner darunter, nicht dieser Ordner selbst"
-									>
-										Als Sammelordner behandeln
-									</button>
-								{/if}
-							</div>
-						{/if}
-						{#if failed[n.path]}
-							<p class="err" role="alert">
-								Die Unterordner ließen sich nicht laden. Bitte noch einmal aufklappen.
-							</p>
-						{/if}
-					</div>
+					</span>
+					<span class="size">{formatBytes(Number(n.bytes))}</span>
+					{#if n.container}
+						<span class="mark state">Sammelordner</span>
+					{:else if a}
+						<span
+							class="mark state area"
+							class:via={!a.own}
+							title={a.own
+								? `${a.areaName ?? 'ohne Bereich'} · ${FOLDER_ROLE_LABEL[a.role]}`
+								: 'Kommt mit dem Ordner darüber'}
+						>
+							{a.areaName ?? 'ohne Bereich'} · {a.own ? FOLDER_ROLE_LABEL[a.role] : 'kommt mit'}
+						</span>
+					{:else}
+						<span class="mark state none">ohne Bereich</span>
+					{/if}
 				</div>
+				{#if !readonly}
+					<!-- Ohne JavaScript gibt es rechts keine Einzelheiten: Dann stehen die Knöpfe am Ordner -->
+					<noscript>
+						<div class="acts">
+							{#if n.suggestion}
+								<button
+									class="linkbtn"
+									type="submit"
+									formaction="?/vorschlag{keep}"
+									name="vorschlag"
+									value={pickValue(n)}
+								>
+									Vorschlag übernehmen: {n.suggestion.kind === 'archive' ? 'Archiv' : 'Team'} „{n
+										.suggestion.teamName}“
+								</button>
+							{/if}
+							{#if a?.own && a.mappingId && !a.locked}
+								<button
+									class="linkbtn"
+									type="submit"
+									formaction="?/aufheben{keep}"
+									formnovalidate
+									name="aufheben"
+									value={a.mappingId}
+								>
+									Zuordnung aufheben<span class="visually-hidden">: {n.name}</span>
+								</button>
+							{/if}
+							{#if n.container}
+								<button
+									class="linkbtn"
+									type="submit"
+									formaction="?/einzeln{keep}"
+									name="sammel"
+									value={pickValue(n)}
+								>
+									Kein Sammelordner
+								</button>
+							{:else if !a && n.hasChildren}
+								<button
+									class="linkbtn"
+									type="submit"
+									formaction="?/sammel{keep}"
+									name="sammel"
+									value={pickValue(n)}
+								>
+									Als Sammelordner behandeln
+								</button>
+							{/if}
+						</div>
+					</noscript>
+				{/if}
+				{#if failed[n.path]}
+					<p class="err indent" role="alert">
+						Die Unterordner ließen sich nicht laden. Bitte noch einmal aufklappen.
+					</p>
+				{/if}
 				{#if n.hasChildren && isOpen(n) && kids(n)}
 					{#if kids(n)!.length === 0}
 						<p class="muted small indent">Keine Unterordner im letzten Scan.</p>
@@ -283,12 +266,14 @@
 						<FolderTree
 							nodes={kids(n)!}
 							level={level + 1}
-							{onlyOpen}
+							{show}
 							{readonly}
 							{currentArea}
 							{keep}
 							{onrefresh}
-							{edit}
+							{reveal}
+							{selected}
+							{onselect}
 						/>
 					{/if}
 				{/if}
@@ -317,11 +302,26 @@
 		background: var(--info-soft);
 	}
 	.row {
-		display: flex;
-		gap: 6px;
-		align-items: flex-start;
-		padding: 7px 6px;
+		display: grid;
+		grid-template-columns: 26px 18px minmax(0, 1fr) 76px 190px;
+		gap: 2px 8px;
+		align-items: center;
+		padding: 3px 6px;
 		border-radius: 6px;
+		min-height: 36px;
+	}
+	@media (max-width: 640px) {
+		.row {
+			grid-template-columns: 26px 18px minmax(0, 1fr) auto;
+		}
+		.row .state {
+			grid-column: 3 / -1;
+			justify-self: start;
+		}
+	}
+	.row.sel {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
 	}
 	.twist {
 		flex: 0 0 26px;
@@ -341,46 +341,35 @@
 		background: var(--neutral-soft);
 		color: var(--text);
 	}
-	input[type='checkbox'],
-	.nocheck {
-		flex: 0 0 18px;
-		margin-top: 5px;
+	input[type='checkbox'] {
+		margin: 0;
 	}
-	.body {
-		flex: 1;
+	.what {
 		min-width: 0;
-	}
-	.line {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 8px;
+		gap: 2px 8px;
 		align-items: center;
 	}
 	.name {
+		border: 0;
+		background: none;
+		padding: 2px 0;
+		font: inherit;
 		font-weight: 600;
+		color: var(--text);
+		text-align: left;
+		cursor: pointer;
 		overflow-wrap: anywhere;
 	}
-	.becomes {
-		display: flex;
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px;
-		margin: 6px 0 2px;
-		font-size: 13px;
-		font-weight: 600;
+	.name:hover {
+		text-decoration: underline;
 	}
-	.becomes select {
-		width: auto;
-		max-width: 100%;
-		flex: 0 1 auto;
-		min-height: 34px;
-		padding-block: 2px;
-	}
-	.meta {
+	.size {
+		text-align: right;
 		font-size: 12.5px;
 		color: var(--text-muted);
-		overflow-wrap: anywhere;
+		white-space: nowrap;
 	}
 	.mark {
 		font-size: 11.5px;
@@ -389,6 +378,13 @@
 		border-radius: 999px;
 		background: var(--neutral-soft);
 		color: var(--text-muted);
+		white-space: nowrap;
+	}
+	.mark.state {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		text-align: center;
 	}
 	.mark.area {
 		background: var(--ok-soft);
@@ -400,7 +396,8 @@
 		color: var(--text-muted);
 		font-weight: 500;
 	}
-	.mark.none {
+	.mark.none,
+	.mark.hint {
 		background: var(--info-soft);
 		color: var(--info-text);
 	}
@@ -416,8 +413,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 12px;
-		align-items: center;
-		margin-top: 2px;
+		margin: 0 0 6px 58px;
 	}
 	.linkbtn {
 		border: 0;
