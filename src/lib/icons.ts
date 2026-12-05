@@ -29,7 +29,13 @@ export const ICONS = {
 	refresh: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5',
 	folder: 'M3 6h6l2 3h10v10H3z',
 	trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
-	download: 'M12 4v11M7 11l5 5 5-5M5 20h14'
+	download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+	sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+	moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+	contrast: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18M12 8h7.9M12 12h9M12 16h7.9',
+	logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+	collapse: 'M11 7l-5 5 5 5M18 7l-5 5 5 5',
+	expand: 'M13 7l5 5-5 5M6 7l5 5-5 5'
 } as const;
 
 export type IconName = keyof typeof ICONS;

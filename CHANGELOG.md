@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.47.0 · 05.12.2026 · Menü unten kompakter
+
+- Der untere Bereich im Menü der IT-Ansicht ist etwa halb so hoch: Name, darunter Rolle und Version, darunter eine Zeile mit Knöpfen für Darstellung, Abmelden und Einklappen.
+- Der Knopf zum Einklappen sitzt jetzt dort statt oben neben dem Logo.
+- Im eingeklappten Menü bleiben Darstellung, Abmelden und Ausklappen erreichbar. Die Darstellung ist dort ein Knopf, der bei jedem Klick weiterschaltet: Automatisch, Hell, Dunkel.
+
 ## 0.46.1 · 05.12.2026 · „Bereiche einrichten“ schneller
 
 - Der Ordnerbaum zählt die offenen Blocker je Ordner jetzt über einen eigenen kleinen Index und merkt sich die Zahlen für 30 Sekunden. Nach „Speichern“, „Hinzufügen“ oder „Zuordnung aufheben“ lädt die Seite dadurch deutlich schneller neu.

@@ -104,16 +104,6 @@
 	<nav aria-label="Hauptnavigation" class:collapsed>
 		<div class="brand">
 			<Logo /> <span class="text">fileshift</span>
-			<button
-				type="button"
-				class="fold"
-				onclick={toggleMenu}
-				aria-expanded={!collapsed}
-				aria-label={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
-				title={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
-			>
-				<span aria-hidden="true">{collapsed ? '»' : '«'}</span>
-			</button>
 		</div>
 		<a
 			href={resolve('/it')}
@@ -145,13 +135,27 @@
 		{/each}
 		<div class="foot">
 			<div class="who">
-				{data.user.displayName}<br /><span>{data.isAdmin ? 'IT-Verwaltung' : 'IT-Lesen'}</span>
+				{data.user.displayName}<br />
+				<span>{data.isAdmin ? 'IT-Verwaltung' : 'IT-Lesen'} · Version {__APP_VERSION__}</span>
 			</div>
-			<ThemeSwitch theme={data.theme} />
-			<form method="POST" action="/abmelden">
-				<button type="submit" class="logout">Abmelden</button>
-			</form>
-			<p class="version">fileshift Version {__APP_VERSION__}</p>
+			<div class="tools">
+				<ThemeSwitch theme={data.theme} single={collapsed} />
+				<form method="POST" action="/abmelden">
+					<button type="submit" class="tool" title="Abmelden" aria-label="Abmelden">
+						<Icon name="logout" />
+					</button>
+				</form>
+				<button
+					type="button"
+					class="tool fold"
+					onclick={toggleMenu}
+					aria-expanded={!collapsed}
+					aria-label={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
+					title={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
+				>
+					<Icon name={collapsed ? 'expand' : 'collapse'} />
+				</button>
+			</div>
 		</div>
 	</nav>
 	<main id="inhalt" tabindex="-1" class="page">
@@ -257,54 +261,51 @@
 		margin-top: auto;
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 		/* Klebt unten, auch wenn das Menü höher ist als das Fenster */
 		position: sticky;
 		bottom: 0;
 		background: var(--nav-bg);
 		border-top: 1px solid #2c323c;
 		margin-inline: -14px;
-		padding: 14px 24px 20px;
+		padding: 10px 16px 12px;
 	}
 	.who {
 		color: #fff;
 		font-size: 13px;
 		font-weight: 500;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
 	}
 	.who span {
 		color: #98a2b3;
 		font-size: 12px;
 		font-weight: 400;
 	}
-	.version {
-		margin: 0;
-		color: #98a2b3;
-		font-size: 12px;
-		text-align: center;
+	.tools {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 	}
-	.logout {
-		width: 100%;
-		min-height: 40px;
-		border: 1px solid #3d4450;
-		background: transparent;
-		color: var(--nav-text);
-		border-radius: 8px;
-		font-family: inherit;
-		cursor: pointer;
-	}
-	.fold {
+	.tools form {
 		margin-left: auto;
-		width: 28px;
-		height: 28px;
+		display: flex;
+	}
+	.tools :global(.switch) {
+		margin-left: 0;
+	}
+	.tool {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
 		border: 1px solid #3d4450;
-		border-radius: 6px;
+		border-radius: 8px;
 		background: transparent;
 		color: var(--nav-text);
-		font: inherit;
-		line-height: 1;
 		cursor: pointer;
 	}
-	.fold:hover {
+	.tool:hover {
 		background: var(--nav-active);
 		color: #fff;
 	}
@@ -327,7 +328,17 @@
 			flex-direction: column;
 			padding: 4px 0 12px;
 		}
-		.collapsed .fold {
+		.collapsed .foot {
+			margin-inline: -10px;
+			padding: 10px 0 12px;
+		}
+		.collapsed .who {
+			display: none;
+		}
+		.collapsed .tools {
+			flex-direction: column;
+		}
+		.collapsed .tools form {
 			margin-left: 0;
 		}
 		.collapsed a {
@@ -341,8 +352,7 @@
 			padding-top: 8px;
 			border-top: 1px solid #2c323c;
 		}
-		.collapsed .group-label,
-		.collapsed .foot {
+		.collapsed .group-label {
 			display: none;
 		}
 		.collapsed .count {

@@ -80,7 +80,7 @@ Anmelden, „Abgemeldet“ und „Kein Zugriff“ teilen sich einen Rahmen (`Ent
 
 ## Menü der IT-Ansicht
 
-Das Menü lässt sich einklappen (Knopf oben im Menü, `aria-expanded`). Eingeklappt zeigt es nur die Symbole; die Namen bleiben für Screenreader erhalten und erscheinen als Tooltip. Die Vorliebe steht im Cookie `fileshift-menue` (nur „auf“ oder „zu“, keine Angaben zur Person), damit die Seite schon vom Server passend kommt. Auf schmalen Bildschirmen ist das Menü immer ausgeklappt.
+Das Menü lässt sich einklappen (Knopf unten im Menü neben Darstellung und Abmelden, `aria-expanded`). Die Knöpfe dort zeigen nur Symbole und tragen ihren Namen als `aria-label` und Tooltip. Eingeklappt bleiben Darstellung (ein Knopf, der weiterschaltet), Abmelden und Ausklappen sichtbar. Eingeklappt zeigt das Menü nur die Symbole; die Namen bleiben für Screenreader erhalten und erscheinen als Tooltip. Die Vorliebe steht im Cookie `fileshift-menue` (nur „auf“ oder „zu“, keine Angaben zur Person), damit die Seite schon vom Server passend kommt. Auf schmalen Bildschirmen ist das Menü immer ausgeklappt.
 
 ## Nur die Seite scrollt
 
