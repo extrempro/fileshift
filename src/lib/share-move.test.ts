@@ -22,6 +22,7 @@ import {
 	groupName,
 	groupPowerShell,
 	groupSlug,
+	psQuote,
 	isScriptSafePath,
 	missingNasSettings,
 	parseExtraEntries,
@@ -196,6 +197,19 @@ describe('Gruppen je Bereich', () => {
 				"New-ADGroup -Name 'fs-b-lesen' -SamAccountName 'fs-b-lesen' -GroupScope Global -GroupCategory Security -Description 'B'"
 			].join('\n')
 		);
+	});
+});
+
+describe('Werte für PowerShell', () => {
+	it('lässt keinen Wert aus den Anführungszeichen ausbrechen', () => {
+		expect(psQuote("Bereich 'A'")).toBe("'Bereich ''A'''");
+		// PowerShell liest auch typografische Anführungszeichen als einfaches Anführungszeichen
+		expect(psQuote('X\u2019; Start-Process calc; \u2018')).toBe("'X''; Start-Process calc; '''");
+		expect(psQuote('a\u201ab\u201bc')).toBe("'a''b''c'");
+		// Ein Wert beendet nie die Zeile
+		expect(psQuote('a\nRemove-ADGroup x\r\u2028b')).toBe("'a Remove-ADGroup x  b'");
+		// Sonst bleibt der Text, wie er ist
+		expect(psQuote('Einkauf & Lager „Süd“ $(x) `y`')).toBe("'Einkauf & Lager „Süd“ $(x) `y`'");
 	});
 });
 

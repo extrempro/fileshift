@@ -11,7 +11,7 @@ import { canWorkInArea } from '#lib/server/auth/access.ts';
 import { requireOpenArea } from '#lib/server/area-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
-import { validateRequestText } from '#lib/server/requests.ts';
+import { allowRequest, TOO_MANY_REQUESTS, validateRequestText } from '#lib/server/requests.ts';
 import { listSources } from '#lib/server/sources.ts';
 import { teamsPreview } from '#lib/setup.ts';
 
@@ -105,6 +105,13 @@ export const actions = {
 		const problem = validateRequestText(text);
 		if (problem)
 			return fail(400, { wishError: problem, wishFor: mappingId, wishText: text.slice(0, 2000) });
+		if (!allowRequest(actor)) {
+			return fail(429, {
+				wishError: TOO_MANY_REQUESTS,
+				wishFor: mappingId,
+				wishText: text.slice(0, 2000)
+			});
+		}
 		const row = await requestChange(params.id, mappingId, text, actor);
 		if (!row) return fail(400, { error: 'Für diese Zeile kann kein Wunsch mehr gemeldet werden.' });
 		await audit({

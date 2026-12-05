@@ -78,4 +78,14 @@ describe('safeReturnTo', () => {
 		expect(safeReturnTo('/it\nX')).toBe('/');
 		expect(safeReturnTo(null)).toBe('/');
 	});
+
+	it('lässt nur druckbares ASCII durch (sonst scheitert die Weiterleitung)', () => {
+		expect(safeReturnTo('/it/pruefbericht?suche=M%C3%BCller&seite=2')).toBe(
+			'/it/pruefbericht?suche=M%C3%BCller&seite=2'
+		);
+		expect(safeReturnTo('/€uro')).toBe('/');
+		expect(safeReturnTo('/a\u007fb')).toBe('/');
+		expect(safeReturnTo('/a b')).toBe('/');
+		expect(safeReturnTo('/a\tb')).toBe('/');
+	});
 });

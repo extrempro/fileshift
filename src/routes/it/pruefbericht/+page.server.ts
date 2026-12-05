@@ -1,3 +1,4 @@
+import { pageNumber } from '#lib/server/request-guard.ts';
 import { error, fail } from '@sveltejs/kit';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
@@ -27,7 +28,7 @@ export async function load({ url, locals }) {
 
 	const scanId = state.latest.id;
 	const filters = parseFilters(url.searchParams);
-	const page = Math.max(1, Number(url.searchParams.get('seite')) || 1);
+	const page = pageNumber(url.searchParams.get('seite'));
 	const selectedId = url.searchParams.get('fund');
 	const [numbers, list, options, selected] = await Promise.all([
 		kpis(scanId),

@@ -160,8 +160,25 @@ export const SEVERITY_LABEL: Record<string, string> = {
 	excluded: 'Ausgeschlossen'
 };
 
+/** Eigener Schlüssel der Liste? `constructor`, `__proto__` und Ähnliches zählen nicht. */
+const own = (list: object, key: string) => Object.hasOwn(list, key);
+
+/** Ist das eine bekannte Stufe (Blocker, Warnung, Ausgeschlossen)? */
+export const isSeverity = (value: string) => own(SEVERITY_LABEL, value);
+/** Ist das eine Art von Funden, die die Bereiche in Schritt 2 bearbeiten? */
+export const isAreaRule = (rule: string) => own(AREA_RULES, rule);
+/** Ist das eine Art von Sonderfällen (Schritt 4)? */
+export const isSpecialRule = (rule: string) => own(SPECIAL_RULES, rule);
+
 export function ruleInfo(rule: string): RuleInfo {
-	return RULES[rule] ?? { category: 'name', label: rule, problem: '', fix: '' };
+	return (
+		(own(RULES, rule) ? RULES[rule] : undefined) ?? {
+			category: 'name',
+			label: rule,
+			problem: '',
+			fix: ''
+		}
+	);
 }
 
 export function rulesOfCategory(category: string): string[] {

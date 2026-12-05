@@ -1,5 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { AREA_RULES } from '#lib/findings.ts';
+import { isAreaRule } from '#lib/findings.ts';
 import {
 	areaFindingFolders,
 	areaFindingGroups,
@@ -10,7 +10,7 @@ import {
 import { canWorkInArea } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
-import { validateRequestText } from '#lib/server/requests.ts';
+import { allowRequest, TOO_MANY_REQUESTS, validateRequestText } from '#lib/server/requests.ts';
 import { loadScanSettings } from '#lib/server/scan/config.ts';
 import { recheckState, requestRecheck } from '#lib/server/scan/recheck.ts';
 import { listSources } from '#lib/server/sources.ts';
@@ -77,10 +77,17 @@ export const actions = {
 		const form = await request.formData();
 		const rule = String(form.get('rule') ?? '');
 		const text = String(form.get('text') ?? '');
-		if (!AREA_RULES[rule]) error(400, 'Unbekannte Art.');
+		if (!isAreaRule(rule)) error(400, 'Unbekannte Art.');
 		const problem = validateRequestText(text);
 		if (problem)
 			return fail(400, { helpError: problem, helpFor: rule, helpText: text.slice(0, 2000) });
+		if (!allowRequest(locals.principal!.accountId)) {
+			return fail(429, {
+				helpError: TOO_MANY_REQUESTS,
+				helpFor: rule,
+				helpText: text.slice(0, 2000)
+			});
+		}
 		const row = await requestHelp(params.id, rule, text, locals.principal!.accountId);
 		if (!row) error(400, 'Unbekannte Art.');
 		await audit({

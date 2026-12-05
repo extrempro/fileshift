@@ -6,7 +6,12 @@ import {
 	areaAccess,
 	saveAccess
 } from '#lib/server/area-access.ts';
-import { accountForEntraId, searchPeopleAsAccounts } from '#lib/server/person-search.ts';
+import {
+	accountForEntraId,
+	allowPersonSearch,
+	searchPeopleAsAccounts,
+	TOO_MANY_SEARCHES
+} from '#lib/server/person-search.ts';
 import { canWorkInArea } from '#lib/server/auth/access.ts';
 import { requireOpenArea } from '#lib/server/area-guard.ts';
 import { audit } from '#lib/server/audit.ts';
@@ -96,6 +101,9 @@ export const actions = {
 			accountId = (await accountForEntraId(picked as string))?.id ?? null;
 		}
 		if (!isUuid(accountId)) {
+			// Die Suche im Formular zählt zur selben Grenze wie die Echtzeitsuche
+			if (!allowPersonSearch(actor))
+				return fail(429, { space, query, addError: TOO_MANY_SEARCHES });
 			const hits = await searchPeopleAsAccounts(query);
 			if (hits.length === 0) {
 				return fail(400, {

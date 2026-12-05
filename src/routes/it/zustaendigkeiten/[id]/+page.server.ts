@@ -1,5 +1,10 @@
 import { isWriteLocked } from '#lib/server/write-lock.ts';
-import { accountForEntraId, searchPeopleAsAccounts } from '#lib/server/person-search.ts';
+import {
+	accountForEntraId,
+	allowPersonSearch,
+	searchPeopleAsAccounts,
+	TOO_MANY_SEARCHES
+} from '#lib/server/person-search.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
 	assignRole,
@@ -188,6 +193,8 @@ export const actions = {
 		}
 		if (!isUuid(accountId)) {
 			// Ohne Auswahl: suchen. Ein Treffer wird direkt zugewiesen, mehrere stehen zur Wahl.
+			if (!allowPersonSearch(actor))
+				return fail(429, { assignError: TOO_MANY_SEARCHES, query, role });
 			const hits = await searchPeopleAsAccounts(query);
 			if (hits.length === 0) {
 				return fail(400, {

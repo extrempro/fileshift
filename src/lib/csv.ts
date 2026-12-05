@@ -8,7 +8,8 @@ export function detectDelimiter(text: string): ',' | ';' {
 
 /** Zerlegt CSV in Zeilen und Felder. Leere Zeilen entfallen. */
 export function parseCsv(input: string, delimiter: ',' | ';' = detectDelimiter(input)): string[][] {
-	const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+	// Das NUL-Zeichen nimmt die Datenbank nicht an; in einem Bericht hat es keine Bedeutung
+	const text = (input.charCodeAt(0) === 0xfeff ? input.slice(1) : input).replaceAll('\0', '');
 	const rows: string[][] = [];
 	let row: string[] = [];
 	let field = '';

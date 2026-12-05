@@ -1,3 +1,4 @@
+import { pageNumber } from '#lib/server/request-guard.ts';
 import { listFolderAcls, unresolvedPrincipals } from '#lib/server/principals.ts';
 import { filterOptions, isUuid, scanState } from '#lib/server/report.ts';
 
@@ -24,7 +25,7 @@ export async function load({ url }) {
 		top: url.searchParams.get('ordner')?.slice(0, 255) || undefined,
 		onlyExplicit: url.searchParams.get('eigene') === '1'
 	};
-	const page = Math.max(1, Number(url.searchParams.get('seite')) || 1);
+	const page = pageNumber(url.searchParams.get('seite'));
 	const [list, unresolved, options] = await Promise.all([
 		listFolderAcls(scanId, filters, page),
 		unresolvedPrincipals(scanId),

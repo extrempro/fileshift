@@ -32,7 +32,15 @@ export interface ItemFailure {
 const num = (v: string | undefined): number | null => {
 	if (v === undefined || v.trim() === '') return null;
 	const n = Number(v.replace(/[\s.,](?=\d{3}\b)/g, ''));
-	return Number.isFinite(n) && n >= 0 ? n : null;
+	// Nur ganze Zahlen, die die Datenbank fassen kann; alles andere gilt als „nicht angegeben“
+	return Number.isSafeInteger(n) && n >= 0 ? n : null;
+};
+
+/** Größte Zahl einer Zählspalte der Datenbank (integer) */
+const MAX_COUNT = 2_147_483_647;
+const count = (v: string | undefined): number | null => {
+	const n = num(v);
+	return n !== null && n <= MAX_COUNT ? n : null;
 };
 
 /** Pfad zum Vergleichen: Schrägstriche vereinheitlicht, ohne Schrägstrich am Ende, klein. */
@@ -61,9 +69,9 @@ export function parseSummaryReport(csv: string): ParseResult<TaskSummary> {
 				source: r.source,
 				destination: r.destination ?? '',
 				status: r.status.toLowerCase(),
-				toMigrate: num(r['total to be migrated items']),
-				migrated: num(r['migrated items']),
-				notMigrated: num(r['items not migrated']),
+				toMigrate: count(r['total to be migrated items']),
+				migrated: count(r['migrated items']),
+				notMigrated: count(r['items not migrated']),
 				migratedBytes: num(r['migrated bytes']),
 				failureReason: (r['task failure reason'] ?? '').slice(0, 1000)
 			}))

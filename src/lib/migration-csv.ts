@@ -83,7 +83,9 @@ export function validateLibraryName(name: string): string | null {
 	const v = name.trim();
 	if (!v) return 'Bitte gib den Namen der Bibliothek an.';
 	if (v.length > 100) return 'Der Name darf höchstens 100 Zeichen lang sein.';
-	if (/["*:<>?/\\|\r\n]/.test(v)) return 'Der Name enthält unzulässige Zeichen.';
+	if (/["*:<>?/\\|\r\n\t]/.test(v)) return 'Der Name enthält unzulässige Zeichen.';
+	// Die Datei wird auch in Excel geöffnet: kein Anfang, den Excel als Formel liest
+	if (/^[=+\-@]/.test(v)) return 'Der Name darf nicht mit =, +, - oder @ beginnen.';
 	return null;
 }
 

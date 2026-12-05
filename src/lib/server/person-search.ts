@@ -15,6 +15,21 @@ import {
 import { getDb } from './db/index.ts';
 import { accounts } from './db/schema.ts';
 import { graphGet, type GraphGet } from './graph.ts';
+import { createRateLimit } from './rate-limit.ts';
+
+/**
+ * Höchstens so viele Suchen je Person und Minute; Tippen mit Pause braucht deutlich weniger.
+ * Gilt für jede Stelle, die sucht: die Echtzeitsuche und die Formulare, die einen eingetippten
+ * Namen ohne Auswahl annehmen. Sonst ließe sich die Grenze über das Formular umgehen.
+ */
+export const PERSON_SEARCHES_PER_MINUTE = 90;
+export const TOO_MANY_SEARCHES = 'Zu viele Suchen. Bitte kurz warten.';
+const allowSearch = createRateLimit(PERSON_SEARCHES_PER_MINUTE, 60_000);
+
+/** Darf diese Person jetzt noch suchen? Zählt die Suche mit. */
+export function allowPersonSearch(accountId: string, now?: number): boolean {
+	return allowSearch(accountId, now);
+}
 
 interface GraphUser {
 	id?: string;

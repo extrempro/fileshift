@@ -288,6 +288,7 @@ Einzelheiten zu Schritt 1:
 - „Änderung wünschen“ legt eine Rückfrage an die IT an; eine schon bestätigte Zeile gilt damit wieder als offen. Die Antwort der IT steht im Bereich bei der Zeile.
 - Ändert die IT das Ziel einer abgestimmten Zeile, muss der Bereich sie neu bestätigen.
 - Die IT bearbeitet Rückfragen unter „Rückfragen“ (antworten, erledigen); die Navigation zeigt die Zahl der offenen.
+- Je Person nimmt fileshift höchstens 20 Rückfragen, Bitten um Hilfe und Änderungswünsche in einer Stunde an.
 - Die IT-Rollen geben keinen Zugang zur Bereichsansicht. Wer sie sehen will, braucht eine Zuweisung im Bereich.
 
 Einzelheiten zu Schritt 2:
@@ -516,6 +517,8 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 - Quellen nur lesend eingebunden; fileshift hat keinen Schreibzugriff auf die NAS. Verschieben und Rechte in der neuen Ablage erledigt ein Skript, das die IT-Verwaltung ausführt.
 - Zugriff auf Bereiche serverseitig geprüft (Zuweisung), zusätzlich Row-Level-Security in PostgreSQL.
 - Verlauf aller Änderungen an Mapping, Zuständigkeiten, Entscheidungen, Freigaben und Einstellungen (wer, wann, was, vorher/nachher).
+- Eine zentrale Prüfung schützt alles unter `/it` und `/bereich` (Seiten, ihre Daten, Endpunkte, Aktionen) nach der Route, die tatsächlich ausgeführt wird; jede Aktion prüft zusätzlich selbst. Ändernde Anfragen werden nur von der eigenen Adresse und nur als Formular angenommen.
+- Abgelehnte Zugriffe angemeldeter Personen stehen im Verlauf (wer, wann, Adresse ohne Eingaben; gedrosselt).
 - CodeQL und Semgrep in der CI; Abhängigkeiten aktuell halten.
 
 ### Barrierefreiheit und Bedienung

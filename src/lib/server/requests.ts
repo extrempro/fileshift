@@ -2,11 +2,23 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { accounts, areas, mappings, requests } from './db/schema.ts';
+import { createRateLimit } from './rate-limit.ts';
 
 export type RequestKind = 'change' | 'help' | 'access';
 export type RequestStatus = 'open' | 'answered' | 'closed';
 
 export const MAX_REQUEST_TEXT = 2000;
+
+/** So viele Rückfragen, Bitten um Hilfe und Änderungswünsche nimmt fileshift je Person und Stunde an */
+export const MAX_REQUESTS_PER_HOUR = 20;
+export const TOO_MANY_REQUESTS =
+	'Das waren sehr viele Rückfragen in kurzer Zeit. Bitte warte eine Stunde oder ruf die IT an.';
+const allow = createRateLimit(MAX_REQUESTS_PER_HOUR, 60 * 60_000);
+
+/** Darf diese Person jetzt noch eine Rückfrage stellen? Zählt die Anfrage mit. */
+export function allowRequest(accountId: string, now?: number): boolean {
+	return allow(accountId, now);
+}
 
 /** Prüft einen frei eingegebenen Text; gibt die Meldung oder null zurück. */
 export function validateRequestText(text: string): string | null {

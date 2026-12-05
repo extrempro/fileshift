@@ -1,6 +1,6 @@
 /** Abfragen für den Prüfbericht (docs/spec.md, Abschnitt 9). */
 import { and, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
-import { rulesOfCategory, ruleInfo, SEVERITY_LABEL } from '../findings.ts';
+import { isSeverity, rulesOfCategory, ruleInfo, SEVERITY_LABEL } from '../findings.ts';
 import { getDb } from './db/index.ts';
 import { within } from './db/paths.ts';
 import { forgetFindingStats, rememberFindingStat } from './finding-cache.ts';
@@ -26,7 +26,7 @@ export function parseFilters(params: URLSearchParams): Filters {
 	const category = params.get('kategorie');
 	if (category && rulesOfCategory(category).length > 0) f.category = category;
 	const severity = params.get('stufe');
-	if (severity && severity in SEVERITY_LABEL) f.severity = severity;
+	if (severity && isSeverity(severity)) f.severity = severity;
 	const source = params.get('quelle');
 	if (isUuid(source)) f.sourceId = source;
 	const top = params.get('ordner')?.slice(0, 255);

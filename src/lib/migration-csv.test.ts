@@ -108,6 +108,10 @@ describe('validateLibraryName', () => {
 	it('prüft den Namen', () => {
 		expect(validateLibraryName('Dokumente')).toBeNull();
 		expect(validateLibraryName('  ')).not.toBeNull();
+		// Kein Anfang, den Excel als Formel liest
+		for (const name of ['=1+1', '+1', '-1', '@SUM(1)', ' =A1', 'a\tb'])
+			expect(validateLibraryName(name), name).not.toBeNull();
+		expect(validateLibraryName('Dokumente 2024 - Archiv')).toBeNull();
 		expect(validateLibraryName('a/b')).not.toBeNull();
 		expect(validateLibraryName('x'.repeat(101))).not.toBeNull();
 	});

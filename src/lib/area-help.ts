@@ -2,7 +2,7 @@
  * Erklärtexte der Bereichsansicht: was geschieht, wie und warum
  * (docs/spec.md, Abschnitt 9). Keine Server-Abhängigkeiten.
  */
-import { AREA_RULES, decisionLabel, shareName } from './findings.ts';
+import { AREA_RULES, decisionLabel, isAreaRule, shareName } from './findings.ts';
 
 export type AreaStep = 1 | 2 | 3 | 4 | 5;
 
@@ -347,7 +347,7 @@ export function helpStepLabel(step: number): string {
 export function helpReferenceLabel(reference: string | null): string {
 	const step = referenceStep(reference);
 	if (step !== null) return helpStepLabel(step);
-	const rule = reference ? AREA_RULES[reference] : undefined;
+	const rule = reference && isAreaRule(reference) ? AREA_RULES[reference] : undefined;
 	return rule ? `${helpStepLabel(2)} – ${rule.title}` : helpStepLabel(0);
 }
 

@@ -110,6 +110,11 @@ export function identityFromClaims(
 export function safeReturnTo(value: string | null | undefined): string {
 	if (!value || value.length > 1000) return '/';
 	if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/';
-	for (let i = 0; i < value.length; i++) if (value.charCodeAt(i) < 0x20) return '/';
+	// Nur druckbares ASCII: Anderes kann nicht in der Kopfzeile „Location“ stehen (Adressen der
+	// Anwendung sind ohnehin kodiert), Steuerzeichen und Leerzeichen entfernt der Browser zum Teil.
+	for (let i = 0; i < value.length; i++) {
+		const c = value.charCodeAt(i);
+		if (c <= 0x20 || c >= 0x7f) return '/';
+	}
 	return value;
 }

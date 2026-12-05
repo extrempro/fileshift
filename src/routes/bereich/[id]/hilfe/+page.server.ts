@@ -4,7 +4,7 @@ import { areaHelpRequests, requestStepHelp } from '#lib/server/area-view.ts';
 import { canWorkInArea } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
-import { validateRequestText } from '#lib/server/requests.ts';
+import { allowRequest, TOO_MANY_REQUESTS, validateRequestText } from '#lib/server/requests.ts';
 
 const parseStep = (v: unknown): number | null => {
 	const n = Number(v);
@@ -33,6 +33,9 @@ export const actions = {
 		if (step === null) error(400, 'Unbekannter Schritt.');
 		const problem = validateRequestText(text);
 		if (problem) return fail(400, { error: problem, step, text: text.slice(0, 2000) });
+		if (!allowRequest(locals.principal!.accountId)) {
+			return fail(429, { error: TOO_MANY_REQUESTS, step, text: text.slice(0, 2000) });
+		}
 		const row = await requestStepHelp(params.id, step, text, locals.principal!.accountId);
 		if (!row) error(400, 'Unbekannter Schritt.');
 		await audit({

@@ -68,6 +68,20 @@ describe('Zusammenfassung', () => {
 			})
 		]);
 	});
+	it('nimmt nur ganze Zahlen an, die die Datenbank fassen kann, und kein NUL-Zeichen', () => {
+		const line = (items: string, bytes: string) =>
+			`A\0,Success,\\\\nas-a\\abt\\A,https://example.sharepoint.com/sites/A/Documents,1,${items},${items},0,1,0,${bytes},0,pc-1,1,t1,,Standard`;
+		const r = parseSummaryReport(
+			[SUMMARY_HEAD, line('1.5', '1e30'), line('3000000000', '9000000000')].join('\r\n')
+		);
+		expect(r.ok).toBe(true);
+		if (!r.ok) return;
+		expect(r.rows[0]).toMatchObject({ toMigrate: null, migrated: null, migratedBytes: null });
+		// Mehr als eine Zählspalte fasst: nicht angegeben; die Datenmenge darf so groß sein
+		expect(r.rows[1]).toMatchObject({ toMigrate: null, migratedBytes: 9000000000 });
+		expect(JSON.stringify(r.rows)).not.toContain('\\u0000');
+	});
+
 	it('lehnt eine andere Datei ab', () => {
 		const r = parseSummaryReport('Source,Item name,Message\na,b,c');
 		expect(r).toEqual({

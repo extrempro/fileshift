@@ -219,7 +219,22 @@ export function groupName(pattern: string, area: string, right: ShareRightKind):
 	return /^[A-Za-z0-9._-]{1,64}$/.test(name) ? name : null;
 }
 
-const psQuote = (v: string) => `'${v.replace(/'/g, "''")}'`;
+/**
+ * Wert für PowerShell in einfachen Anführungszeichen. PowerShell liest auch die typografischen
+ * Zeichen ‘ ’ ‚ ‛ als einfaches Anführungszeichen: Jedes davon wird zum verdoppelten geraden
+ * Zeichen. Steuerzeichen (auch Zeilenumbrüche) werden zu Leerzeichen, damit ein Wert nie eine
+ * Zeile beendet.
+ */
+export function psQuote(v: string): string {
+	let out = '';
+	for (const ch of v) {
+		const c = ch.codePointAt(0)!;
+		if (c < 0x20 || c === 0x7f || c === 0x85 || c === 0x2028 || c === 0x2029) out += ' ';
+		else if (ch === "'" || (c >= 0x2018 && c <= 0x201b)) out += "''";
+		else out += ch;
+	}
+	return `'${out}'`;
+}
 
 /** PowerShell-Zeilen, mit denen die IT die Gruppen im AD anlegen und befüllen kann. */
 export function groupPowerShell(

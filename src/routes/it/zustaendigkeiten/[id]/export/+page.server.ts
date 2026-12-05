@@ -56,6 +56,7 @@ async function cleanup(params: { id: string }, locals: App.Locals, mode: 'check'
 export const actions = {
 	nachsehen: ({ params, locals }) => cleanup(params, locals, 'check'),
 	entfernen: async ({ params, locals, request }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
 		if ((await request.formData()).get('sicher') !== '1') {
 			return fail(400, { cleanupConfirm: 'Bitte bestätige das Entfernen mit dem Häkchen.' });
 		}

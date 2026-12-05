@@ -8,6 +8,18 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.58.1 · 05.12.2026 · Sicherheitsprüfung
+
+- Sicherheitsprüfung nach OWASP ASVS 5.0 Level 2 mit unabhängigem Prüfer; alle Funde und ihr Stand stehen in `docs/sicherheit.md`.
+- Behoben: Die Zugriffsprüfung für die IT-Ansichten und die Bereiche ließ sich mit einer verschleierten Adresse umgehen (Lesen ohne Anmeldung). Sie richtet sich jetzt nach der Seite, die tatsächlich geöffnet wird; verschleierte Adressen werden abgelehnt.
+- Ändernde Anfragen werden nur noch von der eigenen Adresse und nur als Formular angenommen, auch beim Abmelden.
+- Abgelehnte Zugriffe stehen im Verlauf (wer, wann, welche Adresse; ohne Suchbegriffe und Eingaben).
+- Kaputte Eingaben führen nicht mehr zu einem Serverfehler, sondern zu einer klaren Ablehnung.
+- Neue Grenzen: höchstens 20 Rückfragen je Person und Stunde; die Grenze der Personensuche gilt auch für die Formulare.
+- Die PowerShell-Zeilen für die AD-Gruppen behandeln auch typografische Anführungszeichen sicher.
+- Der Name der Bibliothek für den Export darf nicht mit =, +, - oder @ beginnen.
+- Zusätzliche Kopfzeilen für den Browser (HSTS über HTTPS, `Cross-Origin-Resource-Policy`).
+
 ## 0.58.0 · 05.12.2026 · „Lange Namen am PC“ mit Zahl und Ordnern zum Kürzen
 
 - Die Karte „Lange Namen, die später am PC stören können“ nennt jetzt die Grenze (ab 255 Zeichen wird es eng), wie viel davon der Ordner auf dem PC braucht und wie viele Zeichen für eure Ordner und den Dateinamen bleiben.

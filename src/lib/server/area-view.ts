@@ -6,6 +6,7 @@ import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { stepReference } from '../area-help.ts';
 import {
 	AREA_RULES,
+	isAreaRule,
 	AREA_RULE_ORDER,
 	SPECIAL_RULES,
 	areaHint,
@@ -469,7 +470,7 @@ export async function areaFolderItems(
 	localLimit = 0
 ): Promise<FindingItem[]> {
 	const scanId = await latestScanId();
-	if (!scanId || !AREA_RULES[rule]) return [];
+	if (!scanId || !isAreaRule(rule)) return [];
 	const scope = await areaScope(areaId);
 	// Direkt im Ordner: beginnt mit „Ordner/“ und hat danach keinen Schrägstrich mehr
 	const prefix = folder === '' ? '' : `${folder}/`;
@@ -553,7 +554,7 @@ export async function areaFindingsCsv(areaId: string, rule: string | null) {
 
 /** „IT um Hilfe bitten“ zu einer Art von Funden. */
 export async function requestHelp(areaId: string, rule: string, text: string, accountId: string) {
-	if (!AREA_RULES[rule]) return null;
+	if (!isAreaRule(rule)) return null;
 	return createRequest({ areaId, kind: 'help', reference: rule, text, createdBy: accountId });
 }
 

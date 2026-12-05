@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { AREA_RULES } from '#lib/findings.ts';
+import { isAreaRule } from '#lib/findings.ts';
 import { areaFolderItems } from '#lib/server/area-view.ts';
 import { canWorkInArea } from '#lib/server/auth/access.ts';
 import { isUuid } from '#lib/server/report.ts';
@@ -14,7 +14,7 @@ export async function GET({ params, url, locals }) {
 	const sourceId = url.searchParams.get('quelle');
 	const folder = url.searchParams.get('ordner') ?? '';
 	const offset = Number(url.searchParams.get('ab') ?? '0');
-	if (!AREA_RULES[rule] || !isUuid(sourceId) || folder.length > 4000)
+	if (!isAreaRule(rule) || !isUuid(sourceId) || folder.length > 4000)
 		error(400, 'Ungültige Angabe.');
 	if (!Number.isInteger(offset) || offset < 0 || offset > 1_000_000)
 		error(400, 'Ungültige Angabe.');

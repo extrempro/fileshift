@@ -47,4 +47,5 @@ Für Dateien, die nicht nach Teams umziehen, schreibt fileshift ein Skript für 
 - fileshift liest die alten Laufwerke nur und verändert sie nicht.
 - Verantwortliche können ihre Ordner nach dem Aufräumen neu prüfen lassen. Dabei werden nur Ordner- und Dateinamen gelesen, keine Inhalte; im Verlauf steht, wer die Prüfung angestoßen hat.
 - Zugriff auf Bereiche wird serverseitig geprüft; jede Änderung wird protokolliert.
+- Versucht eine angemeldete Person, eine Seite zu öffnen oder etwas zu ändern, wofür sie kein Recht hat, hält der Verlauf das fest: wer, wann und welche Adresse, ohne Suchbegriffe und Eingaben. Das dient nur dazu, Angriffe und Fehler bei den Rechten zu erkennen; ausgewertet wird es nicht je Person. Je Person und Adresse entsteht höchstens ein Eintrag je Minute.
 - Die Bereichsansicht erklärt den Verantwortlichen, was passiert, warum gefragt wird und was mit Dateien geschieht, die nicht nach Teams umziehen. Ob jemand die Einführung gelesen hat, wird nicht gespeichert: Das merkt sich nur ein Cookie im eigenen Browser, ohne Bezug zur Person.
