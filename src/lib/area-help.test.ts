@@ -56,8 +56,7 @@ describe('Neue Ablage außerhalb von Teams', () => {
 		expect(decisionHelp().map((d) => d.label)).toEqual([
 			'Zieht mit um',
 			'Zieht mit um, danach ist etwas zu tun',
-			'Kommt in die Ablage außerhalb von Teams',
-			'Wird nicht mehr gebraucht'
+			'Kommt in die Ablage außerhalb von Teams'
 		]);
 		expect(decisionHelp(' Sonderablage ')[2].label).toBe('Kommt nach „Sonderablage“');
 		expect(notMoving()[0].text).toContain('„Ablage außerhalb von Teams“');

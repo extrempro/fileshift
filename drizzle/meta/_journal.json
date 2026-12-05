@@ -169,6 +169,13 @@
       "when": 1796477376102,
       "tag": "0023_source_user_path",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796479831170,
+      "tag": "0024_entscheidung_loeschen_weg",
+      "breakpoints": true
     }
   ]
 }

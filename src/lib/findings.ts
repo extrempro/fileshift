@@ -259,14 +259,9 @@ export function areaHint(rule: string, path: string, details: unknown): string {
  * Schritt „Sonderfälle“: Dateien, über die der Bereich entscheidet
  * (docs/spec.md, Abschnitt 12).
  */
-export type SpecialDecision = 'move' | 'move_rework' | 'keep_nas' | 'delete';
+export type SpecialDecision = 'move' | 'move_rework' | 'keep_nas';
 
-export const SPECIAL_DECISION_ORDER: SpecialDecision[] = [
-	'move',
-	'move_rework',
-	'keep_nas',
-	'delete'
-];
+export const SPECIAL_DECISION_ORDER: SpecialDecision[] = ['move', 'move_rework', 'keep_nas'];
 
 /** So heißt die neue Ablage für Dateien, die nicht nach Teams umziehen, solange die IT keinen Namen einträgt. */
 export const SHARE_NAME_DEFAULT = 'Ablage außerhalb von Teams';
@@ -283,11 +278,6 @@ export const SPECIAL_DECISIONS: Record<SpecialDecision, { label: string; meaning
 		label: `Kommt in die ${SHARE_NAME_DEFAULT}`,
 		meaning:
 			'Die Dateien ziehen nicht nach Teams. Sie kommen in einen eigenen Ordner eures Bereichs auf dem Speicher der IT. Wer sie dort öffnen darf, legst du unten fest.'
-	},
-	delete: {
-		label: 'Wird nicht mehr gebraucht',
-		meaning:
-			'Ihr löscht die Dateien selbst auf dem Laufwerk, bevor die Ruhephase beginnt. fileshift löscht nichts. Was niemand löscht, bleibt auf dem alten Laufwerk zurück und ist weg, wenn es abgeschaltet wird.'
 	}
 };
 
@@ -319,7 +309,7 @@ export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
 		title: 'Dateien über 250 GB',
 		why: 'So große Dateien nimmt Teams nicht an. Sie können nicht mit umziehen.',
 		suggested: 'keep_nas',
-		options: ['keep_nas', 'delete']
+		options: ['keep_nas']
 	},
 	very_large: {
 		title: 'Sehr große Dateien',

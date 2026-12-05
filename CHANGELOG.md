@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.56.0 · 05.12.2026 · Sonderfälle ohne „Wird nicht mehr gebraucht“
+
+- In Schritt 4 der Bereichsansicht steht „Wird nicht mehr gebraucht“ nicht mehr zur Wahl. Es bleiben „Zieht mit um“, „Zieht mit um, danach ist etwas zu tun“ und die Ablage außerhalb von Teams.
+- Gruppen, die schon so entschieden waren, sind mit dem Update wieder offen: Der Bereich wählt dort neu.
+- Für Dateien über 250 GB bleibt nur die Ablage außerhalb von Teams.
+
 ## 0.55.0 · 05.12.2026 · Schritt 2 nennt die erlaubte Zeichenzahl
 
 - Die Karte „Ordner und Namen zu lang“ sagt jetzt, wie viele Zeichen erlaubt sind (400), wie viele davon der neue Ort in Teams selbst braucht und wie viele für eure Ordner und den Dateinamen bleiben.

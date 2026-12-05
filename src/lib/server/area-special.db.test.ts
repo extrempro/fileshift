@@ -125,6 +125,8 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 		expect(await save('type_pst', 'move')).toBe('unknown'); // Gruppe eines anderen Bereichs
 		expect(await save('too_large', 'move')).toBe('invalid'); // über 250 GB kann nicht umziehen
 		expect(await save('very_large', 'quatsch')).toBe('invalid');
+		// „Wird nicht mehr gebraucht“ steht nicht mehr zur Wahl
+		expect(await save('very_large', 'delete')).toBe('invalid');
 		// Für alte Ordner gibt es keine eigene Gruppe mehr
 		expect(await save(`old:${ids.m2}`, 'move')).toBe('unknown');
 		// „Kommt woanders hin“ gibt es nicht mehr

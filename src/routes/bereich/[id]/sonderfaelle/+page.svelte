@@ -30,9 +30,8 @@
 	<div>
 		<h2>4. Sonderfälle</h2>
 		<p class="lead">
-			Manche Dateien passen nicht gut nach Teams, und manches wird vielleicht gar nicht mehr
-			gebraucht. Entscheide je Gruppe, was damit geschehen soll. Vergiss nicht, je Gruppe zu
-			speichern. Bis zur Freigabe kannst du jede Entscheidung ändern.
+			Manche Dateien passen nicht gut nach Teams. Entscheide je Gruppe, was damit geschehen soll.
+			Vergiss nicht, je Gruppe zu speichern. Bis zur Freigabe kannst du jede Entscheidung ändern.
 		</p>
 	</div>
 </header>

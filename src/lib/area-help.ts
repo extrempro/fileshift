@@ -54,8 +54,8 @@ export const STEP_HELP: Record<AreaStep, StepHelp> = {
 		task: 'Entscheide für jede Gruppe, was mit den Dateien geschehen soll. Dann speichern.',
 		doneWhen:
 			'jede Gruppe entschieden und gespeichert ist. Kommen Dateien nicht mit nach Teams, legst du ganz unten noch fest, wer sie an ihrem neuen Ort öffnen darf',
-		why: 'Manche Dateien lassen sich in Teams schlecht benutzen, zum Beispiel Datenbanken oder sehr große Dateien. Anderes wird vielleicht gar nicht mehr gebraucht.',
-		then: 'Deine Entscheidung wird festgehalten. Verschoben oder gelöscht wird dadurch nichts; löschen könnt nur ihr selbst auf dem Laufwerk. Bis zur Freigabe kannst du jede Entscheidung ändern.'
+		why: 'Manche Dateien lassen sich in Teams schlecht benutzen, zum Beispiel Datenbanken oder sehr große Dateien.',
+		then: 'Deine Entscheidung wird festgehalten. Verschoben oder gelöscht wird dadurch nichts. Bis zur Freigabe kannst du jede Entscheidung ändern.'
 	},
 	5: {
 		label: 'Freigeben',
@@ -194,12 +194,6 @@ export function decisionHelp(
 			where:
 				'Nicht nach Teams, sondern in einen eigenen Ordner eures Bereichs auf dem Speicher der IT. Du legst fest, wer die Dateien dort öffnen oder ändern darf.',
 			when: 'Die IT verschiebt die Dateien am Tag des Umzugs dorthin.'
-		},
-		{
-			label: decisionLabel('delete'),
-			where:
-				'Nirgendwohin: Ihr löscht die Dateien selbst auf dem Laufwerk. Löscht sie niemand, bleiben sie auf dem alten Laufwerk liegen und sind weg, wenn es abgeschaltet wird.',
-			when: 'Vor der Ruhephase. fileshift und die IT löschen nichts für euch.'
 		}
 	];
 }

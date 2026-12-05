@@ -277,7 +277,7 @@ Erklärungen für die Verantwortlichen:
 1. **Struktur prüfen** – bisheriger Ordner → neuer Ort in Teams; je Zeile „Passt“ oder „Änderung wünschen“ (mit Kommentar).
 2. **Dateien bereinigen** – Funde gebündelt nach Art, je Gruppe: Erklärung in einem Satz, „So behebst du es“, Liste mit Vorschlägen und Status; „Liste herunterladen“, „IT um Hilfe bitten“. Behoben wird direkt im bisherigen Laufwerk; der nächste Scan bestätigt es.
 3. **Zugriff bestätigen** – je Team, privatem und geteiltem Kanal eine Personenliste mit Herkunft des bisherigen Zugriffs, Hinweisen aus Entra (andere Abteilung, Konto deaktiviert), Rolle (Besitzer oder Mitglied) und Entscheidung; Personen hinzufügen; Hinweis auf Ordner mit abweichenden Rechten mit Vorschlag „privater Kanal“.
-4. **Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, neue Ablage außerhalb von Teams (Sonderdaten-Freigabe), löschen; Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
+4. **Sonderfälle** – je Gruppe: umziehen, mit Nacharbeit umziehen, neue Ablage außerhalb von Teams (Sonderdaten-Freigabe); Rechte auf der eigenen Sonderdaten-Freigabe pro Person (lesen, ändern, kein Zugriff).
 5. **Freigeben** – nur möglich, wenn keine Blocker offen sind und alle Entscheidungen getroffen sind.
 
 Einzelheiten zu Schritt 1:
@@ -317,7 +317,6 @@ Einzelheiten zu Schritt 4:
 
 - Gruppen: je Art der Funde im Bereich (über 250 GB, sehr groß, Access, PST, OneNote, CAD, Programme). Eine Gruppe „Alter Ordner“ nach dem Alter der Dateien gibt es seit 0.51.0 nicht mehr; frühere Entscheidungen dazu sind entfallen.
 - Je Gruppe schlägt fileshift eine Entscheidung vor; die Vorschläge sind fest hinterlegt. Dateien über 250 GB können nicht umziehen. Ein Hinweis für die IT ist freiwillig. Dass Dateien auf dem alten Laufwerk bleiben oder die IT von Hand einen anderen Ort sucht, gibt es als Entscheidung nicht: Was nicht nach Teams umzieht, kommt in die Sonderdaten-Freigabe. In der Bereichsansicht heißt sie so, wie die IT sie in den Einstellungen nennt.
-- „Wird nicht mehr gebraucht“ heißt: Der Bereich löscht selbst auf dem Laufwerk. fileshift löscht nichts.
 - Kommt mindestens eine Gruppe in die Sonderdaten-Freigabe, legt der Bereich die Rechte auf dem Bereichsordner der Sonderdaten-Freigabe fest. Zur Wahl stehen die Personen, die in Schritt 3 Zugriff bekommen; Verantwortliche und Vertretung haben immer „Ändern“. Reine Cloud-Konten können keine Rechte erhalten.
 - Der Schritt ist fertig, wenn jede Gruppe entschieden ist und, falls etwas in die Sonderdaten-Freigabe kommt, für jede mögliche Person ein Recht gewählt ist.
 - Hier werden nur Entscheidungen gespeichert. Angewendet werden sie beim Export (Etappe 5) und beim Verschieben auf die Sonderdaten-Freigabe (Etappe 6).
@@ -434,12 +433,13 @@ Der Speicher im Tenant reicht nicht für alles auf einmal. fileshift überwacht 
 
 ### Entscheidungen
 
-Für Funde der Arten „sehr groß“, „über 250 GB“, Dateitypen mit Warnung und inaktive Altbestände entscheiden die Verantwortlichen je Dateigruppe:
+Für Funde der Arten „sehr groß“, „über 250 GB“, Dateitypen mit Warnung entscheiden die Verantwortlichen je Dateigruppe:
 
 - umziehen
 - umziehen mit Nacharbeit (z. B. Excel-Verknüpfungen neu setzen; eine Erinnerung nach dem Stichtag ist noch nicht umgesetzt)
 - kommt in die Sonderdaten-Freigabe (in der Bereichsansicht: „Ablage außerhalb von Teams“ oder der Name aus den Einstellungen)
-- löschen
+
+„Löschen“ („Wird nicht mehr gebraucht“) steht seit 0.56.0 nicht mehr zur Wahl; so entschiedene Gruppen sind seitdem wieder offen. Für Dateien über 250 GB bleibt damit nur die Sonderdaten-Freigabe.
 
 fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-Entscheidungen vorgibt, ist noch nicht umgesetzt. Jede Entscheidung wird mit Person und Zeitpunkt gespeichert.
 

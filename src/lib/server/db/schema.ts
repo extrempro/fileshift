@@ -371,7 +371,7 @@ export const specialDecisions = pgTable(
 			.notNull()
 			.references(() => areas.id, { onDelete: 'cascade' }),
 		groupKey: text('group_key').notNull(),
-		/** pending | move | move_rework | keep_nas | delete */
+		/** pending | move | move_rework | keep_nas */
 		decision: text('decision').notNull().default('pending'),
 		note: text('note'),
 		decidedBy: uuid('decided_by').references(() => accounts.id, { onDelete: 'set null' }),
