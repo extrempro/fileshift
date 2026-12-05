@@ -7,6 +7,7 @@ import {
 	createSource,
 	listSources,
 	setSourceActive,
+	setSourceUserPath,
 	sourcesRoot,
 	validateSource
 } from '#lib/server/sources.ts';
@@ -40,6 +41,32 @@ export const actions = {
 			after: input
 		});
 		return { message: `Die Quelle „${input.name}“ wurde angelegt.` };
+	},
+
+	/** Wie die Nutzer das Laufwerk im Explorer sehen: für „Pfad kopieren“ in der Bereichsansicht. */
+	nutzerpfad: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const form = await request.formData();
+		const id = form.get('id');
+		if (!isUuid(id)) error(400, 'Ungültige Quelle.');
+		const value = String(form.get('userPath') ?? '').slice(0, 400);
+		const result = await setSourceUserPath(id, value);
+		if (!result) error(404, 'Quelle nicht gefunden.');
+		if ('error' in result)
+			return fail(400, { userPathFor: id, userPathError: result.error, userPathValue: value });
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'quelle.nutzerpfad_geaendert',
+			objectType: 'source',
+			objectId: id,
+			before: { userPath: result.before },
+			after: { userPath: result.after }
+		});
+		return {
+			message: result.after
+				? 'Gespeichert. Die Bereichsansicht bietet jetzt „Pfad kopieren“ für dieses Laufwerk.'
+				: 'Gespeichert. Für dieses Laufwerk gibt es kein „Pfad kopieren“ mehr.'
+		};
 	},
 
 	aktiv: async ({ request, locals }) => {

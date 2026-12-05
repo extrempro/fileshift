@@ -1,0 +1,1 @@
+ALTER TABLE "source" ADD COLUMN "user_path" text;

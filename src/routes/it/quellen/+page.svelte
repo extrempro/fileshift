@@ -72,6 +72,47 @@
 	</div>
 </section>
 
+<section class="card">
+	<h2>Pfad für Nutzer</h2>
+	<p class="muted small">
+		So sehen die Nutzer das Laufwerk im Explorer, zum Beispiel <code>S:\</code> oder ein Netzwerkpfad.
+		In der Bereichsansicht setzt „Pfad kopieren“ daraus den Pfad zum Ordner zusammen. Ohne Angabe gibt
+		es den Knopf für dieses Laufwerk nicht. Haben Abteilungen dasselbe Laufwerk unter verschiedenen Buchstaben
+		verbunden, nimm den Netzwerkpfad.
+	</p>
+	{#each data.sources as s (s.id)}
+		{@const wrong = form?.userPathFor === s.id}
+		<form method="POST" action="?/nutzerpfad" class="inline userpath" use:enhance={stay}>
+			<input type="hidden" name="id" value={s.id} />
+			<label class="grow">
+				{s.name}
+				<input
+					type="text"
+					name="userPath"
+					maxlength="260"
+					placeholder="S:\"
+					value={wrong ? form?.userPathValue : (s.userPath ?? '')}
+					disabled={!data.isAdmin}
+					aria-invalid={wrong ? 'true' : undefined}
+					aria-describedby={wrong ? `e-up-${s.id}` : undefined}
+				/>
+				{#if wrong}
+					<span class="err" id="e-up-{s.id}" role="alert">{form?.userPathError}</span>
+				{/if}
+			</label>
+			{#if data.isAdmin}
+				<div>
+					<button class="btn btn-secondary" type="submit">
+						Speichern<span class="visually-hidden">: {s.name}</span>
+					</button>
+				</div>
+			{/if}
+		</form>
+	{:else}
+		<p class="muted">Noch keine Quelle eingerichtet.</p>
+	{/each}
+</section>
+
 {#if data.isAdmin}
 	<section class="card">
 		<h2>Quelle hinzufügen</h2>
@@ -125,6 +166,10 @@
 {/if}
 
 <style>
+	.userpath {
+		margin-top: 10px;
+		max-width: 560px;
+	}
 	.row-actions {
 		display: flex;
 		gap: 8px;

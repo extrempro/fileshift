@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { AREA_RULES } from '#lib/findings.ts';
 import {
+	areaFindingFolders,
 	areaFindingGroups,
 	areaHelpRequests,
 	areaLongPaths,
@@ -11,15 +12,29 @@ import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { validateRequestText } from '#lib/server/requests.ts';
 import { recheckState, requestRecheck } from '#lib/server/scan/recheck.ts';
+import { listSources } from '#lib/server/sources.ts';
 
 export async function load({ params }) {
-	const [findings, help, longPaths, recheck] = await Promise.all([
-		areaFindingGroups(params.id),
+	const [findings, folders, help, longPaths, recheck, sources] = await Promise.all([
+		// Die Einträge selbst kommen gebündelt nach Ordnern (areaFindingFolders)
+		areaFindingGroups(params.id, { lean: true }),
+		areaFindingFolders(params.id),
 		areaHelpRequests(params.id),
 		areaLongPaths(params.id),
-		recheckState(params.id)
+		recheckState(params.id),
+		listSources()
 	]);
-	return { findings, help, longPaths, recheck };
+	return {
+		findings,
+		folders: Object.fromEntries(folders ?? []),
+		help,
+		longPaths,
+		recheck,
+		// Je Laufwerk, wie die Nutzer es im Explorer sehen (für „Pfad kopieren“)
+		userPaths: Object.fromEntries(
+			sources.filter((s) => s.userPath).map((s) => [s.name, s.userPath!])
+		)
+	};
 }
 
 const RECHECK_ANSWER = {

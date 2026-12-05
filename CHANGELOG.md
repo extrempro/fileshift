@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.52.0 · 05.12.2026 · Dateien bereinigen: Ordner und Dateien auf einen Blick
+
+- Schritt 2 der Bereichsansicht zeigt die Einträge nicht mehr als Tabelle mit langen Pfaden, sondern je Ordner: Ordner und Dateien haben ein Symbol und tragen das Wort „Ordner“ oder „Datei“.
+- Die Stelle, die stört, ist markiert: unerlaubte Zeichen rot, Leerzeichen am Anfang oder Ende und doppelte Leerzeichen als sichtbares Zeichen, der zu kürzende Ordner gelb. Namen brechen nicht mehr mitten im Wort um.
+- Bei vielen Einträgen stehen zuerst die Ordner mit den meisten Einträgen; die Dateien eines Ordners klappen auf, weitere lädst du mit „weitere zeigen“.
+- Namensvorschläge stehen eigens am Eintrag und lassen sich mit „Namen kopieren“ übernehmen.
+- Neu: „Pfad kopieren“ legt den Ordner so in die Zwischenablage, wie du ihn im Explorer siehst. Dafür trägt die IT unter „Quellen“ je Laufwerk den „Pfad für Nutzer“ ein, zum Beispiel `S:\`. Ohne Eintrag gibt es den Knopf nicht.
+
 ## 0.51.1 · 05.12.2026 · Scan rechnet kein Alter der Daten mehr aus
 
 - Der Scan ermittelt nicht mehr, welcher Anteil der Dateien eines Ordners seit zwei, drei oder fünf Jahren unverändert ist. Die Angaben dazu sind aus der Datenbank entfernt.

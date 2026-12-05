@@ -208,6 +208,71 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Struktur prüfen', () => {
 		]);
 	});
 
+	it('Schritt 2: Einträge je Ordner, Ordner oder Datei, Pfad für Nutzer, weitere nachladen', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { findings, folders, scans, sources } = await import('./db/schema.ts');
+		const { desc, eq } = await import('drizzle-orm');
+		const v = await import('./area-view.ts');
+		const db = getDb();
+		const [src] = await db.select().from(sources).limit(1);
+		const [scan] = await db.select().from(scans).orderBy(desc(scans.startedAt)).limit(1);
+		const f = (path: string) => ({
+			scanId: scan.id,
+			sourceId: src.id,
+			path,
+			rule: 'reserved_name',
+			severity: 'blocker'
+		});
+		await db
+			.insert(folders)
+			.values({ scanId: scan.id, sourceId: src.id, path: 'Finanzen/Neu/aux', depth: 3 });
+		await db.insert(findings).values([
+			f('Finanzen/con.txt'),
+			f('Finanzen/Neu/aux'),
+			...[1, 2, 3, 4, 5, 6].map((n) => f(`Finanzen/Neu/nul${n}.pdf`)),
+			// gehört einem anderen Bereich
+			f('Finanzen/Sub/prn.txt'),
+			f('Einkauf/lpt1.txt')
+		]);
+		await db.update(sources).set({ userPath: 'S:\\' }).where(eq(sources.id, src.id));
+
+		const groups = (await v.areaFindingFolders(ids.area))!;
+		const reserved = groups.get('reserved_name')!;
+		expect(reserved.folderCount).toBe(2);
+		// Der Ordner mit den meisten Einträgen zuerst; je Ordner nur die ersten Einträge
+		expect(reserved.folders.map((x) => [x.folder, x.count, x.items.length, x.userPath])).toEqual([
+			['Finanzen/Neu', 7, v.FOLDER_ITEMS_SHOWN, 'S:\\Finanzen\\Neu'],
+			['Finanzen', 1, 1, 'S:\\Finanzen']
+		]);
+		expect(reserved.folders[0].items[0]).toEqual({
+			name: 'aux',
+			isFolder: true,
+			hint: '',
+			suggestion: ''
+		});
+		expect(reserved.folders[0].items[1]).toMatchObject({ name: 'nul1.pdf', isFolder: false });
+		// Der Namensvorschlag steht eigens da, nicht mehr im Hinweis
+		expect(groups.get('invalid_char')!.folders[0].items).toEqual([
+			{ name: 'a:b.txt', isFolder: false, hint: '', suggestion: 'a-b.txt' }
+		]);
+		// Fremde Ordner fehlen
+		expect(
+			(await v.areaFindingFolders(ids.other))!.get('reserved_name')!.folders.map((x) => x.folder)
+		).toEqual(['Einkauf', 'Finanzen/Sub']);
+
+		// Weitere Einträge desselben Ordners, nur direkt darin
+		const more = await v.areaFolderItems(ids.area, 'reserved_name', src.id, 'Finanzen/Neu', 5);
+		expect(more.map((x) => x.name)).toEqual(['nul5.pdf', 'nul6.pdf']);
+		expect(
+			(await v.areaFolderItems(ids.area, 'reserved_name', src.id, 'Finanzen', 0)).map((x) => x.name)
+		).toEqual(['con.txt']);
+		// Ordner eines anderen Bereichs und unbekannte Arten liefern nichts
+		expect(await v.areaFolderItems(ids.area, 'reserved_name', src.id, 'Finanzen/Sub', 0)).toEqual(
+			[]
+		);
+		expect(await v.areaFolderItems(ids.area, 'quatsch', src.id, 'Finanzen', 0)).toEqual([]);
+	});
+
 	it('Schritt 2: IT um Hilfe bitten', async () => {
 		const v = await import('./area-view.ts');
 		const r = await import('./requests.ts');

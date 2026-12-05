@@ -1,5 +1,6 @@
 /** Quellen (Freigaben der NAS) verwalten. */
 import { eq } from 'drizzle-orm';
+import { validateUserPath } from '../path-display.ts';
 import { getDb } from './db/index.ts';
 import { sources } from './db/schema.ts';
 
@@ -47,4 +48,23 @@ export async function createSource(input: SourceInput) {
 export async function setSourceActive(id: string, active: boolean) {
 	const [row] = await getDb().update(sources).set({ active }).where(eq(sources.id, id)).returning();
 	return row ?? null;
+}
+
+/**
+ * Setzt, wie die Nutzer das Laufwerk im Explorer sehen (leer: keine Angabe). Gibt die
+ * Fehlermeldung zurück oder den Stand vorher und nachher.
+ */
+export async function setSourceUserPath(
+	id: string,
+	value: string
+): Promise<{ error: string } | { before: string | null; after: string | null } | null> {
+	const clean = value.trim();
+	const problem = validateUserPath(clean);
+	if (problem) return { error: problem };
+	const db = getDb();
+	const [row] = await db.select().from(sources).where(eq(sources.id, id)).limit(1);
+	if (!row) return null;
+	const after = clean === '' ? null : clean;
+	await db.update(sources).set({ userPath: after }).where(eq(sources.id, id));
+	return { before: row.userPath, after };
 }

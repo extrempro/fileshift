@@ -1,9 +1,14 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import Chip from '#lib/components/Chip.svelte';
 	import Why from '#lib/components/Why.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import FindingFolder from '#lib/components/FindingFolder.svelte';
+	import MarkedName from '#lib/components/MarkedName.svelte';
+	import { copyText } from '#lib/copy.ts';
+	import { userPath } from '#lib/path-display.ts';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { AREA_RULES, formatNumber } from '#lib/findings.ts';
@@ -14,11 +19,13 @@
 		(rule ? `?art=${encodeURIComponent(rule)}` : '');
 	const date = (d: Date) => new Date(d).toLocaleDateString('de-DE');
 	const helpFor = (rule: string) => data.help.filter((h) => h.rule === rule);
-	const folderOf = (path: string) => {
-		const i = path.lastIndexOf('/');
-		return i < 0 ? '' : path.slice(0, i);
-	};
-	const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+	// Ohne JavaScript gibt es keine Zwischenablage: Die Knöpfe zum Kopieren erscheinen erst danach
+	let js = $state(false);
+	onMount(() => {
+		js = true;
+	});
+	const pathOf = (sourceName: string, folder: string) =>
+		userPath(data.userPaths[sourceName], folder);
 	const lp = $derived(data.longPaths);
 	const rc = $derived(data.recheck);
 	const busy = $derived(rc.state !== 'idle');
@@ -40,9 +47,8 @@
 	<div>
 		<h2>2. Dateien bereinigen</h2>
 		<p class="lead">
-			Manche Dateien und Ordner können so nicht nach Teams umziehen. Hier steht, welche das sind und
-			was du tun kannst. Du benennst sie wie gewohnt direkt auf dem Laufwerk um. Danach wählst du
-			hier „Jetzt neu prüfen“; was behoben ist, verschwindet aus der Liste.
+			Manche Dateien und Ordner können so nicht nach Teams umziehen. Hier steht, wo sie liegen und
+			was am Namen stört. Du benennst sie auf dem Laufwerk um und wählst danach „Jetzt neu prüfen“.
 		</p>
 	</div>
 </header>
@@ -50,10 +56,9 @@
 <Why step={2} />
 
 <p class="note warn rule">
-	<strong>Bitte nur umbenennen, nichts verschieben.</strong> Was du in einen anderen Ordner oder auf ein
-	anderes Laufwerk verschiebst, zieht nicht mehr an den abgemachten Ort um, und die Zugriffsliste aus
-	Schritt 3 passt nicht mehr dazu. Lass auch die Ordner aus Schritt 1 selbst, wie sie heißen. Reicht Umbenennen
-	nicht, hilft die IT: „IT um Hilfe bitten“.
+	<strong>Bitte nur umbenennen, nichts verschieben.</strong> Was du verschiebst, zieht nicht mehr an den
+	abgemachten Ort um. Lass auch die Ordner aus Schritt 1 selbst, wie sie heißen. Reicht Umbenennen nicht,
+	hilft die IT: „IT um Hilfe bitten“.
 </p>
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
@@ -119,8 +124,19 @@
 		</section>
 	{/if}
 
+	{#if f.groups.length > 0}
+		<p class="legend muted small">
+			<span class="key"><span class="ico"><Icon name="folder" size={15} /></span> Ordner</span>
+			<span class="key"><span class="ico file"><Icon name="file" size={15} /></span> Datei</span>
+			<span class="key"><MarkedName name=":" rule="invalid_char" /> unerlaubtes Zeichen</span>
+			<span class="key"><MarkedName name=" " /> störendes Leerzeichen</span>
+			<span class="key"><mark class="cut">gelb</mark> hier kürzen</span>
+		</p>
+	{/if}
+
 	{#each f.groups as g (g.rule)}
 		{@const t = AREA_RULES[g.rule]}
+		{@const fo = data.folders[g.rule]}
 		<section class="card group">
 			<div class="card-head">
 				<h3>{t.title}</h3>
@@ -143,19 +159,30 @@
 					</p>
 					<ol class="cuts">
 						{#each lp.groups as c (c.sourceName + '/' + c.folder)}
+							{@const above = c.parent ? c.parent.split('/') : []}
+							{@const explorer = pathOf(c.sourceName, c.parent)}
 							<li>
-								<div class="where">
-									<Icon name="folder" size={16} />
-									<span class="mono">
-										{c.parent ? c.parent + '/' : ''}<mark>{c.name}</mark>
-									</span>
+								<div class="tree">
+									<div class="seg" style:--level="0">
+										<span class="ico"><Icon name="drive" size={17} /></span>
+										<span>Laufwerk „{c.sourceName}“</span>
+									</div>
+									{#each above as a, i (i)}
+										<div class="seg" style:--level={Math.min(i + 1, 6)}>
+											<span class="ico"><Icon name="folder" size={17} /></span>
+											<MarkedName name={a} />
+											<span class="len">{a.length}</span>
+										</div>
+									{/each}
+									<div class="seg here" style:--level={Math.min(above.length + 1, 6)}>
+										<span class="ico"><Icon name="folder" size={17} /></span>
+										<mark class="cut"><MarkedName name={c.name} /></mark>
+										<span class="len">{c.name.length} Zeichen · hier kürzen</span>
+									</div>
 								</div>
 								<div class="what">
 									<span>
 										Namen um <strong>mindestens {formatNumber(c.cut)} Zeichen</strong> kürzen
-										{#if c.suggestion}
-											<span class="muted">· zum Beispiel „{c.suggestion}“</span>
-										{/if}
 									</span>
 									{#if c.fixes > 0}
 										<Chip
@@ -166,6 +193,37 @@
 										<Chip kind="work" label="reicht zusammen mit den anderen" />
 									{/if}
 								</div>
+								{#if c.suggestion}
+									<div class="suggest">
+										<span class="muted">Vorschlag:</span>
+										<span class="new">{c.suggestion}</span>
+										{#if js}
+											<button
+												type="button"
+												class="linkbtn"
+												onclick={() => copyText(c.suggestion, 'Der Name ist kopiert.')}
+											>
+												Namen kopieren<span class="visually-hidden">: {c.suggestion}</span>
+											</button>
+										{/if}
+									</div>
+								{/if}
+								{#if explorer && js}
+									<div>
+										<button
+											type="button"
+											class="btn btn-secondary small-btn"
+											onclick={() =>
+												copyText(
+													explorer,
+													'Der Pfad ist kopiert. Füg ihn im Explorer in die Adresszeile ein.'
+												)}
+										>
+											<Icon name="copy" size={15} /> Pfad kopieren
+										</button>
+										<span class="muted small upath">{explorer}</span>
+									</div>
+								{/if}
 							</li>
 						{/each}
 					</ol>
@@ -190,24 +248,25 @@
 				<p><strong>So behebst du es:</strong> {t.how}</p>
 			{/if}
 
-			<div class="scroll">
-				<table>
-					<thead><tr><th>Ordner</th><th>Name</th><th>Hinweis</th></tr></thead>
-					<tbody>
-						{#each g.items as i (i.sourceName + '/' + i.path)}
-							<tr>
-								<td class="mono">{folderOf(i.path) || '(oberste Ebene)'}</td>
-								<td class="mono">{nameOf(i.path)}</td>
-								<td>{i.hint}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-			<p class="muted small">
-				{#if g.count > g.items.length}
-					Gezeigt sind die ersten {g.items.length} von {formatNumber(g.count)}. Alle stehen in der
-					Liste.
+			{#if fo}
+				<h4>
+					{fo.folderCount === 1 ? 'In diesem Ordner' : `In ${formatNumber(fo.folderCount)} Ordnern`}
+				</h4>
+				<div class="folders">
+					{#each fo.folders as folder, n (folder.sourceId + '/' + folder.folder)}
+						<FindingFolder
+							areaId={data.area.id}
+							rule={g.rule}
+							{folder}
+							open={fo.folders.length <= 3 || n === 0}
+						/>
+					{/each}
+				</div>
+			{/if}
+			<p class="muted small after">
+				{#if fo && fo.folderCount > fo.folders.length}
+					Gezeigt sind die {fo.folders.length} Ordner mit den meisten Einträgen. Alle
+					{formatNumber(fo.folderCount)} stehen in der Liste.
 				{/if}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- exportLink() baut mit resolve() -->
 				<a href={exportLink(g.rule)} download>Diese Liste herunterladen</a>
@@ -347,19 +406,94 @@
 	.cuts li + li {
 		border-top: 1px solid var(--border);
 	}
-	.where {
+	.tree {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.seg {
 		display: flex;
 		gap: 8px;
 		align-items: flex-start;
-		color: var(--text-muted);
-		word-break: break-word;
+		padding-left: calc(var(--level) * 18px);
+		overflow-wrap: break-word;
+		min-width: 0;
 	}
-	.where mark {
+	.seg .len {
+		margin-left: auto;
+		padding-left: 10px;
+		font-size: 12.5px;
+		color: var(--text-muted);
+		white-space: nowrap;
+	}
+	.seg.here {
+		font-weight: 600;
+	}
+	.ico {
+		color: var(--warn);
+		display: inline-flex;
+		margin-top: 2px;
+	}
+	.ico.file {
+		color: var(--accent);
+	}
+	mark.cut {
 		background: var(--warn-soft, var(--info-soft));
 		color: var(--text);
-		font-weight: 600;
-		padding: 1px 3px;
+		padding: 1px 4px;
 		border-radius: 3px;
+	}
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+		margin: 0 0 12px;
+	}
+	.key {
+		display: inline-flex;
+		gap: 5px;
+		align-items: center;
+		white-space: nowrap;
+	}
+	.key .ico {
+		margin-top: 0;
+	}
+	.suggest {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 10px;
+		align-items: baseline;
+	}
+	.new {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.small-btn {
+		min-height: 32px;
+		padding: 0 10px;
+		font-size: 13px;
+		gap: 6px;
+	}
+	.upath {
+		margin-left: 8px;
+		overflow-wrap: anywhere;
+	}
+	.linkbtn {
+		border: 0;
+		background: none;
+		padding: 0;
+		color: var(--accent);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+		text-decoration: underline;
+	}
+	.folders {
+		border-bottom: 1px solid var(--border);
+	}
+	.after {
+		margin-top: 8px;
 	}
 	.what {
 		display: flex;

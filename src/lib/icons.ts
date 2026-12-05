@@ -36,7 +36,9 @@ export const ICONS = {
 	logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 	collapse: 'M11 7l-5 5 5 5M18 7l-5 5 5 5',
 	expand: 'M13 7l5 5-5 5M6 7l5 5-5 5',
-	chart: 'M4 20V11M10 20V4M16 20v-6M3 20h18'
+	chart: 'M4 20V11M10 20V4M16 20v-6M3 20h18',
+	file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+	copy: 'M9 9h11v11H9zM5 15V4h11'
 } as const;
 
 export type IconName = keyof typeof ICONS;

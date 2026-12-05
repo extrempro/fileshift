@@ -130,6 +130,8 @@ export const sources = pgTable('source', {
 	uncPath: text('unc_path').notNull(),
 	/** Einhängepunkt im Container, z. B. /mnt/quellen/abteilungen */
 	containerPath: text('container_path').notNull(),
+	/** Wie die Nutzer das Laufwerk im Explorer sehen, z. B. S:\ – für „Pfad kopieren“ in der Bereichsansicht */
+	userPath: text('user_path'),
 	active: boolean('active').notNull().default(true),
 	createdAt: createdAt()
 });

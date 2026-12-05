@@ -13,9 +13,10 @@ import {
 	ruleInfo
 } from '../findings.ts';
 import { MAX_TARGET_PATH } from '../mapping.ts';
+import { nameSuggestion, splitPath, userPath } from '../path-display.ts';
 import { groupLongPaths, type LongPath } from '../path-groups.ts';
 import { getDb } from './db/index.ts';
-import { areaScopeOf } from './db/paths.ts';
+import { areaScopeOf, startsWith } from './db/paths.ts';
 import { findings, mappings, requests, scans, sources } from './db/schema.ts';
 import { latestScanId, listMappings } from './mappings.ts';
 import { csvCell } from './report.ts';
@@ -298,6 +299,161 @@ export async function areaFindingGroups(areaId: string, opts: { lean?: boolean }
 		/** Von der IT als Ausnahme anerkannt */
 		exceptions: sum((c) => c.status === 'exception')
 	};
+}
+
+/** So viele Ordner zeigt Schritt 2 je Art auf einmal, und so viele Einträge je Ordner */
+export const FOLDERS_SHOWN = 10;
+export const FOLDER_ITEMS_SHOWN = 5;
+export const FOLDER_ITEMS_PAGE = 20;
+
+export interface FindingItem {
+	name: string;
+	/** Der Eintrag ist ein Ordner, sonst eine Datei */
+	isFolder: boolean;
+	/** Kurzer Zusatz, z. B. „8 Zeichen zu lang“ */
+	hint: string;
+	/** Name, den Teams annimmt; leer, wenn es keinen Vorschlag gibt */
+	suggestion: string;
+}
+
+export interface FindingFolder {
+	sourceId: string;
+	sourceName: string;
+	/** Ordner, in dem die Einträge liegen; leer auf der obersten Ebene des Laufwerks */
+	folder: string;
+	/** Der Ordner, wie ihn die Nutzer im Explorer sehen; null ohne Angabe an der Quelle */
+	userPath: string | null;
+	count: number;
+	items: FindingItem[];
+}
+
+/** Ordner eines Funds: alles vor dem letzten Schrägstrich. Nur zum Bündeln, nicht zum Suchen. */
+const FOLDER_OF = sql`(case when position('/' in "finding"."path") = 0 then ''
+	else left("finding"."path", length("finding"."path") - position('/' in reverse("finding"."path"))) end)`;
+
+const toItem = (rule: string, path: string, details: unknown, isFolder: boolean): FindingItem => {
+	const { name } = splitPath(path);
+	const suggestion = nameSuggestion(rule, name);
+	// Der Namensvorschlag steht eigens da; als Hinweis bleibt nur, was kein Vorschlag ist
+	const hint = suggestion ? '' : areaHint(rule, path, details);
+	return { name, isFolder, hint: hint.startsWith('Vorschlag:') ? '' : hint, suggestion };
+};
+
+/**
+ * Schritt 2: die offenen Funde des Bereichs je Art, gebündelt nach dem Ordner, in dem sie
+ * liegen. Je Art kommen die Ordner mit den meisten Einträgen und je Ordner die ersten
+ * Einträge; alles in zwei Abfragen, unabhängig von der Zahl der Ordner.
+ */
+export async function areaFindingFolders(areaId: string) {
+	const scanId = await latestScanId();
+	if (!scanId) return null;
+	const db = getDb();
+	const scope = await areaScope(areaId);
+	const rules = sql.join(
+		AREA_RULE_ORDER.map((r) => sql`${r}`),
+		sql`, `
+	);
+	const base = sql`
+		with f as (
+			select "finding"."rule", "finding"."source_id", "finding"."path", "finding"."details",
+				${FOLDER_OF} as folder
+			from "finding"
+			where "finding"."scan_id" = ${scanId} and "finding"."status" = 'open'
+				and "finding"."rule" in (${rules}) and ${scope}
+		),
+		c as (select rule, source_id, folder, count(*)::int as n from f group by rule, source_id, folder),
+		r as (
+			select c.*, row_number() over (partition by rule order by n desc, folder) as rk,
+				(count(*) over (partition by rule))::int as folders
+			from c
+		)`;
+	const [folderRows, itemRows] = await Promise.all([
+		db.execute(sql`${base}
+			select r.rule, r.source_id, s.name as source_name, s.user_path, r.folder, r.n, r.folders
+			from r join "source" s on s.id = r.source_id
+			where r.rk <= ${FOLDERS_SHOWN} order by r.rule, r.rk`),
+		db.execute(sql`${base},
+			i as (
+				select f.*, row_number() over (
+					partition by f.rule, f.source_id, f.folder order by f.path collate "C") as rn
+				from f join r on r.rule = f.rule and r.source_id = f.source_id and r.folder = f.folder
+				where r.rk <= ${FOLDERS_SHOWN}
+			)
+			select i.rule, i.source_id, i.folder, i.path, i.details,
+				exists (select 1 from "folder" d where d.scan_id = ${scanId}
+					and d.source_id = i.source_id and d.path = i.path) as is_folder
+			from i where i.rn <= ${FOLDER_ITEMS_SHOWN} order by i.rule, i.source_id, i.folder, i.rn`)
+	]);
+	const out = new Map<string, { folders: FindingFolder[]; folderCount: number }>();
+	const byKey = new Map<string, FindingFolder>();
+	for (const row of folderRows as unknown as {
+		rule: string;
+		source_id: string;
+		source_name: string;
+		user_path: string | null;
+		folder: string;
+		n: number;
+		folders: number;
+	}[]) {
+		const group = out.get(row.rule) ?? { folders: [], folderCount: row.folders };
+		const folder: FindingFolder = {
+			sourceId: row.source_id,
+			sourceName: row.source_name,
+			folder: row.folder,
+			userPath: userPath(row.user_path, row.folder),
+			count: row.n,
+			items: []
+		};
+		group.folders.push(folder);
+		out.set(row.rule, group);
+		byKey.set(`${row.rule}\n${row.source_id}\n${row.folder}`, folder);
+	}
+	for (const row of itemRows as unknown as {
+		rule: string;
+		source_id: string;
+		folder: string;
+		path: string;
+		details: unknown;
+		is_folder: boolean;
+	}[]) {
+		byKey
+			.get(`${row.rule}\n${row.source_id}\n${row.folder}`)
+			?.items.push(toItem(row.rule, row.path, row.details, row.is_folder));
+	}
+	return out;
+}
+
+/**
+ * Weitere Einträge eines Ordners für Schritt 2 („weitere zeigen“): nur Einträge direkt in
+ * diesem Ordner, ab der Stelle `offset`. Leer, wenn der Ordner nicht zum Bereich gehört.
+ */
+export async function areaFolderItems(
+	areaId: string,
+	rule: string,
+	sourceId: string,
+	folder: string,
+	offset: number
+): Promise<FindingItem[]> {
+	const scanId = await latestScanId();
+	if (!scanId || !AREA_RULES[rule]) return [];
+	const scope = await areaScope(areaId);
+	// Direkt im Ordner: beginnt mit „Ordner/“ und hat danach keinen Schrägstrich mehr
+	const prefix = folder === '' ? '' : `${folder}/`;
+	const rows = await getDb().execute(sql`
+		select "finding"."path", "finding"."details",
+			exists (select 1 from "folder" d where d.scan_id = ${scanId}
+				and d.source_id = "finding"."source_id" and d.path = "finding"."path") as is_folder
+		from "finding"
+		where "finding"."scan_id" = ${scanId} and "finding"."status" = 'open'
+			and "finding"."rule" = ${rule} and "finding"."source_id" = ${sourceId}
+			and ${startsWith('finding', prefix)}
+			and position('/' in substr("finding"."path", ${prefix.length + 1})) = 0
+			and ${scope}
+		order by "finding"."path" collate "C"
+		limit ${FOLDER_ITEMS_PAGE} offset ${Math.max(0, Math.floor(offset))}`);
+	return (rows as unknown as { path: string; details: unknown; is_folder: boolean }[]).map((r) =>
+		toItem(rule, r.path, r.details, r.is_folder)
+	);
 }
 
 const sizeHint = (details: unknown) => {
