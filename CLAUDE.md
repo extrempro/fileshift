@@ -39,5 +39,6 @@ die jeder lesen darf: keine Hostnamen, IP-Adressen, Tenant-IDs, Zugangsdaten, Fi
 - **Knöpfe zeigen, dass sie arbeiten,** und sind währenddessen gesperrt (erledigt der Baustein).
 - Ausnahmen vom Baustein: Anmelden, Abmelden, die Wahl der Darstellung und Downloads.
 - **Nur die Seite scrollt.** Keine Bereiche mit eigener senkrechter Scrollleiste innerhalb der Seite (`overflow-y` mit begrenzter Höhe). Was neben langem Inhalt sichtbar bleiben soll, ist kurz und klebt (`position: sticky`); wird es zu lang, wird es eingeklappt oder bekommt eine eigene Seite. Ausnahmen: breite Tabellen dürfen waagerecht scrollen, das Menü darf scrollen, wenn es höher ist als das Fenster, ebenso aufklappende Auswahllisten (Personensuche).
+- **Abfragen müssen mit Millionen von Dateien zurechtkommen.** „Alles unter diesem Ordner“ nur über `within()` und `startsWith()` aus `src/lib/server/db/paths.ts`, nie mit `left(path, …)`, `like` oder `starts_with`. Nichts je Bereich oder je Ordner in einer Schleife abfragen, was sich in einer Abfrage oder nur als Zahl holen lässt. Lädt eine Seite spürbar, zeigt der Balken am oberen Rand das an.
 - Jede Funktion mit Unit-Tests; Datenbankzugriffe mit Tests gegen `TEST_DATABASE_URL`.
 - Betroffene Nachweise in `docs/` aktualisieren (Sicherheit, Betriebsrat), wenn sich etwas ändert.

@@ -581,3 +581,11 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 - **Berechtigung für das Entfernen am Ziel:** `Sites.Selected` mit Schreibrecht je Site wird zuerst an einer Test-Site erprobt; Microsoft nennt für das Löschen nur `Files.ReadWrite.All` und `Sites.ReadWrite.All`. Klappt es nicht, braucht es `Files.ReadWrite.All`.
 
 1. **Quelle für den Speicherverbrauch** des Tenants (bei Umsetzung).
+
+## Größe: Abfragen bei Millionen von Dateien (ab 0.46.0)
+
+- „Alles unter diesem Ordner“ wird als Bereich über den Pfad geschrieben (`src/lib/server/db/paths.ts`), nicht mit `left(path, n) = …`: Nur so nutzt PostgreSQL die Indizes über `(scan_id, source_id, path COLLATE "C")` auf `finding` und `folder`. Die Ordner eines Bereichs stehen dafür als feste Werte in der Bedingung.
+- Übersicht und Checkliste lesen je Bereich nur Zahlen, keine Beispiele, und rechnen mehrere Bereiche gleichzeitig.
+- Die Liste im Prüfbericht folgt dem Index `finding_scan_order_idx` (Schwere, Quelle, Pfad); die Kennzahlen merkt sich die Anwendung je Scan für höchstens 30 Sekunden.
+- Nach jedem Scan laufen `VACUUM (ANALYZE)` auf `file`, `folder` und `finding`.
+- Gemessen an einer nachgebauten Datenbank mit 264.000 Ordnern, 700.000 Funden und 30 Bereichen; nicht an echten Daten.

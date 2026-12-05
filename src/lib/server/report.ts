@@ -2,7 +2,8 @@
 import { and, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 import { rulesOfCategory, ruleInfo, SEVERITY_LABEL } from '../findings.ts';
 import { getDb } from './db/index.ts';
-import { findings, scans, sources } from './db/schema.ts';
+import { within } from './db/paths.ts';
+import { findings, folders, scans, sources } from './db/schema.ts';
 
 export const PAGE_SIZE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,7 +37,6 @@ export function parseFilters(params: URLSearchParams): Filters {
 	return f;
 }
 
-const topFolder = sql<string>`split_part(${findings.path}, '/', 1)`;
 const escapeLike = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 function conditions(scanId: string, f: Filters): SQL[] {
@@ -44,7 +44,7 @@ function conditions(scanId: string, f: Filters): SQL[] {
 	if (f.category) c.push(inArray(findings.rule, rulesOfCategory(f.category)));
 	if (f.severity) c.push(eq(findings.severity, f.severity));
 	if (f.sourceId) c.push(eq(findings.sourceId, f.sourceId));
-	if (f.top) c.push(sql`${topFolder} = ${f.top}`);
+	if (f.top) c.push(within('finding', f.top));
 	if (f.q) c.push(ilike(findings.path, `%${escapeLike(f.q)}%`));
 	if (f.status) c.push(eq(findings.status, f.status));
 	return c;
@@ -70,7 +70,27 @@ export async function scanState() {
 /** Zahl der betroffenen Dateien bzw. Ordner (ausgeschlossene Dateien sind je Ordner gebündelt). */
 const affected = sql<number>`coalesce(sum(coalesce((${findings.details}->>'count')::int, 1)), 0)::int`;
 
+// Die Kennzahlen zählen alle Funde. Sie ändern sich nur durch einen Scan, eine neue Prüfung
+// eines Bereichs oder eine Ausnahme; deshalb kurz merken (je Scan, höchstens 30 Sekunden).
+const KPI_TTL_MS = 30_000;
+let kpiCache: {
+	scanId: string;
+	at: number;
+	value: Awaited<ReturnType<typeof computeKpis>>;
+} | null = null;
+export const forgetKpis = () => {
+	kpiCache = null;
+};
+
 export async function kpis(scanId: string) {
+	if (kpiCache && kpiCache.scanId === scanId && Date.now() - kpiCache.at < KPI_TTL_MS)
+		return kpiCache.value;
+	const value = await computeKpis(scanId);
+	kpiCache = { scanId, at: Date.now(), value };
+	return value;
+}
+
+async function computeKpis(scanId: string) {
 	const rows = await getDb()
 		.select({
 			severity: findings.severity,
@@ -110,10 +130,12 @@ const columns = {
 };
 
 /** Blocker zuerst, dann Warnungen, dann Ausgeschlossenes; innerhalb nach Pfad. */
+// Genau die Ausdrücke des Index finding_scan_order_idx: So liest die Datenbank nur die Seite,
+// die gezeigt wird, statt alle Funde zu sortieren. Innerhalb einer Schwere nach Quelle und Pfad.
 const order = [
-	sql`case ${findings.severity} when 'blocker' then 0 when 'warning' then 1 else 2 end`,
-	sources.name,
-	findings.path
+	sql`(case ${findings.severity} when 'blocker' then 0 when 'warning' then 1 else 2 end)`,
+	findings.sourceId,
+	sql`${findings.path} collate "C"`
 ];
 
 export async function listFindings(scanId: string, f: Filters, page = 1) {
@@ -155,14 +177,15 @@ export async function getFinding(scanId: string, id: string) {
 	return row ?? null;
 }
 
-/** Quellen und ihre Ordner auf oberster Ebene, in denen es Funde gibt. */
+/** Quellen und ihre Ordner auf oberster Ebene. */
 export async function filterOptions(scanId: string) {
 	const db = getDb();
+	// Aus den Ordnern der obersten Ebene, nicht aus allen Funden: bei vielen Funden sonst langsam
 	const tops = await db
-		.selectDistinct({ top: topFolder })
-		.from(findings)
-		.where(eq(findings.scanId, scanId))
-		.orderBy(topFolder)
+		.selectDistinct({ top: folders.path })
+		.from(folders)
+		.where(and(eq(folders.scanId, scanId), eq(folders.depth, 1)))
+		.orderBy(folders.path)
 		.limit(500);
 	const src = await db
 		.select({ id: sources.id, name: sources.name })
@@ -173,6 +196,7 @@ export async function filterOptions(scanId: string) {
 
 /** Fund als Ausnahme markieren bzw. die Ausnahme aufheben. Gibt den Stand vorher zurück. */
 export async function setException(id: string, reason: string | null, accountId: string) {
+	forgetKpis();
 	const db = getDb();
 	const [before] = await db
 		.select({

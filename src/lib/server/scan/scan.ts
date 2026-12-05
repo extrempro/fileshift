@@ -402,6 +402,15 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 		await db.delete(files).where(old);
 		await db.delete(folders).where(ne(folders.scanId, scan.id));
 		await db.delete(findings).where(ne(findings.scanId, scan.id));
+		// Ein Scan ersetzt Millionen Zeilen. Ohne das hier arbeitet die Datenbank mit veralteter
+		// Statistik und liest die gelöschten Zeilen weiter mit; die Seiten werden dann langsam.
+		try {
+			await db.execute(sql`vacuum (analyze) "file"`);
+			await db.execute(sql`vacuum (analyze) "folder"`);
+			await db.execute(sql`vacuum (analyze) "finding"`);
+		} catch {
+			// nur Pflege: Ein Fehler hier macht den Scan nicht ungültig
+		}
 		return scan.id;
 	} catch (err) {
 		const message = (err instanceof Error ? err.message : String(err)).slice(0, 2000);

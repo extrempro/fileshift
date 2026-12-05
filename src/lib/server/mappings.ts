@@ -117,7 +117,10 @@ export async function getMapping(id: string): Promise<MappingView | null> {
  * in den Unterabfragen träfe „path“ dann die Spalte der inneren Tabelle.
  */
 export const needsMapping = sql`(
-	("folder"."depth" = 1 or exists (
+	-- Nur so tief suchen, wie es Sammelordner gibt: Das hält die Abfrage auf den oberen Ebenen
+	"folder"."depth" <= 1 + coalesce((select max(array_length(string_to_array(c.path, '/'), 1))
+		from split_folder c), 0)
+	and ("folder"."depth" = 1 or exists (
 		select 1 from split_folder c where c.source_id = "folder"."source_id"
 		and c.path = regexp_replace("folder"."path", '/[^/]*$', '')))
 	and not exists (select 1 from split_folder c

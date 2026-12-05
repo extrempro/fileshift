@@ -178,7 +178,11 @@ export const folders = pgTable(
 	},
 	(t) => [
 		uniqueIndex('folder_scan_path_idx').on(t.scanId, t.sourceId, t.path),
-		index('folder_inode_idx').on(t.sourceId, t.inode)
+		index('folder_inode_idx').on(t.sourceId, t.inode),
+		// „alle Ordner unter diesem Ordner“ (Ordnerbaum, Rechte): siehe db/paths.ts
+		index('folder_scan_pathc_idx').on(t.scanId, t.sourceId, sql`${t.path} collate "C"`),
+		// Ordner der oberen Ebenen (oberste Ebene des Baums, Zähler im Menü)
+		index('folder_scan_depth_idx').on(t.scanId, t.depth)
 	]
 );
 
@@ -226,7 +230,16 @@ export const findings = pgTable(
 	},
 	(t) => [
 		index('finding_scan_idx').on(t.scanId, t.severity),
-		index('finding_area_idx').on(t.areaId, t.status)
+		index('finding_area_idx').on(t.areaId, t.status),
+		// „alle Funde unter diesem Ordner“ (Bereiche, Ordnerbaum): siehe db/paths.ts
+		index('finding_scan_path_idx').on(t.scanId, t.sourceId, sql`${t.path} collate "C"`),
+		// Liste im Prüfbericht: Blocker zuerst, dann nach Quelle und Pfad
+		index('finding_scan_order_idx').on(
+			t.scanId,
+			sql`(case ${t.severity} when 'blocker' then 0 when 'warning' then 1 else 2 end)`,
+			t.sourceId,
+			sql`${t.path} collate "C"`
+		)
 	]
 );
 

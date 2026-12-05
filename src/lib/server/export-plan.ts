@@ -26,6 +26,7 @@ import {
 	validateLibraryName
 } from '../migration-csv.ts';
 import { areaFindingGroups } from './area-view.ts';
+import { within } from './db/paths.ts';
 import { getDb } from './db/index.ts';
 import { areas, findings, mappings, sources, specialDecisions } from './db/schema.ts';
 import { latestScanId, toTarget } from './mappings.ts';
@@ -256,10 +257,14 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 					eq(findings.status, 'open'),
 					inArray(findings.sourceId, sourceIds),
 					inArray(findings.rule, [...new Set(staying.map((d) => d.groupKey))]),
-					sql`exists (select 1 from mapping m where m.source_id = "finding"."source_id"
-						and m.area_id in ${areaIds}
-						and ("finding"."path" = m.source_path
-							or left("finding"."path", length(m.source_path) + 1) = m.source_path || '/'))`
+					// Ordner der exportierten Bereiche als feste Werte: So greift der Index über den Pfad
+					sql`(${sql.join(
+						own.map(
+							(m) =>
+								sql`("finding"."source_id" = ${m.sourceId} and ${within('finding', m.sourcePath)})`
+						),
+						sql` or `
+					)})`
 				)
 			)
 			.orderBy(findings.path);

@@ -14,7 +14,7 @@ import {
 	type SpecialRuleText
 } from '../findings.ts';
 import { areaAccess } from './area-access.ts';
-import { inArea } from './area-view.ts';
+import { areaScope } from './area-view.ts';
 import { getDb } from './db/index.ts';
 import {
 	accounts,
@@ -63,11 +63,18 @@ const isDecision = (v: string): v is SpecialDecision =>
 	(SPECIAL_DECISION_ORDER as string[]).includes(v);
 
 /** Dateigruppen des Bereichs mit Entscheidung. */
-export async function specialGroups(areaId: string): Promise<SpecialGroup[]> {
+export async function specialGroups(
+	areaId: string,
+	opts: { lean?: boolean } = {}
+): Promise<SpecialGroup[]> {
 	const db = getDb();
 	const scanId = await latestScanId();
 	if (!scanId) return [];
-	const base = and(eq(findings.scanId, scanId), inArea(areaId), eq(findings.status, 'open'));
+	const base = and(
+		eq(findings.scanId, scanId),
+		await areaScope(areaId),
+		eq(findings.status, 'open')
+	);
 	const [counts, decided, oldRows] = await Promise.all([
 		db
 			.select({
@@ -117,12 +124,14 @@ export async function specialGroups(areaId: string): Promise<SpecialGroup[]> {
 	for (const rule of SPECIAL_RULE_ORDER) {
 		const c = counts.find((x) => x.rule === rule);
 		if (!c) continue;
-		const examples = await db
-			.select({ path: findings.path })
-			.from(findings)
-			.where(and(base, eq(findings.rule, rule)))
-			.orderBy(findings.path)
-			.limit(EXAMPLES);
+		const examples = opts.lean
+			? []
+			: await db
+					.select({ path: findings.path })
+					.from(findings)
+					.where(and(base, eq(findings.rule, rule)))
+					.orderBy(findings.path)
+					.limit(EXAMPLES);
 		const text = SPECIAL_RULES[rule];
 		groups.push({
 			key: rule,
@@ -215,8 +224,9 @@ export async function sharePeople(areaId: string): Promise<SharePerson[]> {
  * Alles für Schritt 4. Die Rechte sind nur gefragt, wenn etwas in die neue Ablage kommt:
  * durch eine Entscheidung des Bereichs oder weil die IT einen ganzen Ordner dorthin zugeordnet hat.
  */
-export async function areaSpecial(areaId: string) {
-	const groups = await specialGroups(areaId);
+/** `lean`: ohne Beispielpfade je Gruppe (für Checkliste und Übersicht). */
+export async function areaSpecial(areaId: string, opts: { lean?: boolean } = {}) {
+	const groups = await specialGroups(areaId, opts);
 	const keeps = groups.some((g) => g.decision === 'keep_nas') || (await hasShareFolders(areaId));
 	const people = keeps ? await sharePeople(areaId) : [];
 	const pendingGroups = groups.filter((g) => g.decision === '').length;

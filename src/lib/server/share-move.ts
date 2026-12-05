@@ -24,7 +24,7 @@ import {
 	type MoveState,
 	type NasSettings
 } from '../share-move.ts';
-import { inArea } from './area-view.ts';
+import { areaScope } from './area-view.ts';
 import { getDb } from './db/index.ts';
 import {
 	accounts,
@@ -189,7 +189,7 @@ export async function movePlan(areaId: string, today = new Date()): Promise<Move
 							eq(findings.scanId, scanId),
 							eq(findings.status, 'open'),
 							inArray(findings.rule, rules),
-							inArea(area.id)
+							await areaScope(area.id)
 						)
 					)
 					.orderBy(findings.path);

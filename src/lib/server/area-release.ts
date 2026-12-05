@@ -23,9 +23,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export async function areaChecklist(areaId: string) {
 	const [rows, findings, spaces, special] = await Promise.all([
 		areaStructure(areaId),
-		areaFindingGroups(areaId),
-		areaAccess(areaId),
-		areaSpecial(areaId)
+		// Die Checkliste braucht nur Zahlen, keine Beispiele
+		areaFindingGroups(areaId, { lean: true }),
+		areaAccess(areaId, { lean: true }),
+		areaSpecial(areaId, { lean: true })
 	]);
 	const structure = structureProgress(rows);
 	const access = accessProgress(spaces);
@@ -179,6 +180,8 @@ export async function withdrawRelease(areaId: string, accountId: string): Promis
 }
 
 /** Stand aller Bereiche für die Übersicht der IT. */
+const OVERVIEW_PARALLEL = 4;
+
 export async function areasOverview(onlyId?: string) {
 	const db = getDb();
 	const list = await db
@@ -191,10 +194,10 @@ export async function areasOverview(onlyId?: string) {
 		.from(areas)
 		.where(onlyId ? eq(areas.id, onlyId) : undefined)
 		.orderBy(areas.name);
-	const out = [];
-	for (const a of list) {
+	// Mehrere Bereiche gleichzeitig, aber nicht alle auf einmal: Die Datenbank hat nur wenige Verbindungen
+	const one = async (a: (typeof list)[number]) => {
 		const [checklist, state] = await Promise.all([areaChecklist(a.id), releaseState(a.id)]);
-		out.push({
+		return {
 			id: a.id,
 			name: a.name,
 			shared: a.shared,
@@ -205,7 +208,10 @@ export async function areasOverview(onlyId?: string) {
 			ownerNames: state.owners.map((o) => o.displayName),
 			owners: state.owners.length,
 			ownersReleased: state.owners.filter((o) => o.releasedAt !== null).length
-		});
-	}
+		};
+	};
+	const out: Awaited<ReturnType<typeof one>>[] = [];
+	for (let i = 0; i < list.length; i += OVERVIEW_PARALLEL)
+		out.push(...(await Promise.all(list.slice(i, i + OVERVIEW_PARALLEL).map(one))));
 	return out;
 }

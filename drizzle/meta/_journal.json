@@ -127,6 +127,13 @@
       "when": 1796376483799,
       "tag": "0017_write_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796461914826,
+      "tag": "0018_scale_indexes",
+      "breakpoints": true
     }
   ]
 }

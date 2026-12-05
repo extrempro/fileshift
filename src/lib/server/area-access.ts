@@ -13,6 +13,7 @@ import {
 	type SpaceKind
 } from '../access.ts';
 import { candidatesFrom, majorityDepartment, suggestRole } from './access-suggest.ts';
+import { startsWith } from './db/paths.ts';
 import { getDb } from './db/index.ts';
 import {
 	accessDecisions,
@@ -103,7 +104,7 @@ async function deviatingFolders(scanId: string, sourceId: string, path: string) 
 			and(
 				eq(folders.scanId, scanId),
 				eq(folders.sourceId, sourceId),
-				sql`left("folder"."path", ${path.length + 1}) = ${path + '/'}`,
+				startsWith('folder', `${path}/`),
 				sql`("folder"."acl"->>'explicit')::boolean`,
 				sql`not exists (select 1 from mapping d where d.source_id = "folder"."source_id"
 					and length(d.source_path) > ${path.length}
@@ -117,7 +118,11 @@ async function deviatingFolders(scanId: string, sourceId: string, path: string) 
 }
 
 /** Schritt 3: alle Räume des Bereichs mit Personen, Vorschlag und Entscheidung. */
-export async function areaAccess(areaId: string): Promise<AccessSpace[]> {
+export async function areaAccess(
+	areaId: string,
+	// lean: ohne die Liste der Unterordner mit eigenen Rechten (für Checkliste und Übersicht)
+	opts: { lean?: boolean } = {}
+): Promise<AccessSpace[]> {
 	const db = getDb();
 	const scanId = await latestScanId();
 	const rows = await db
@@ -159,7 +164,8 @@ export async function areaAccess(areaId: string): Promise<AccessSpace[]> {
 			for (const m of s.rows) {
 				const acl = await effectiveAcl(scanId, m.sourceId, m.sourcePath);
 				if (acl) acls.push(acl);
-				deviating.push(...(await deviatingFolders(scanId, m.sourceId, m.sourcePath)));
+				if (!opts.lean)
+					deviating.push(...(await deviatingFolders(scanId, m.sourceId, m.sourcePath)));
 			}
 		}
 		prepared.push({ key, s, acls, deviating });

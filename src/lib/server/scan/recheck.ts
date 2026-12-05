@@ -7,6 +7,7 @@
  */
 import { opendir } from 'node:fs/promises';
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { within } from '../db/paths.ts';
 import { getDb } from '../db/index.ts';
 import { findings, jobs, mappings, sources } from '../db/schema.ts';
 import { latestScanId, mappedPrefixes } from '../mappings.ts';
@@ -109,10 +110,7 @@ async function walkNames(
 	await ctx.touch();
 }
 
-const under = (root: string) =>
-	root === ''
-		? sql`true`
-		: sql`("finding"."path" = ${root} or left("finding"."path", ${root.length + 1}) = ${root + '/'})`;
+const under = (root: string) => (root === '' ? sql`true` : within('finding', root));
 
 export interface RecheckResult {
 	/** Geprüfte Dateien und Ordner */

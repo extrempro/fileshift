@@ -2,7 +2,7 @@
  * Bereichsansicht für Verantwortliche und Vertretung (docs/spec.md, Abschnitt 9).
  * Alle Funktionen arbeiten nur innerhalb des angegebenen Bereichs.
  */
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { stepReference } from '../area-help.ts';
 import {
 	AREA_RULES,
@@ -15,6 +15,7 @@ import {
 import { MAX_TARGET_PATH } from '../mapping.ts';
 import { groupLongPaths, type LongPath } from '../path-groups.ts';
 import { getDb } from './db/index.ts';
+import { areaScopeOf } from './db/paths.ts';
 import { findings, mappings, requests, scans, sources } from './db/schema.ts';
 import { latestScanId, listMappings } from './mappings.ts';
 import { csvCell } from './report.ts';
@@ -157,17 +158,19 @@ export const AREA_FINDINGS_SHOWN = 25;
 /**
  * Funde des Bereichs: Der Pfad liegt in einem Ordner des Bereichs, der umzieht.
  * Gibt es für einen Unterordner eine eigene Zeile, entscheidet die tiefste.
+ * Die Ordner stehen als feste Werte in der Bedingung, damit der Index über den Pfad greift.
  */
-export const inArea = (areaId: string) => sql`exists (
-	select 1 from mapping m
-	where m.source_id = "finding"."source_id" and m.area_id = ${areaId} and m.target_kind <> 'nas'
-	and ("finding"."path" = m.source_path
-		or left("finding"."path", length(m.source_path) + 1) = m.source_path || '/')
-	and not exists (
-		select 1 from mapping d
-		where d.source_id = "finding"."source_id" and length(d.source_path) > length(m.source_path)
-		and ("finding"."path" = d.source_path
-			or left("finding"."path", length(d.source_path) + 1) = d.source_path || '/')))`;
+export async function areaScope(areaId: string): Promise<SQL> {
+	const all = await getDb()
+		.select({
+			sourceId: mappings.sourceId,
+			sourcePath: mappings.sourcePath,
+			areaId: mappings.areaId,
+			targetKind: mappings.targetKind
+		})
+		.from(mappings);
+	return areaScopeOf(areaId, all);
+}
 
 /** So viele zu lange Pfade wertet die Bündelung höchstens aus. */
 const LONG_PATHS_READ = 5000;
@@ -179,6 +182,7 @@ const LONG_PATHS_READ = 5000;
 export async function areaLongPaths(areaId: string) {
 	const scanId = await latestScanId();
 	if (!scanId) return null;
+	const scope = await areaScope(areaId);
 	const rows = await getDb()
 		.select({ path: findings.path, details: findings.details, sourceName: sources.name })
 		.from(findings)
@@ -186,7 +190,7 @@ export async function areaLongPaths(areaId: string) {
 		.where(
 			and(
 				eq(findings.scanId, scanId),
-				inArea(areaId),
+				scope,
 				eq(findings.rule, 'path_length'),
 				eq(findings.status, 'open')
 			)
@@ -227,7 +231,8 @@ export async function areaLongPaths(areaId: string) {
 }
 
 /** Schritt 2: offene Funde des Bereichs, gebündelt nach Art. */
-export async function areaFindingGroups(areaId: string) {
+/** `lean`: nur die Zahlen, ohne Beispiele je Art (für Checkliste und Übersicht). */
+export async function areaFindingGroups(areaId: string, opts: { lean?: boolean } = {}) {
 	const db = getDb();
 	const scanId = await latestScanId();
 	if (!scanId) return null;
@@ -236,7 +241,7 @@ export async function areaFindingGroups(areaId: string) {
 		.from(scans)
 		.where(eq(scans.id, scanId))
 		.limit(1);
-	const base = and(eq(findings.scanId, scanId), inArea(areaId));
+	const base = and(eq(findings.scanId, scanId), await areaScope(areaId));
 	const counts = await db
 		.select({
 			rule: findings.rule,
@@ -254,13 +259,15 @@ export async function areaFindingGroups(areaId: string) {
 		const own = open.filter((c) => c.rule === rule);
 		const count = own.reduce((n, c) => n + c.n, 0);
 		if (count === 0) continue;
-		const items = await db
-			.select({ path: findings.path, details: findings.details, sourceName: sources.name })
-			.from(findings)
-			.innerJoin(sources, eq(sources.id, findings.sourceId))
-			.where(and(base, eq(findings.rule, rule), eq(findings.status, 'open')))
-			.orderBy(sources.name, findings.path)
-			.limit(AREA_FINDINGS_SHOWN);
+		const items = opts.lean
+			? []
+			: await db
+					.select({ path: findings.path, details: findings.details, sourceName: sources.name })
+					.from(findings)
+					.innerJoin(sources, eq(sources.id, findings.sourceId))
+					.where(and(base, eq(findings.rule, rule), eq(findings.status, 'open')))
+					.orderBy(sources.name, findings.path)
+					.limit(AREA_FINDINGS_SHOWN);
 		groups.push({
 			rule,
 			blocker: own.some((c) => c.severity === 'blocker'),
@@ -302,6 +309,7 @@ const sizeHint = (details: unknown) => {
 export async function areaFindingsCsv(areaId: string, rule: string | null) {
 	const scanId = await latestScanId();
 	const rules = rule ? [rule] : AREA_RULE_ORDER;
+	const scope = await areaScope(areaId);
 	const rows = scanId
 		? await getDb()
 				.select({
@@ -316,7 +324,7 @@ export async function areaFindingsCsv(areaId: string, rule: string | null) {
 				.where(
 					and(
 						eq(findings.scanId, scanId),
-						inArea(areaId),
+						scope,
 						eq(findings.status, 'open'),
 						inArray(findings.rule, rules)
 					)

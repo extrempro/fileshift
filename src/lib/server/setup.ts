@@ -18,6 +18,7 @@ import {
 	type PickRole
 } from '../setup.ts';
 import { createArea, listAreas, validateAreaName } from './areas.ts';
+import { startsWith } from './db/paths.ts';
 import { getDb } from './db/index.ts';
 import {
 	areas,
@@ -157,7 +158,7 @@ async function children(
 				eq(folders.scanId, ctx.scanId),
 				eq(folders.sourceId, sourceId),
 				eq(folders.depth, depth),
-				sql`starts_with(${folders.path}, ${prefix})`
+				startsWith('folder', prefix)
 			)
 		)
 		.orderBy(folders.path);
@@ -176,7 +177,7 @@ async function children(
 				eq(findings.sourceId, sourceId),
 				eq(findings.status, 'open'),
 				eq(findings.severity, 'blocker'),
-				sql`starts_with(${findings.path}, ${prefix})`
+				startsWith('finding', prefix)
 			)
 		)
 		.groupBy(sql`1`);
@@ -633,7 +634,7 @@ export async function areaSubfolders(
 				eq(folders.scanId, scanId),
 				eq(folders.sourceId, sourceId),
 				eq(folders.depth, path.split('/').length + 1),
-				sql`starts_with(${folders.path}, ${`${path}/`})`
+				startsWith('folder', `${path}/`)
 			)
 		)
 		.orderBy(folders.path);

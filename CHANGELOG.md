@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.46.0 · 05.12.2026 · Schneller bei vielen Dateien, Ladeanzeige
+
+- Übersicht, Seite des Bereichs und Bereichsansicht laden bei großen Laufwerken deutlich schneller. Bisher las die Datenbank für jeden Bereich mehrmals alle Funde; jetzt nutzt sie einen Index über die Pfade.
+- Der Zähler im Menü („Bereiche einrichten“) bremst nicht mehr jede Seite.
+- Prüfbericht: Die Liste liest nur noch die Seite, die gezeigt wird. Innerhalb einer Schwere ist sie nach Quelle und Pfad sortiert, Großbuchstaben vor Kleinbuchstaben.
+- Am oberen Rand läuft ein Balken, solange eine Seite lädt.
+- Nach jedem Scan räumt fileshift die Datenbank auf (VACUUM, ANALYZE), damit sie mit aktuellen Zahlen plant.
+- Beim ersten Start legt diese Version vier Indizes an. Bei Millionen von Zeilen dauert der Start einmalig ein bis einige Minuten.
+
 ## 0.45.0 · 04.12.2026 · Schreibschutz der alten Ordner – Schritt für Schritt
 
 - Neue Seite je Bereich „Schreibschutz – Schritt für Schritt“: fileshift schreibt ein Skript, das du per SSH auf der NAS ausführst. Es setzt an den alten Ordnern des Bereichs einen Eintrag „Schreiben verweigern“; Lesen bleibt möglich, die vorhandenen Rechte bleiben unangetastet.
