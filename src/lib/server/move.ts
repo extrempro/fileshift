@@ -1,6 +1,6 @@
 /** Umzug je Bereich: Stand, Termine, Frist und Speicherbedarf (docs/spec.md, Abschnitte 9 und 11). */
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
-import { VERSION_SURCHARGE, forecastBytes, type MovePhase } from '../move.ts';
+import { VERSION_SURCHARGE, forecastBytes, type MovePhase, type PhaseFacts } from '../move.ts';
 import { areaStatus } from '../stations.ts';
 import { largest, moveLight } from '../storage.ts';
 import { areasOverview } from './area-release.ts';
@@ -176,6 +176,24 @@ const NO_WORK = {
 	openRequests: 0,
 	writeLocked: false
 };
+
+/** Stand des Bereichs und was für einen Wechsel des Stands zählt; null, wenn es ihn nicht gibt. */
+export async function phaseFacts(
+	areaId: string
+): Promise<{ phase: MovePhase; facts: PhaseFacts } | null> {
+	const [move, work] = await Promise.all([moveOfArea(areaId), areaWork()]);
+	if (!move) return null;
+	const w = work.get(areaId) ?? NO_WORK;
+	return {
+		phase: move.phase,
+		facts: {
+			released: move.released,
+			targets: w.targets,
+			targetsReady: w.targetsReady,
+			writeLocked: w.writeLocked
+		}
+	};
+}
 
 /** Stationen, Statuswort und nächster Schritt eines Bereichs (für die Seite je Bereich). */
 export async function statusOfArea(areaId: string) {

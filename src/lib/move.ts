@@ -24,6 +24,74 @@ export const MOVE_PHASE_MEANING: Record<MovePhase, string> = {
 export const isMovePhase = (v: unknown): v is MovePhase =>
 	typeof v === 'string' && (MOVE_PHASES as string[]).includes(v);
 
+/** Was für den Wechsel des Stands zählt */
+export interface PhaseFacts {
+	/** Der Bereich ist freigegeben */
+	released: boolean;
+	/** Ordner, die ein Team oder Archiv brauchen, und wie viele davon ihr Ziel schon haben */
+	targets: number;
+	targetsReady: number;
+	/** Der Schreibschutz der alten Ordner ist gesetzt und geprüft */
+	writeLocked: boolean;
+}
+
+export interface PhaseCheck {
+	/** Steht dem Wechsel im Weg und lässt sich nicht überspringen */
+	hard: string[];
+	/** Steht dem Wechsel im Weg; die IT-Verwaltung kann es mit Grund überspringen */
+	skippable: string[];
+}
+
+export const NO_WRITE_LOCK =
+	'Vorher muss der Schreibschutz der alten Ordner gesetzt und geprüft sein (Seite „Schreibschutz“).';
+
+/**
+ * Darf der Stand von `from` auf `to` wechseln? Die Stände folgen aufeinander: Vorbereitung,
+ * Ruhephase, Tag des Umzugs, abgeschlossen. Zurück geht immer (etwa um eine Kopie zu wiederholen).
+ * Vorwärts gilt für jeden Stand, der dabei erreicht oder übersprungen wird:
+ * - Ruhephase: Der Bereich ist freigegeben und seine Teams, Kanäle und Archive sind angelegt.
+ * - Tag des Umzugs: Der Schreibschutz ist gesetzt und geprüft. Das lässt sich nicht überspringen,
+ *   wenn genau dieser Stand gesetzt wird: Er sagt aus, dass niemand mehr in die alten Ordner schreibt.
+ * - abgeschlossen: nur vom Tag des Umzugs aus.
+ */
+export function phaseCheck(from: MovePhase, to: MovePhase, facts: PhaseFacts): PhaseCheck {
+	const start = MOVE_PHASES.indexOf(from);
+	const end = MOVE_PHASES.indexOf(to);
+	const check: PhaseCheck = { hard: [], skippable: [] };
+	if (end <= start) return check;
+	if (end > start + 1) {
+		const between = MOVE_PHASES.slice(start + 1, end).map((p) => `„${MOVE_PHASE_LABEL[p]}“`);
+		check.skippable.push(
+			`Die Stände folgen aufeinander: Dazwischen ${between.length === 1 ? 'liegt' : 'liegen'} ${between.join(' und ')}.`
+		);
+	}
+	const crossed = MOVE_PHASES.slice(start + 1, end + 1);
+	if (crossed.includes('quiet')) {
+		if (!facts.released) check.skippable.push('Der Bereich ist noch nicht freigegeben.');
+		if (facts.targetsReady < facts.targets) {
+			check.skippable.push(
+				`Teams, Kanäle und Archive sind noch nicht alle angelegt: ${facts.targetsReady} von ${facts.targets} Ordnern haben ihr Ziel.`
+			);
+		}
+	}
+	if (crossed.includes('cutover') && !facts.writeLocked) {
+		if (to === 'cutover') check.hard.push(NO_WRITE_LOCK);
+		else check.skippable.push('Der Schreibschutz der alten Ordner ist nicht gesetzt und geprüft.');
+	}
+	return check;
+}
+
+export const MAX_SKIP_REASON = 300;
+
+/** Prüft den Grund für das Überspringen; gibt die Meldung oder null zurück. */
+export function validateSkipReason(text: string): string | null {
+	const t = text.trim();
+	if (t.length < 3) return 'Bitte schreib kurz, warum du den Stand trotzdem setzt.';
+	if (t.length > MAX_SKIP_REASON)
+		return `Der Grund darf höchstens ${MAX_SKIP_REASON} Zeichen lang sein.`;
+	return null;
+}
+
 /** Aufschlag für Versionen in der Prognose des Speicherbedarfs (docs/spec.md, Abschnitt 11a) */
 export const VERSION_SURCHARGE = 0.1;
 

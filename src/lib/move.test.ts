@@ -9,7 +9,9 @@ import {
 	isMovePhase,
 	parseCutoverForm,
 	parseDay,
-	parseDueForm
+	parseDueForm,
+	phaseCheck,
+	validateSkipReason
 } from './move.ts';
 
 const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
@@ -160,5 +162,74 @@ describe('forecastBytes', () => {
 	});
 	it('kommt ohne Größen aus', () => {
 		expect(forecastBytes([row('A', null), row('B', 10n, false)])).toBe(0n);
+	});
+});
+
+describe('Wechsel des Stands', () => {
+	const ready = { released: true, targets: 3, targetsReady: 3, writeLocked: true };
+	const fresh = { released: false, targets: 3, targetsReady: 1, writeLocked: false };
+	const free = { hard: [], skippable: [] };
+
+	it('lässt jeden Schritt zu, wenn die Voraussetzungen stimmen', () => {
+		expect(phaseCheck('preparation', 'quiet', ready)).toEqual(free);
+		expect(phaseCheck('quiet', 'cutover', ready)).toEqual(free);
+		expect(phaseCheck('cutover', 'done', ready)).toEqual(free);
+		// Nur Ordner für die neue Ablage: Es gibt nichts anzulegen
+		expect(phaseCheck('preparation', 'quiet', { ...ready, targets: 0, targetsReady: 0 })).toEqual(
+			free
+		);
+	});
+
+	it('lässt zurück und auf denselben Stand immer zu', () => {
+		for (const from of MOVE_PHASES)
+			for (const to of MOVE_PHASES.slice(0, MOVE_PHASES.indexOf(from) + 1))
+				expect(phaseCheck(from, to, fresh), `${from} → ${to}`).toEqual(free);
+	});
+
+	it('verlangt für die Ruhephase Freigabe und angelegte Ziele (überspringbar)', () => {
+		const check = phaseCheck('preparation', 'quiet', fresh);
+		expect(check.hard).toEqual([]);
+		expect(check.skippable).toEqual([
+			'Der Bereich ist noch nicht freigegeben.',
+			'Teams, Kanäle und Archive sind noch nicht alle angelegt: 1 von 3 Ordnern haben ihr Ziel.'
+		]);
+		expect(phaseCheck('preparation', 'quiet', { ...ready, released: false }).skippable).toEqual([
+			'Der Bereich ist noch nicht freigegeben.'
+		]);
+	});
+
+	it('lässt den Tag des Umzugs nie ohne geprüften Schreibschutz zu', () => {
+		const check = phaseCheck('quiet', 'cutover', { ...ready, writeLocked: false });
+		expect(check.hard).toHaveLength(1);
+		expect(check.hard[0]).toContain('Schreibschutz');
+		expect(check.skippable).toEqual([]);
+		// Auch nicht, wenn dabei die Ruhephase übersprungen wird
+		const jump = phaseCheck('preparation', 'cutover', { ...ready, writeLocked: false });
+		expect(jump.hard).toHaveLength(1);
+		expect(jump.skippable).toEqual([
+			'Die Stände folgen aufeinander: Dazwischen liegt „Ruhephase“.'
+		]);
+	});
+
+	it('nennt alles, was ein Sprung überspringt', () => {
+		expect(phaseCheck('preparation', 'done', fresh)).toEqual({
+			hard: [],
+			skippable: [
+				'Die Stände folgen aufeinander: Dazwischen liegen „Ruhephase“ und „Tag des Umzugs“.',
+				'Der Bereich ist noch nicht freigegeben.',
+				'Teams, Kanäle und Archive sind noch nicht alle angelegt: 1 von 3 Ordnern haben ihr Ziel.',
+				'Der Schreibschutz der alten Ordner ist nicht gesetzt und geprüft.'
+			]
+		});
+		// Auch mit allen Voraussetzungen bleibt der Sprung ein Sprung
+		expect(phaseCheck('quiet', 'done', ready).skippable).toEqual([
+			'Die Stände folgen aufeinander: Dazwischen liegt „Tag des Umzugs“.'
+		]);
+	});
+
+	it('prüft den Grund für das Überspringen', () => {
+		expect(validateSkipReason('Umzug lief über ein anderes Werkzeug')).toBeNull();
+		expect(validateSkipReason('  a ')).not.toBeNull();
+		expect(validateSkipReason('x'.repeat(301))).not.toBeNull();
 	});
 });

@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.59.0 · 05.12.2026 · Stand des Umzugs in fester Reihenfolge
+
+- Die Stände folgen jetzt aufeinander: „Ruhephase“ erst, wenn der Bereich freigegeben ist und seine Teams, Kanäle und Archive angelegt sind; „Tag des Umzugs“ erst mit geprüftem Schreibschutz; „abgeschlossen“ erst nach dem Tag des Umzugs. Zurück geht immer.
+- Fehlt etwas, zeigt fileshift, was fehlt. Die IT-Verwaltung kann den Stand dann mit Häkchen und Grund trotzdem setzen, zum Beispiel wenn ein Bereich außerhalb von fileshift umgezogen ist. Das steht mit dem Grund im Verlauf.
+- Der Schreibschutz vor dem „Tag des Umzugs“ lässt sich nicht überspringen.
+
 ## 0.58.2 · 05.12.2026 · Kürzere Sitzung für die IT
 
 - Wer eine IT-Rolle hat, meldet sich spätestens nach 12 Stunden neu an (bisher nach 7 Tagen). So wirkt es spätestens am nächsten Arbeitstag, wenn eine IT-Rolle in Entra entzogen wird.

@@ -224,4 +224,41 @@ describe.skipIf(!testDbUrl)('Umzug je Bereich', () => {
 		expect(await teamOwner(t('Einkauf', ids.fin), row.id)).toBeNull();
 		expect(await teamOwner(t('Einkauf', ids.fin))).toBe('Einkauf');
 	});
+
+	it('Fakten für den Wechsel des Stands', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { areas, mappings, writeLocks } = await import('./db/schema.ts');
+		const { and, eq, ne } = await import('drizzle-orm');
+		const { phaseCheck } = await import('../move.ts');
+		const m = await import('./move.ts');
+		const db = getDb();
+		expect(await m.phaseFacts('00000000-0000-4000-8000-000000000000')).toBeNull();
+		await db
+			.update(areas)
+			.set({ phase: 'preparation', releaseStatus: 'open' })
+			.where(eq(areas.id, ids.fin));
+		await db.delete(writeLocks);
+		await db.update(mappings).set({ status: 'draft' }).where(eq(mappings.areaId, ids.fin));
+		// Ein Ordner zieht nach Teams, einer in die neue Ablage: ein Ziel, noch nicht angelegt
+		const before = (await m.phaseFacts(ids.fin))!;
+		expect(before).toEqual({
+			phase: 'preparation',
+			facts: { released: false, targets: 1, targetsReady: 0, writeLocked: false }
+		});
+		expect(phaseCheck(before.phase, 'quiet', before.facts).skippable).toHaveLength(2);
+
+		await db.update(areas).set({ releaseStatus: 'released' }).where(eq(areas.id, ids.fin));
+		await db
+			.update(mappings)
+			.set({ status: 'provisioned' })
+			.where(and(eq(mappings.areaId, ids.fin), ne(mappings.targetKind, 'nas')));
+		await db
+			.insert(writeLocks)
+			.values({ areaId: ids.fin, lockedAt: new Date(), checkedAt: new Date() });
+		const after = (await m.phaseFacts(ids.fin))!;
+		expect(after.facts).toEqual({ released: true, targets: 1, targetsReady: 1, writeLocked: true });
+		expect(phaseCheck('preparation', 'quiet', after.facts)).toEqual({ hard: [], skippable: [] });
+		// Der andere Bereich ist davon nicht betroffen
+		expect((await m.phaseFacts(ids.eink))!.facts.writeLocked).toBe(false);
+	});
 });

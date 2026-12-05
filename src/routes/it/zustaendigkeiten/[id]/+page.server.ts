@@ -1,4 +1,3 @@
-import { isWriteLocked } from '#lib/server/write-lock.ts';
 import {
 	accountForEntraId,
 	allowPersonSearch,
@@ -23,13 +22,21 @@ import {
 	areaForecasts,
 	areaLargestFolders,
 	moveOfArea,
+	phaseFacts,
 	setAreaPhase,
 	setCutoverDate,
 	setDue,
 	statusOfArea
 } from '#lib/server/move.ts';
 import { loadStorage } from '#lib/server/storage.ts';
-import { isMovePhase, parseCutoverForm, parseDueForm } from '#lib/move.ts';
+import {
+	MAX_SKIP_REASON,
+	isMovePhase,
+	parseCutoverForm,
+	parseDueForm,
+	phaseCheck,
+	validateSkipReason
+} from '#lib/move.ts';
 import { moveLight } from '#lib/storage.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -115,27 +122,48 @@ export const actions = {
 		return { moveMessage: 'Der Tag des Umzugs ist gespeichert.' };
 	},
 
-	/** Stand des Umzugs setzen: Vorbereitung, Ruhephase, Tag des Umzugs, abgeschlossen. */
+	/**
+	 * Stand des Umzugs setzen: Vorbereitung, Ruhephase, Tag des Umzugs, abgeschlossen. Die Stände
+	 * folgen aufeinander; fehlt eine Voraussetzung, geht es nur mit Häkchen und Grund weiter
+	 * (steht im Verlauf). Der Schreibschutz vor dem Tag des Umzugs lässt sich nicht überspringen.
+	 */
 	phase: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
-		const phase = (await request.formData()).get('phase');
+		const form = await request.formData();
+		const phase = form.get('phase');
 		if (!isMovePhase(phase)) error(400, 'Ungültige Angabe.');
-		// Am Tag des Umzugs darf in den alten Ordnern niemand mehr schreiben
-		if (phase === 'cutover' && !(await isWriteLocked(params.id)))
-			return fail(400, {
-				moveError:
-					'Vorher muss der Schreibschutz der alten Ordner gesetzt und geprüft sein (Seite „Schreibschutz“).'
-			});
+		const now = await phaseFacts(params.id);
+		if (!now) error(404, 'Bereich nicht gefunden.');
+		const check = phaseCheck(now.phase, phase, now.facts);
+		if (check.hard.length > 0) {
+			return fail(400, { moveError: check.hard.join(' '), phaseValue: phase });
+		}
+		const reason = String(form.get('grund') ?? '').trim();
+		const skipping = check.skippable.length > 0;
+		if (skipping) {
+			const back = {
+				phaseValue: phase,
+				phaseBlockers: check.skippable,
+				phaseReason: reason.slice(0, MAX_SKIP_REASON)
+			};
+			if (form.get('ueberspringen') !== '1') {
+				return fail(400, { ...back, moveError: 'Für diesen Stand fehlt noch etwas.' });
+			}
+			const problem = validateSkipReason(reason);
+			if (problem) return fail(400, { ...back, phaseReasonError: problem });
+		}
 		const result = await setAreaPhase(params.id, phase);
 		if (!result) error(404, 'Bereich nicht gefunden.');
 		if (result.before !== result.after) {
 			await audit({
 				accountId: actor,
-				action: 'bereich.phase',
+				action: skipping ? 'bereich.phase_uebersprungen' : 'bereich.phase',
 				objectType: 'area',
 				objectId: params.id,
 				before: { phase: result.before },
-				after: { phase: result.after }
+				after: skipping
+					? { phase: result.after, skipped: check.skippable, reason }
+					: { phase: result.after }
 			});
 		}
 		return { moveMessage: 'Der Stand ist gespeichert.' };

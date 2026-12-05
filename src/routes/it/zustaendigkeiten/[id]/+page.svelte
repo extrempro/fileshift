@@ -9,6 +9,7 @@
 	import { movePhaseChip } from '#lib/chips.ts';
 	import { formatBytes } from '#lib/findings.ts';
 	import {
+		MAX_SKIP_REASON,
 		MOVE_PHASES,
 		MOVE_PHASE_LABEL,
 		MOVE_PHASE_MEANING,
@@ -138,7 +139,7 @@
 		<form method="POST" action="?/phase" class="inline" use:enhance={stay}>
 			<label>
 				Stand
-				<select name="phase" value={m.phase}>
+				<select name="phase" value={form?.phaseValue ?? m.phase}>
 					{#each MOVE_PHASES as p (p)}<option value={p}>{MOVE_PHASE_LABEL[p]}</option>{/each}
 				</select>
 			</label>
@@ -146,7 +147,45 @@
 			<span class="muted small">
 				Ab „Ruhephase“ kann der Bereich seine Freigabe nicht mehr zurücknehmen.
 			</span>
+			{#if form?.moveError && form?.phaseValue && !form?.phaseBlockers}
+				<p class="err phase-err" role="alert">{form.moveError}</p>
+			{/if}
+			{#if form?.phaseBlockers}
+				<div class="jump">
+					<div role="alert">
+						<p><strong>Für „{MOVE_PHASE_LABEL[form.phaseValue]}“ fehlt noch:</strong></p>
+						<ul>
+							{#each form.phaseBlockers as b (b)}<li>{b}</li>{/each}
+						</ul>
+					</div>
+					<p class="muted small">
+						Du kannst den Stand trotzdem setzen, zum Beispiel wenn der Bereich außerhalb von
+						fileshift umgezogen ist. Das steht mit deinem Grund im Verlauf.
+					</p>
+					<label class="check">
+						<input type="checkbox" name="ueberspringen" value="1" />
+						Trotzdem auf „{MOVE_PHASE_LABEL[form.phaseValue]}“ setzen
+					</label>
+					<label class="reason">
+						Grund
+						<input
+							type="text"
+							name="grund"
+							maxlength={MAX_SKIP_REASON}
+							value={form.phaseReason ?? ''}
+							aria-invalid={form.phaseReasonError ? 'true' : undefined}
+						/>
+					</label>
+					{#if form.phaseReasonError}<p class="err" role="alert">{form.phaseReasonError}</p>{/if}
+					<button class="btn" type="submit">Trotzdem setzen</button>
+				</div>
+			{/if}
 		</form>
+		<p class="muted small">
+			Die Stände folgen aufeinander: Ruhephase erst nach Freigabe und angelegten Teams, Tag des
+			Umzugs erst mit geprüftem Schreibschutz, abgeschlossen erst nach dem Tag des Umzugs. Zurück
+			geht immer.
+		</p>
 	{/if}
 
 	<h3>Umziehen</h3>
@@ -348,5 +387,29 @@
 	}
 	#umzug h3 {
 		margin: 18px 0 6px;
+	}
+	.jump {
+		flex-basis: 100%;
+		display: grid;
+		gap: 8px;
+		justify-items: start;
+		margin-top: 8px;
+		padding: 12px 14px;
+		border: 1px solid var(--warn);
+		border-radius: 8px;
+	}
+	.jump p,
+	.jump ul {
+		margin: 0;
+	}
+	.jump .reason {
+		width: min(100%, 520px);
+	}
+	.jump .reason input {
+		width: 100%;
+	}
+	.phase-err {
+		flex-basis: 100%;
+		margin: 4px 0 0;
 	}
 </style>
