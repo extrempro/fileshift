@@ -258,6 +258,7 @@ Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „
 7. **Bereich** (Seite je Bereich) – Frist mit Verlängerung, Tag des Umzugs, Stand des Umzugs, Export, Berichte, neue Ablage; **Export** – gemeinsame Datei für mehrere Bereiche.
 8. **Abgleich** – Vergleich letzter Scan ↔ Migrationsberichte pro Mapping-Zeile.
 9. **Einstellungen** – Quellen, Prüfregeln, Zeitplan, Vorlagen für E-Mails, Ziel-Präfixe, Sonderdaten-Freigabe.
+10. **Statistik** (seit 0.49.0) – der Stand des ganzen Projekts aus dem letzten Scan, nur für die IT: Datenmenge nach Stand (umgezogen = Bereich abgeschlossen, im Umzug = Ruhephase oder Tag des Umzugs, in Vorbereitung, ohne Bereich; ein Unterordner mit eigener Zuordnung zählt nur einmal), Kennzahlen (Anteil zugeordnet, abgeschlossene und freigegebene Bereiche, offene Hindernisse, überschrittene Fristen, offene Rückfragen, Ordner ohne Bereich), Bereiche je Station mit den Statuswörtern der Übersicht, was entsteht (Teams, Kanäle, private Kanäle, Archive, Ordner für die neue Ablage, je mit Datenmenge), Hindernisse nach Stand mit den häufigsten Arten und den Bereichen mit den meisten offenen, die größten Bereiche und die größten Ordner ohne Bereich, Zahlen je Laufwerk. **Verlauf:** je Tag ein Stand (`stat_snapshot`: Datenmenge gesamt, zugeordnet, umgezogen, Bereiche, abgeschlossene Bereiche, offene Hindernisse), festgehalten vom Worker (höchstens alle sechs Stunden) und beim Öffnen der Seite; gezeigt werden die letzten zwölf Monate als Kurve und als Tabelle. Es gibt keine Auswertung je Person.
 
 ### Bereichsansicht (Verantwortliche und Vertretung)
 
@@ -540,6 +541,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | `request`                            | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                                   |
 | `migration_report`, `migration_task` | Fehler einzelner Dateien und Stand je Aufgabe aus Migration Manager                                                                     |
 | `cleanup_item`                       | Bereinigungsliste fürs Ziel                                                                                                             |
+| `stat_snapshot`                      | Tagesstand für den Verlauf in der Statistik (Summen über das ganze Projekt, keine Personen)                                             |
 | `audit_log`                          | Verlauf                                                                                                                                 |
 | `setting`                            | Einstellungen und Prüfregeln                                                                                                            |
 

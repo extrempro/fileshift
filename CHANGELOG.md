@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.49.0 · 05.12.2026 · Statistik über das ganze Projekt
+
+- Neue Seite „Statistik“ im Menü der IT: Datenmenge nach Stand (umgezogen, im Umzug, in Vorbereitung, ohne Bereich), Bereiche je Station, was in Teams entsteht, Hindernisse, die größten Bereiche und Ordner ohne Bereich und die Zahlen je Laufwerk.
+- Verlauf: fileshift hält ab jetzt jeden Tag einen Stand fest und zeigt, wie zugeordnete und umgezogene Datenmenge und offene Hindernisse sich entwickeln. Rückwirkend gibt es keinen Verlauf.
+- Ausgewertet werden Ordner, Bereiche und Hindernisse, keine einzelnen Personen.
+
 ## 0.48.0 · 05.12.2026 · Bereiche einrichten übersichtlicher
 
 - Der Ordnerbaum zeigt je Ordner nur noch eine Zeile: Haken, Name, Größe und ob er schon zu einem Bereich gehört.

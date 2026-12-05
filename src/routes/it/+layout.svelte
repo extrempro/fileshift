@@ -112,6 +112,13 @@
 		>
 			<span class="label"><Icon name="home" /> <span class="text">Übersicht</span></span>
 		</a>
+		<a
+			href={resolve('/it/statistik')}
+			aria-current={isCurrent('/it/statistik') ? 'page' : undefined}
+			title={collapsed ? 'Statistik' : undefined}
+		>
+			<span class="label"><Icon name="chart" /> <span class="text">Statistik</span></span>
+		</a>
 		{#each groups as group (group.label)}
 			<div class="group" role="group" aria-label={group.label}>
 				<div class="group-label" aria-hidden="true">{group.label}</div>

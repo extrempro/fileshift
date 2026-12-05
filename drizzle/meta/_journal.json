@@ -141,6 +141,13 @@
       "when": 1796463580830,
       "tag": "0019_tree_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796473788425,
+      "tag": "0020_stat_snapshot",
+      "breakpoints": true
     }
   ]
 }

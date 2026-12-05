@@ -588,3 +588,19 @@ export const writeLocks = pgTable('write_lock', {
 	updatedBy: uuid('updated_by').references(() => accounts.id, { onDelete: 'set null' }),
 	updatedAt: updatedAt()
 });
+
+/**
+ * Tagesstand für den Verlauf in der Statistik: je Tag eine Zeile mit Summen über das ganze
+ * Projekt. Keine Angaben zu Personen.
+ */
+export const statSnapshots = pgTable('stat_snapshot', {
+	/** Tag als JJJJ-MM-TT (UTC) */
+	day: text('day').primaryKey(),
+	bytesTotal: bigint('bytes_total', { mode: 'bigint' }).notNull(),
+	bytesAssigned: bigint('bytes_assigned', { mode: 'bigint' }).notNull(),
+	bytesDone: bigint('bytes_done', { mode: 'bigint' }).notNull(),
+	areas: integer('areas').notNull(),
+	areasDone: integer('areas_done').notNull(),
+	blockersOpen: integer('blockers_open').notNull(),
+	updatedAt: updatedAt()
+});

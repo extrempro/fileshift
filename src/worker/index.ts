@@ -12,6 +12,7 @@ import { recheckArea } from '../lib/server/scan/recheck.ts';
 import { runScan } from '../lib/server/scan/scan.ts';
 import { enqueueDueScan } from '../lib/server/scan/queue.ts';
 import { deleteSourceNow } from '../lib/server/source-delete.ts';
+import { snapshotIfDue } from '../lib/server/stats.ts';
 import { refreshStorage } from '../lib/server/storage.ts';
 import { claimNext, fail, finish, requeueStale, touch, type JobHandler } from './jobs.ts';
 
@@ -53,6 +54,8 @@ async function housekeeping() {
 	await heartbeat();
 	// Belegten Speicher in SharePoint einmal am Tag nachlesen; Fehler stehen in der Anzeige
 	await refreshStorage().catch((err) => console.error('Speicherbericht:', err));
+	// Stand des Projekts für den Verlauf in der Statistik festhalten
+	await snapshotIfDue().catch((err) => console.error('Statistik:', err));
 }
 
 async function loop() {
