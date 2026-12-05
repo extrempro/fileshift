@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.46.1 · 05.12.2026 · „Bereiche einrichten“ schneller
+
+- Der Ordnerbaum zählt die offenen Blocker je Ordner jetzt über einen eigenen kleinen Index und merkt sich die Zahlen für 30 Sekunden. Nach „Speichern“, „Hinzufügen“ oder „Zuordnung aufheben“ lädt die Seite dadurch deutlich schneller neu.
+- Die Vorschläge lesen nur noch Ordner mit gespeicherten Rechten statt aller Ordner.
+- Eine Ausnahme im Prüfbericht oder eine neue Prüfung eines Bereichs wirkt sofort; ändert der Worker im Hintergrund etwas, zeigen Baum und Kennzahlen es nach spätestens 30 Sekunden.
+- Beim ersten Start legt diese Version zwei weitere Indizes an.
+
 ## 0.46.0 · 05.12.2026 · Schneller bei vielen Dateien, Ladeanzeige
 
 - Übersicht, Seite des Bereichs und Bereichsansicht laden bei großen Laufwerken deutlich schneller. Bisher las die Datenbank für jeden Bereich mehrmals alle Funde; jetzt nutzt sie einen Index über die Pfade.

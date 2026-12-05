@@ -1,0 +1,2 @@
+CREATE INDEX "finding_open_blocker_idx" ON "finding" USING btree ("scan_id","source_id","path" collate "C") WHERE "finding"."severity" = 'blocker' and "finding"."status" = 'open';--> statement-breakpoint
+CREATE INDEX "folder_acl_idx" ON "folder" USING btree ("scan_id","source_id","depth") WHERE "folder"."acl" is not null;

@@ -19,6 +19,7 @@ import {
 } from '../setup.ts';
 import { createArea, listAreas, validateAreaName } from './areas.ts';
 import { startsWith } from './db/paths.ts';
+import { rememberFindingStat } from './finding-cache.ts';
 import { getDb } from './db/index.ts';
 import {
 	areas,
@@ -165,22 +166,28 @@ async function children(
 	if (rows.length === 0) return [];
 
 	// Hindernisse je Unterordner: der erste Teil des Pfads nach dem Präfix
-	const blockerRows = await db
-		.select({
-			name: sql<string>`split_part(substr(${findings.path}, ${prefix.length + 1}), '/', 1)`,
-			n: sql<number>`count(*)::int`
-		})
-		.from(findings)
-		.where(
-			and(
-				eq(findings.scanId, ctx.scanId),
-				eq(findings.sourceId, sourceId),
-				eq(findings.status, 'open'),
-				eq(findings.severity, 'blocker'),
-				startsWith('finding', prefix)
-			)
-		)
-		.groupBy(sql`1`);
+	// Zählt alle offenen Blocker unter dem Ordner; auf der obersten Ebene sind das alle der Quelle.
+	// Zuordnungen ändern daran nichts, der Baum lädt aber nach jedem Klick neu: kurz merken.
+	const blockerRows = await rememberFindingStat(
+		`blockers:${ctx.scanId}:${sourceId}:${prefix}`,
+		() =>
+			db
+				.select({
+					name: sql<string>`split_part(substr(${findings.path}, ${prefix.length + 1}), '/', 1)`,
+					n: sql<number>`count(*)::int`
+				})
+				.from(findings)
+				.where(
+					and(
+						eq(findings.scanId, ctx.scanId),
+						eq(findings.sourceId, sourceId),
+						eq(findings.status, 'open'),
+						eq(findings.severity, 'blocker'),
+						startsWith('finding', prefix)
+					)
+				)
+				.groupBy(sql`1`)
+	);
 	const blockers = new Map(blockerRows.map((b) => [b.name, b.n]));
 
 	// Namen zu den Kennungen in den Rechten

@@ -181,6 +181,10 @@ export const folders = pgTable(
 		index('folder_inode_idx').on(t.sourceId, t.inode),
 		// „alle Ordner unter diesem Ordner“ (Ordnerbaum, Rechte): siehe db/paths.ts
 		index('folder_scan_pathc_idx').on(t.scanId, t.sourceId, sql`${t.path} collate "C"`),
+		// Ordner mit gespeicherten Rechten (Vorschläge, Berechtigungen): nur ein kleiner Teil aller Ordner
+		index('folder_acl_idx')
+			.on(t.scanId, t.sourceId, t.depth)
+			.where(sql`${t.acl} is not null`),
 		// Ordner der oberen Ebenen (oberste Ebene des Baums, Zähler im Menü)
 		index('folder_scan_depth_idx').on(t.scanId, t.depth)
 	]
@@ -233,6 +237,10 @@ export const findings = pgTable(
 		index('finding_area_idx').on(t.areaId, t.status),
 		// „alle Funde unter diesem Ordner“ (Bereiche, Ordnerbaum): siehe db/paths.ts
 		index('finding_scan_path_idx').on(t.scanId, t.sourceId, sql`${t.path} collate "C"`),
+		// Offene Blocker je Ordner (Ordnerbaum): klein, weil nur diese Zeilen darin stehen
+		index('finding_open_blocker_idx')
+			.on(t.scanId, t.sourceId, sql`${t.path} collate "C"`)
+			.where(sql`${t.severity} = 'blocker' and ${t.status} = 'open'`),
 		// Liste im Prüfbericht: Blocker zuerst, dann nach Quelle und Pfad
 		index('finding_scan_order_idx').on(
 			t.scanId,

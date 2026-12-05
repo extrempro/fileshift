@@ -3,6 +3,7 @@ import { and, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 import { rulesOfCategory, ruleInfo, SEVERITY_LABEL } from '../findings.ts';
 import { getDb } from './db/index.ts';
 import { within } from './db/paths.ts';
+import { forgetFindingStats, rememberFindingStat } from './finding-cache.ts';
 import { findings, folders, scans, sources } from './db/schema.ts';
 
 export const PAGE_SIZE = 50;
@@ -71,23 +72,11 @@ export async function scanState() {
 const affected = sql<number>`coalesce(sum(coalesce((${findings.details}->>'count')::int, 1)), 0)::int`;
 
 // Die Kennzahlen zählen alle Funde. Sie ändern sich nur durch einen Scan, eine neue Prüfung
-// eines Bereichs oder eine Ausnahme; deshalb kurz merken (je Scan, höchstens 30 Sekunden).
-const KPI_TTL_MS = 30_000;
-let kpiCache: {
-	scanId: string;
-	at: number;
-	value: Awaited<ReturnType<typeof computeKpis>>;
-} | null = null;
-export const forgetKpis = () => {
-	kpiCache = null;
-};
+// eines Bereichs oder eine Ausnahme; deshalb kurz merken (siehe finding-cache.ts).
+export const forgetKpis = forgetFindingStats;
 
 export async function kpis(scanId: string) {
-	if (kpiCache && kpiCache.scanId === scanId && Date.now() - kpiCache.at < KPI_TTL_MS)
-		return kpiCache.value;
-	const value = await computeKpis(scanId);
-	kpiCache = { scanId, at: Date.now(), value };
-	return value;
+	return rememberFindingStat(`kpis:${scanId}`, () => computeKpis(scanId));
 }
 
 async function computeKpis(scanId: string) {

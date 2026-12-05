@@ -586,6 +586,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 - „Alles unter diesem Ordner“ wird als Bereich über den Pfad geschrieben (`src/lib/server/db/paths.ts`), nicht mit `left(path, n) = …`: Nur so nutzt PostgreSQL die Indizes über `(scan_id, source_id, path COLLATE "C")` auf `finding` und `folder`. Die Ordner eines Bereichs stehen dafür als feste Werte in der Bedingung.
 - Übersicht und Checkliste lesen je Bereich nur Zahlen, keine Beispiele, und rechnen mehrere Bereiche gleichzeitig.
-- Die Liste im Prüfbericht folgt dem Index `finding_scan_order_idx` (Schwere, Quelle, Pfad); die Kennzahlen merkt sich die Anwendung je Scan für höchstens 30 Sekunden.
+- Die Liste im Prüfbericht folgt dem Index `finding_scan_order_idx` (Schwere, Quelle, Pfad); die Kennzahlen merkt sich die Anwendung kurz (siehe unten).
 - Nach jedem Scan laufen `VACUUM (ANALYZE)` auf `file`, `folder` und `finding`.
+- Der Ordnerbaum zählt offene Blocker je Ordner über den Teilindex `finding_open_blocker_idx`; Vorschläge und Berechtigungen lesen Ordner mit gespeicherten Rechten über `folder_acl_idx`. Zahlen, deren Berechnung alle Funde liest (Kennzahlen, Blocker je Ordner), merkt sich die Anwendung je Prozess für höchstens 30 Sekunden (`src/lib/server/finding-cache.ts`); eine Ausnahme oder eine neue Prüfung leert den Merker.
 - Gemessen an einer nachgebauten Datenbank mit 264.000 Ordnern, 700.000 Funden und 30 Bereichen; nicht an echten Daten.

@@ -7,6 +7,7 @@
  */
 import { opendir } from 'node:fs/promises';
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { forgetFindingStats } from '../finding-cache.ts';
 import { within } from '../db/paths.ts';
 import { getDb } from '../db/index.ts';
 import { findings, jobs, mappings, sources } from '../db/schema.ts';
@@ -213,6 +214,8 @@ export async function recheckArea(
 			});
 		}
 	}
+	// Die Zahlen über Funde haben sich geändert
+	forgetFindingStats();
 	return result;
 }
 
