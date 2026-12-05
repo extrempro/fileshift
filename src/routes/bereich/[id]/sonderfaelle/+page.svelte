@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import Chip from '#lib/components/Chip.svelte';
@@ -103,10 +104,15 @@
 			</p>
 			<p>{g.text.why}</p>
 			{#if g.examples.length > 0}
+				<p class="small label">Zum Beispiel:</p>
+				<ul class="examples">
+					{#each g.examples as e (e)}
+						<li><PathLabel path={e} kind="file" /></li>
+					{/each}
+				</ul>
 				<p class="small">
-					Zum Beispiel: <span class="mono">{g.examples.join(' · ')}</span>
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- exportLink() baut mit resolve() -->
-					· <a href={exportLink(g.rule)} download>Liste herunterladen</a>
+					<a href={exportLink(g.rule)} download>Liste herunterladen</a>
 				</p>
 			{/if}
 
@@ -210,6 +216,18 @@
 </fieldset>
 
 <style>
+	.examples {
+		list-style: none;
+		margin: 0 0 8px;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.label {
+		margin: 0 0 4px;
+		font-weight: 600;
+	}
 	.meaning {
 		padding: 4px 20px;
 	}

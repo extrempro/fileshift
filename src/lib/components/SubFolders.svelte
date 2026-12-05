@@ -1,5 +1,7 @@
 <script lang="ts">
 	import SubFolders from './SubFolders.svelte';
+	import Icon from './Icon.svelte';
+	import MarkedName from './MarkedName.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	import type { SubFolder } from '#lib/server/setup.ts';
 	// Unterordner zum Aufklappen, nur zum Ansehen: damit Verantwortliche ihren Ordner wiedererkennen.
@@ -56,7 +58,10 @@
 			<ul>
 				{#each nodes as n (n.path)}
 					<li>
-						<span class="name">{n.name}</span>
+						<span class="name">
+							<span class="ico"><Icon name="folder" size={16} /></span>
+							<MarkedName name={n.name} />
+						</span>
 						<span class="muted small">
 							{formatBytes(Number(n.bytes))} · {formatNumber(n.files)}
 							{n.files === 1 ? 'Datei' : 'Dateien'} · zuletzt geändert {day(n.lastModifiedAt)}
@@ -105,6 +110,14 @@
 	}
 	.name {
 		font-weight: 600;
-		overflow-wrap: anywhere;
+		display: flex;
+		gap: 6px;
+		align-items: flex-start;
+		min-width: 0;
+	}
+	.ico {
+		color: var(--warn);
+		display: inline-flex;
+		margin-top: 3px;
 	}
 </style>

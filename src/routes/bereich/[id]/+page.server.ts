@@ -12,14 +12,19 @@ import { requireOpenArea } from '#lib/server/area-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { validateRequestText } from '#lib/server/requests.ts';
+import { listSources } from '#lib/server/sources.ts';
 import { teamsPreview } from '#lib/setup.ts';
 
 export async function load({ params, cookies }) {
 	// Beim ersten Besuch zuerst die Einführung „So läuft der Umzug“
 	if (!cookies.get('fileshift-ablauf')) redirect(303, `/bereich/${params.id}/ablauf`);
-	const rows = await areaStructure(params.id);
+	const [rows, sources] = await Promise.all([areaStructure(params.id), listSources()]);
 	return {
 		rows,
+		// Je Laufwerk, wie die Nutzer es im Explorer sehen (für „Pfad kopieren“)
+		userPaths: Object.fromEntries(
+			sources.filter((s) => s.userPath).map((s) => [s.name, s.userPath!])
+		),
 		progress: structureProgress(rows),
 		/** „So sieht es in Teams aus“: alle Ordner des Bereichs als ein Bild */
 		preview: teamsPreview(rows.map((r) => ({ sourcePath: r.sourcePath, target: r.target })))

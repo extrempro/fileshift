@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
+	import { userPath } from '#lib/path-display.ts';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import Chip from '#lib/components/Chip.svelte';
@@ -75,13 +77,17 @@
 				<div class="pair">
 					<div>
 						<p class="label">Bisher</p>
-						<p class="path">{r.sourcePath}</p>
-						<p class="muted small">
-							Laufwerk „{r.sourceName}“
-							{#if r.filesTotal !== null && r.bytesTotal !== null}
-								· {formatNumber(r.filesTotal)} Dateien · {formatBytes(r.bytesTotal)}
-							{/if}
-						</p>
+						<PathLabel
+							path={r.sourcePath}
+							sourceName={r.sourceName}
+							strong
+							copy={userPath(data.userPaths[r.sourceName], r.sourcePath)}
+						/>
+						{#if r.filesTotal !== null && r.bytesTotal !== null}
+							<p class="muted small">
+								{formatNumber(r.filesTotal)} Dateien · {formatBytes(r.bytesTotal)}
+							</p>
+						{/if}
 						{#if !r.missing}
 							<SubFolders
 								endpoint={resolve('/bereich/[id]/ordner', { id: data.area.id })}

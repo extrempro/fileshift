@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.53.0 · 05.12.2026 · Ordner und Dateien auch in Schritt 1 und 4 mit Symbol
+
+- Schritt 1 zeigt den bisherigen Ordner mit Ordnersymbol, darunter das Laufwerk und den Weg dorthin, und bietet „Pfad kopieren“ an, wenn die IT den Pfad für Nutzer eingetragen hat. Auch die Unterordner tragen das Symbol.
+- Schritt 4 zeigt die Beispiele je Gruppe als Liste: je Datei ein Symbol, der Name und darunter der Ordner, statt eines langen Textes.
+
 ## 0.52.1 · 05.12.2026 · Leerzeichen nur markiert, wo sie den Umzug verhindern
 
 - Schritt 2 markiert Leerzeichen nur noch am Anfang und Ende eines Namens, denn nur dort lehnt Teams sie ab. Doppelte Leerzeichen im Namen sind nicht mehr markiert.
