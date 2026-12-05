@@ -5,6 +5,7 @@ import { areaRole } from '#lib/server/auth/access.ts';
 import { loadHelpTexts } from '#lib/server/help-texts.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { moveOfArea } from '#lib/server/move.ts';
+import { myAreas } from '#lib/server/my-areas.ts';
 
 export async function load({ params, locals }) {
 	const role = areaRole(locals.principal, params.id);
@@ -17,7 +18,17 @@ export async function load({ params, locals }) {
 		areaChecklist(params.id),
 		loadHelpTexts()
 	]);
+	// Wer mehrere Bereiche hat, sieht sie als Reiter: Stand je Bereich, dieser hier frisch
+	const memberships = locals.principal?.areas ?? [];
+	const mine =
+		memberships.length > 1
+			? await myAreas(memberships, {
+					areaId: params.id,
+					steps: checklist.steps.map((c) => c.ok)
+				})
+			: [];
 	return {
+		mine,
 		/** Frist, Tag des Umzugs und Stand des Umzugs */
 		move,
 

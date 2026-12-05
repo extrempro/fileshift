@@ -263,6 +263,8 @@ Sprache: Deutsch, Ansprache durchgehend per „du“. Hell-/Dunkel-Modus mit „
 
 Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben: Bereichsauswahl (bei mehreren Bereichen), Umzugstermin, Frist, die fünf Schritte mit Stand und der nächste offene Schritt.
 
+**Mehrere Bereiche (seit 0.57.0):** Wer für mehr als einen Bereich zuständig ist, sieht auf jeder Seite die Leiste „Deine Bereiche“ mit einem Reiter je Bereich (Name, „x von 5 Schritten“ oder „freigegeben“, nahe oder überschrittene Frist; der aktuelle hervorgehoben). Bei mehr als sechs Bereichen stehen dort der aktuelle und die dringendsten offenen, der Rest hinter „Alle … Bereiche“. Die Übersicht „Deine Bereiche“ nach der Anmeldung zeigt je Bereich eine Karte mit Fortschritt, nächstem Schritt und Frist, die nächste Frist vorn, freigegebene am Ende. Nach der Freigabe eines Bereichs weist ein Hinweis auf den nächsten offenen. Der Stand der anderen Bereiche darf bis zu 30 Sekunden alt sein; der aktuelle ist immer frisch.
+
 Erklärungen für die Verantwortlichen:
 
 - **„So läuft der Umzug“** öffnet sich beim ersten Besuch und bleibt über den Kopf erreichbar: was passiert, die fünf Schritte, wann was passiert (Vorbereitung, Ruhephase, Umzug, danach), was nicht nach Teams umzieht, Begriffe, Hilfe. Dass die Seite gesehen wurde, merkt sich ein Cookie ohne Personenbezug.

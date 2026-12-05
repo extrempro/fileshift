@@ -6,9 +6,27 @@
 	import StepGuide from '#lib/components/StepGuide.svelte';
 	import { STEP_HELP, stepGuide, type AreaStep } from '#lib/area-help.ts';
 	import { dueText, formatDay } from '#lib/move.ts';
+	import { areaStateText, areaTabs, nextOpenArea, type MyArea } from '#lib/my-areas.ts';
 	let { data, children } = $props();
 	const id = $derived(data.area.id);
-	const others = $derived(data.areas.filter((a) => a.areaId !== id));
+	// Mehrere Bereiche: Reiter mit Stand je Bereich; nach der Freigabe der Weg zum nächsten offenen
+	const tabs = $derived(areaTabs(data.mine, id));
+	const onward = $derived(data.released ? nextOpenArea(data.mine, id) : null);
+	const tabNote = (a: MyArea, current: boolean) =>
+		[
+			areaStateText(a),
+			current
+				? 'hier bist du'
+				: a.released
+					? ''
+					: a.due.kind === 'overdue'
+						? 'Frist überschritten'
+						: a.due.kind === 'soon'
+							? `Frist bis ${formatDay(a.dueDate)}`
+							: ''
+		]
+			.filter(Boolean)
+			.join(' · ');
 	const owners = $derived(data.area.people.filter((p) => p.role === 'owner'));
 	const deputies = $derived(data.area.people.filter((p) => p.role === 'deputy'));
 
@@ -71,6 +89,33 @@
 	);
 </script>
 
+{#if tabs.tabs.length > 1}
+	<nav aria-label="Deine Bereiche" class="mine">
+		<span class="muted small lead">Deine Bereiche</span>
+		<ul>
+			{#each tabs.tabs as a (a.areaId)}
+				{@const current = a.areaId === id}
+				<li>
+					<a
+						href={resolve('/bereich/[id]', { id: a.areaId })}
+						class:current
+						aria-current={current ? 'true' : undefined}
+					>
+						<span class="name">{a.areaName}</span>
+						<span class="state" class:ok={a.released} class:late={a.due.kind === 'overdue'}>
+							{#if a.released}<Icon name="check" size={13} />{/if}
+							{tabNote(a, current)}
+						</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+		<a class="all small" href={resolve('/bereich')}>
+			{tabs.hidden > 0 ? `Alle ${data.mine.length} Bereiche` : 'Übersicht'}
+		</a>
+	</nav>
+{/if}
+
 <div class="areahead">
 	<div>
 		<p class="muted small">
@@ -108,13 +153,17 @@
 	</div>
 </div>
 
-{#if others.length > 0}
-	<nav aria-label="Bereich wechseln" class="switch">
-		<span class="muted small">Wechseln zu:</span>
-		{#each others as o (o.areaId)}
-			<a href={resolve('/bereich/[id]', { id: o.areaId })}>{o.areaName}</a>
-		{/each}
-	</nav>
+{#if onward}
+	<p class="note onward" role="status">
+		<span>
+			<strong>Dieser Bereich ist freigegeben.</strong> Als Nächstes: Bereich „{onward.areaName}“,
+			{onward.next ? `Schritt ${onward.next.nr}: ${onward.next.label}` : 'noch offen'}
+			({areaStateText(onward)}).
+		</span>
+		<a class="btn" href={resolve('/bereich/[id]', { id: onward.areaId })}>
+			Zu „{onward.areaName}“
+		</a>
+	</p>
 {/if}
 
 <nav aria-label="Schritte" class="steps">
@@ -233,12 +282,68 @@
 		margin: 0;
 		font-weight: 600;
 	}
-	.switch {
+	.mine {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px 12px;
+		gap: 8px 12px;
 		align-items: center;
+		margin: 0 0 18px;
+		padding: 10px 12px;
+		border-radius: var(--radius);
+		background: var(--neutral-soft);
+	}
+	.mine ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		flex: 1 1 auto;
+	}
+	.mine li a {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		min-width: 130px;
+		padding: 6px 12px;
+		border-radius: var(--radius);
+		border: 1px solid var(--border-strong);
+		background: var(--surface);
+		color: var(--text);
+		text-decoration: none;
+	}
+	.mine li a:hover {
+		border-color: var(--text);
+	}
+	.mine li a.current {
+		border: 2px solid var(--accent);
+		padding: 5px 11px;
+	}
+	.mine .name {
+		font-weight: 600;
+	}
+	.mine .state {
+		font-size: 12.5px;
+		color: var(--text-muted);
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+	.mine .state.ok {
+		color: var(--ok);
+	}
+	.mine .state.late {
+		color: var(--danger);
+	}
+	.onward {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 16px;
+		align-items: center;
+		justify-content: space-between;
 		margin-bottom: 16px;
+		max-width: none;
 	}
 	.steps ol {
 		list-style: none;

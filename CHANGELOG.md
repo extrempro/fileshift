@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.57.0 · 05.12.2026 · Mehrere Bereiche: Leiste und Übersicht mit Stand
+
+- Wer für mehrere Bereiche zuständig ist, sieht auf jeder Seite der Bereichsansicht die Leiste „Deine Bereiche“: je Bereich ein Reiter mit dem Stand („2 von 5 Schritten“, „freigegeben“) und einer nahen oder überschrittenen Frist. Der aktuelle Bereich ist hervorgehoben; ein Klick wechselt.
+- Die Übersicht „Deine Bereiche“ zeigt je Bereich eine Karte mit Fortschritt, nächstem Schritt und Frist. Der Bereich mit der nächsten Frist steht vorn, freigegebene am Ende.
+- Ist ein Bereich freigegeben, weist ein Hinweis auf den nächsten offenen Bereich.
+- Wer nur einen Bereich hat, sieht davon nichts.
+
 ## 0.56.0 · 05.12.2026 · Sonderfälle ohne „Wird nicht mehr gebraucht“
 
 - In Schritt 4 der Bereichsansicht steht „Wird nicht mehr gebraucht“ nicht mehr zur Wahl. Es bleiben „Zieht mit um“, „Zieht mit um, danach ist etwas zu tun“ und die Ablage außerhalb von Teams.
