@@ -23,11 +23,11 @@
 	const label = (d: Parameters<typeof decisionLabel>[0]) => decisionLabel(d, data.help.shareName);
 </script>
 
-<svelte:head><title>{data.area.name} · Alte Daten und Sonderfälle · fileshift</title></svelte:head>
+<svelte:head><title>{data.area.name} · Sonderfälle · fileshift</title></svelte:head>
 
 <header class="page-head">
 	<div>
-		<h2>4. Alte Daten und Sonderfälle</h2>
+		<h2>4. Sonderfälle</h2>
 		<p class="lead">
 			Manche Dateien passen nicht gut nach Teams, und manches wird vielleicht gar nicht mehr
 			gebraucht. Entscheide je Gruppe, was damit geschehen soll. Vergiss nicht, je Gruppe zu
@@ -91,7 +91,7 @@
 	{#each v.groups as g, i (g.key)}
 		<section class="card group" id="gruppe-{i + 1}">
 			<div class="card-head">
-				<h3>{g.text.title}{g.folder ? `: ${g.folder}` : ''}</h3>
+				<h3>{g.text.title}</h3>
 				<Chip
 					kind={g.decision === '' ? 'wait' : 'done'}
 					label={g.decision === '' ? 'offen' : label(g.decision)}
@@ -105,10 +105,8 @@
 			{#if g.examples.length > 0}
 				<p class="small">
 					Zum Beispiel: <span class="mono">{g.examples.join(' · ')}</span>
-					{#if g.rule}
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- exportLink() baut mit resolve() -->
-						· <a href={exportLink(g.rule)} download>Liste herunterladen</a>
-					{/if}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- exportLink() baut mit resolve() -->
+					· <a href={exportLink(g.rule)} download>Liste herunterladen</a>
 				</p>
 			{/if}
 

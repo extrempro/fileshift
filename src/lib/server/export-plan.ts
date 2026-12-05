@@ -164,11 +164,6 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 			skipped.push({ ...base, reason: 'Kommt in die neue Ablage (Zuordnung)' });
 			continue;
 		}
-		const old = decisionOf(area.id, `old:${m.id}`);
-		if (STAYS.includes(old)) {
-			skipped.push({ ...base, reason: `Alter Bestand: ${reasonOf(old)}` });
-			continue;
-		}
 		const problems: string[] = [];
 		if (area.releaseStatus !== 'released') problems.push('Bereich ist nicht freigegeben');
 		const open = blockers.get(area.id) ?? 0;

@@ -148,6 +148,13 @@
       "when": 1796473788425,
       "tag": "0020_stat_snapshot",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796474828182,
+      "tag": "0021_alter_bestand_weg",
+      "breakpoints": true
     }
   ]
 }

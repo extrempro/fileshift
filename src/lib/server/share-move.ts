@@ -170,15 +170,11 @@ export async function movePlan(areaId: string, today = new Date()): Promise<Move
 			if (area.releaseStatus !== 'released')
 				problems.push(`Bereich „${area.name}“ ist noch nicht freigegeben.`);
 
-			// Was verschoben wird: ganze alte Ordner und einzelne Dateien der gewählten Gruppen
+			// Was verschoben wird: zugeordnete Ordner und einzelne Dateien der gewählten Gruppen
 			const entries: { sourceId: string; path: string }[] = assigned.map((m) => ({
 				sourceId: m.sourceId,
 				path: m.sourcePath
 			}));
-			for (const d of mine.filter((x) => x.groupKey.startsWith('old:'))) {
-				const m = own.find((x) => x.id === d.groupKey.slice(4) && x.areaId === area.id);
-				if (m && m.targetKind !== 'nas') entries.push({ sourceId: m.sourceId, path: m.sourcePath });
-			}
 			const rules = mine.map((d) => d.groupKey).filter((k) => SPECIAL_RULES[k]);
 			if (scanId && rules.length > 0) {
 				const found = await db

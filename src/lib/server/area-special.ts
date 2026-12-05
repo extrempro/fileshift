@@ -6,7 +6,6 @@
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
-	OLD_GROUP,
 	SPECIAL_DECISION_ORDER,
 	SPECIAL_RULES,
 	SPECIAL_RULE_ORDER,
@@ -20,24 +19,20 @@ import {
 	accounts,
 	areaRoles,
 	findings,
-	folders,
 	mappings,
 	shareRights,
 	specialDecisions
 } from './db/schema.ts';
 import { latestScanId } from './mappings.ts';
 
-export const OLD_SHARE = 90;
 const EXAMPLES = 6;
 export const MAX_NOTE = 1000;
 
 export interface SpecialGroup {
 	key: string;
 	text: SpecialRuleText;
-	/** Regel der Funde, null beim Altbestand */
-	rule: string | null;
-	/** Betroffener Ordner beim Altbestand */
-	folder: string | null;
+	/** Regel der Funde */
+	rule: string;
 	count: number;
 	bytes: string | null;
 	examples: string[];
@@ -75,7 +70,7 @@ export async function specialGroups(
 		await areaScope(areaId),
 		eq(findings.status, 'open')
 	);
-	const [counts, decided, oldRows] = await Promise.all([
+	const [counts, decided] = await Promise.all([
 		db
 			.select({
 				rule: findings.rule,
@@ -85,33 +80,7 @@ export async function specialGroups(
 			.from(findings)
 			.where(and(base, inArray(findings.rule, SPECIAL_RULE_ORDER)))
 			.groupBy(findings.rule),
-		db.select().from(specialDecisions).where(eq(specialDecisions.areaId, areaId)),
-		// Altbestand: zugeordnete Ordner des Bereichs, die seit 3 Jahren fast unverändert sind
-		db
-			.select({
-				id: mappings.id,
-				path: mappings.sourcePath,
-				filesTotal: folders.filesTotal,
-				bytesTotal: folders.bytesTotal
-			})
-			.from(mappings)
-			.innerJoin(
-				folders,
-				and(
-					eq(folders.scanId, scanId),
-					eq(folders.sourceId, mappings.sourceId),
-					eq(folders.path, mappings.sourcePath)
-				)
-			)
-			.where(
-				and(
-					eq(mappings.areaId, areaId),
-					sql`${mappings.targetKind} = 'team'`,
-					sql`${folders.filesTotal} > 0`,
-					sql`${folders.inactiveShare3y} > ${OLD_SHARE}`
-				)
-			)
-			.orderBy(mappings.sourcePath)
+		db.select().from(specialDecisions).where(eq(specialDecisions.areaId, areaId))
 	]);
 	const byKey = new Map(decided.map((d) => [d.groupKey, d]));
 	const stored = (key: string, options: SpecialDecision[]) => {
@@ -137,24 +106,10 @@ export async function specialGroups(
 			key: rule,
 			text,
 			rule,
-			folder: null,
 			count: c.n,
 			bytes: c.bytes,
 			examples: examples.map((e) => e.path),
 			...stored(rule, text.options)
-		});
-	}
-	for (const o of oldRows) {
-		const key = `old:${o.id}`;
-		groups.push({
-			key,
-			text: OLD_GROUP,
-			rule: null,
-			folder: o.path,
-			count: o.filesTotal,
-			bytes: o.bytesTotal.toString(),
-			examples: [],
-			...stored(key, OLD_GROUP.options)
 		});
 	}
 	return groups;

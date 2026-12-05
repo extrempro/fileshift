@@ -49,8 +49,8 @@ export const STEP_HELP: Record<AreaStep, StepHelp> = {
 		then: 'Die Liste wird gespeichert, sonst geschieht noch nichts. Die IT legt Team und Kanäle zuerst nur für die Besitzer an. Alle anderen bekommen ihren Zugriff am Tag des Umzugs.'
 	},
 	4: {
-		label: 'Alte Daten und Sonderfälle',
-		short: 'Du entscheidest über Dateien, die nicht gut nach Teams passen, und über alte Ordner.',
+		label: 'Sonderfälle',
+		short: 'Du entscheidest über Dateien, die nicht gut nach Teams passen.',
 		task: 'Entscheide für jede Gruppe, was mit den Dateien geschehen soll. Dann speichern.',
 		doneWhen:
 			'jede Gruppe entschieden und gespeichert ist. Kommen Dateien nicht mit nach Teams, legst du ganz unten noch fest, wer sie an ihrem neuen Ort öffnen darf',
@@ -160,10 +160,6 @@ export const NOT_MOVING: { title: string; text: string }[] = [
 	{
 		title: 'Dateien, die sich in Teams schlecht benutzen lassen',
 		text: 'Zum Beispiel Access-Datenbanken, alte E-Mail-Archive aus Outlook, Programme und sehr große Dateien wie Videos oder Sicherungskopien.'
-	},
-	{
-		title: 'Alte Ordner',
-		text: 'Ordner, in denen seit Jahren fast nichts geändert wurde. Ob sie mitkommen, entscheidest du.'
 	},
 	{
 		title: 'Hilfsdateien des Computers',

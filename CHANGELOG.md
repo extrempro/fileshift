@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.51.0 · 05.12.2026 · „Alter Ordner“ in der Bereichsansicht entfällt
+
+- Schritt 4 der Bereichsansicht fragt nicht mehr nach Ordnern, in denen lange nichts geändert wurde. Es bleiben die Gruppen nach Art der Dateien.
+- Entscheidungen, die Bereiche zu „Alter Ordner“ schon getroffen hatten, entfallen mit dem Update. Diese Ordner ziehen wie alle anderen um; Export und neue Ablage richten sich nicht mehr danach.
+- Soll ein ganzer Ordner nicht nach Teams, ordnet die IT ihn unter „Bereiche einrichten“ der neuen Ablage zu.
+
 ## 0.50.0 · 05.12.2026 · Kein Vorschlag mehr nach dem Alter der Daten
 
 - Die Marke „alt“ im Ordnerbaum entfällt.

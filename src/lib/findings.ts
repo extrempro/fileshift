@@ -256,7 +256,7 @@ export function areaHint(rule: string, path: string, details: unknown): string {
 }
 
 /**
- * Schritt „Alte Daten und Sonderfälle“: Dateien, über die der Bereich entscheidet
+ * Schritt „Sonderfälle“: Dateien, über die der Bereich entscheidet
  * (docs/spec.md, Abschnitt 12).
  */
 export type SpecialDecision = 'move' | 'move_rework' | 'keep_nas' | 'delete';
@@ -360,11 +360,3 @@ export const SPECIAL_RULES: Record<string, SpecialRuleText> = {
 };
 
 export const SPECIAL_RULE_ORDER = Object.keys(SPECIAL_RULES);
-
-/** Altbestand: ein ganzer Ordner, der seit Jahren kaum verändert wurde. */
-export const OLD_GROUP: SpecialRuleText = {
-	title: 'Alter Ordner',
-	why: 'In diesem Ordner wurde seit über drei Jahren fast nichts mehr geändert. Vielleicht muss nicht alles mit nach Teams.',
-	suggested: 'move',
-	options: ['move', 'keep_nas', 'delete']
-};

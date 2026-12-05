@@ -54,8 +54,7 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 				sourceId: s.id,
 				path: 'Finanzen',
 				depth: 1,
-				filesTotal: 50,
-				inactiveShare3y: 20
+				filesTotal: 50
 			},
 			{
 				scanId: scan.id,
@@ -63,8 +62,7 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 				path: 'Altprojekte',
 				depth: 1,
 				filesTotal: 300,
-				bytesTotal: 5000n,
-				inactiveShare3y: 96
+				bytesTotal: 5000n
 			}
 		]);
 		const f = (path: string, rule: string, details: object = {}) => ({
@@ -106,19 +104,17 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 
 	afterAll(closeTestDb);
 
-	it('bildet Gruppen aus den Funden des Bereichs und dem Altbestand', async () => {
+	it('bildet Gruppen aus den Funden des Bereichs', async () => {
 		const { areaSpecial } = await import('./area-special.ts');
 		const v = await areaSpecial(ids.area);
 		expect(v.groups.map((g) => [g.key, g.count, g.bytes, g.decision])).toEqual([
 			['too_large', 1, '9', ''],
 			['very_large', 2, '10000', ''],
-			['type_access', 2, null, ''],
-			[`old:${ids.m2}`, 300, '5000', '']
+			['type_access', 2, null, '']
 		]);
 		expect(v.groups[2].examples).toEqual(['Finanzen/alt.mdb', 'Finanzen/kasse.accdb']);
-		expect(v.groups[3]).toMatchObject({ folder: 'Altprojekte', rule: null });
 		expect(v).toMatchObject({ keeps: false, people: [] });
-		expect(v.progress).toEqual({ groups: 4, pendingGroups: 4, pendingRights: 0, done: false });
+		expect(v.progress).toEqual({ groups: 3, pendingGroups: 3, pendingRights: 0, done: false });
 		expect((await areaSpecial(ids.other)).groups.map((g) => g.key)).toEqual(['type_pst']);
 	});
 
@@ -129,7 +125,8 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 		expect(await save('type_pst', 'move')).toBe('unknown'); // Gruppe eines anderen Bereichs
 		expect(await save('too_large', 'move')).toBe('invalid'); // über 250 GB kann nicht umziehen
 		expect(await save('very_large', 'quatsch')).toBe('invalid');
-		expect(await save(`old:${ids.m2}`, 'move_rework')).toBe('invalid');
+		// Für alte Ordner gibt es keine eigene Gruppe mehr
+		expect(await save(`old:${ids.m2}`, 'move')).toBe('unknown');
 		// „Kommt woanders hin“ gibt es nicht mehr
 		expect(await save('very_large', 'other_target', 'Bitte auf den Videoserver')).toBe('invalid');
 		expect(await save('very_large', 'keep_nas', '  Bitte bald  ')).toBe('ok');
@@ -148,8 +145,7 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Sonderfälle', () => {
 		const done = await acceptSpecialSuggestions(ids.area, ids.ina);
 		expect(done).toEqual([
 			{ key: 'too_large', decision: 'keep_nas' },
-			{ key: 'type_access', decision: 'keep_nas' },
-			{ key: `old:${ids.m2}`, decision: 'move' }
+			{ key: 'type_access', decision: 'keep_nas' }
 		]);
 		let v = await areaSpecial(ids.area);
 		expect(v.keeps).toBe(true);

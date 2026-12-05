@@ -110,7 +110,7 @@ describe('stepGuide', () => {
 		const g = stepGuide({ ...base, here: 5, steps: steps(true, false, true, false) });
 		expect(g).toMatchObject({ state: 'blocked', next: 2, nextPrimary: true, prev: 4 });
 		expect(g.text).toBe(
-			'Vorher muss noch fertig werden: Schritt 2: Dateien bereinigen · Schritt 4: Alte Daten und Sonderfälle.'
+			'Vorher muss noch fertig werden: Schritt 2: Dateien bereinigen · Schritt 4: Sonderfälle.'
 		);
 	});
 

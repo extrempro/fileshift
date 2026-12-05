@@ -77,7 +77,7 @@ export async function areaChecklist(areaId: string) {
 		},
 		{
 			nr: 4,
-			label: 'Alte Daten und Sonderfälle',
+			label: 'Sonderfälle',
 			ok: special.progress.done,
 			detail:
 				special.progress.groups === 0

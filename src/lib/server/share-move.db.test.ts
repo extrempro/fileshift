@@ -47,7 +47,12 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			targetFolder: ''
 		});
 		await createMapping(src.id, 'Finanzen', null, target(ids.fin));
-		ids.old = (await createMapping(src.id, 'Finanzen/Alt', null, target(ids.fin, 'Alt'))).id;
+		// Ein ganzer Ordner, den die IT der neuen Ablage zugeordnet hat
+		await createMapping(src.id, 'Finanzen/Alt', null, {
+			...target(ids.fin),
+			targetKind: 'nas' as const,
+			teamName: ''
+		});
 		await createMapping(src.id, 'Einkauf', null, { ...target(ids.eink), teamName: 'Einkauf' });
 
 		const [scan] = await db.insert(s.scans).values({ status: 'done' }).returning();
@@ -68,7 +73,6 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			]);
 		await db.insert(s.specialDecisions).values([
 			{ areaId: ids.fin, groupKey: 'type_access', decision: 'keep_nas' },
-			{ areaId: ids.fin, groupKey: `old:${ids.old}`, decision: 'keep_nas' },
 			{ areaId: ids.fin, groupKey: 'type_pst', decision: 'move' },
 			// Einkauf hat nichts für die neue Ablage gewählt
 			{ areaId: ids.eink, groupKey: 'type_access', decision: 'move' }
@@ -121,7 +125,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		});
 	});
 
-	it('baut den Plan: ganze alte Ordner, einzelne Dateien, Rechte', async () => {
+	it('baut den Plan: ganze Ordner, einzelne Dateien, Rechte', async () => {
 		const { getDb } = await import('./db/index.ts');
 		const s = await import('./db/schema.ts');
 		const { movePlan } = await import('./share-move.ts');
@@ -157,7 +161,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 		expect(plan.script).toContain(
 			"right '/volume1/sonderdaten/Finanzen' 'group:administrators' rwxpdDaARWcCo"
 		);
-		// Der alte Ordner als Ganzes; die Datei darin wird nicht noch einmal genannt
+		// Der zugeordnete Ordner als Ganzes; die Datei darin wird nicht noch einmal genannt
 		expect(plan.script).toContain(
 			"move '/volume1/abt/Finanzen/Alt' '/volume1/sonderdaten/Finanzen/Abteilungen/Finanzen/Alt'"
 		);
@@ -194,7 +198,7 @@ describe.skipIf(!testDbUrl)('Neue Ablage – Schritt für Schritt', () => {
 			...nas,
 			areaId: ids.eink
 		});
-		// Ein Ordner unterhalb eines alten Ordners, der schon als Ganzes verschoben wird
+		// Ein Ordner unterhalb eines Ordners, der schon als Ganzes verschoben wird
 		const inner = await createMapping(src.id, 'Finanzen/Alt/Tief', null, {
 			...nas,
 			areaId: ids.fin

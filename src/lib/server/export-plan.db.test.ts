@@ -56,9 +56,6 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			)
 		).id;
 		ids.nas = (await createMapping(src.id, 'Finanzen/Sicherung', null, target(ids.fin, 'nas'))).id;
-		ids.old = (
-			await createMapping(src.id, 'Finanzen/Altbestand', null, target(ids.fin, 'team', 'Alt'))
-		).id;
 		// Zeile eines anderen Bereichs, mitten im exportierten Ordner
 		await createMapping(src.id, 'Finanzen/Einkauf', null, {
 			...target(ids.eink, 'team'),
@@ -83,8 +80,7 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			]);
 		await db.insert(s.specialDecisions).values([
 			{ areaId: ids.fin, groupKey: 'type_access', decision: 'keep_nas' },
-			{ areaId: ids.fin, groupKey: 'type_pst', decision: 'move' },
-			{ areaId: ids.fin, groupKey: `old:${ids.old}`, decision: 'delete' }
+			{ areaId: ids.fin, groupKey: 'type_pst', decision: 'move' }
 		]);
 	});
 
@@ -100,7 +96,6 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			'Team oder Kanal ist noch nicht angelegt'
 		]);
 		expect(plan?.skipped.map((x) => [x.sourcePath, x.reason])).toEqual([
-			['Finanzen/Altbestand', 'Alter Bestand: Wird nicht mehr gebraucht'],
 			['Finanzen/Sicherung', 'Kommt in die neue Ablage (Zuordnung)']
 		]);
 	});
@@ -160,7 +155,6 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			''
 		]);
 		expect(plan.leftovers.map((l) => [l.path, l.kind, l.reason, l.targetPath])).toEqual([
-			['Finanzen/Altbestand', 'folder', 'Zieht nicht mit um (Schritt 4)', 'General/Altbestand'],
 			[
 				'Finanzen/Controlling',
 				'folder',
@@ -271,7 +265,6 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			.where(eq(s.mappings.id, clash.id));
 
 		const items: Record<string, { id: string; folder?: object }> = {
-			'site-fin|General/Altbestand': { id: 'i1', folder: { childCount: 3 } },
 			'site-fin|General/Controlling': { id: 'i2', folder: { childCount: 1 } },
 			// eine Datei, wo ein Ordner erwartet wird
 			'site-fin|General/Einkauf': { id: 'i3' },
@@ -313,7 +306,6 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 
 		const check = await cleanupArea(ids.fin, 'check', client);
 		expect(states(check)).toEqual({
-			'General/Altbestand': 'found',
 			'General/Controlling': 'found',
 			'General/Einkauf': 'error',
 			'General/Sicherung': 'conflict',
@@ -337,7 +329,6 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		const done = await cleanupArea(ids.fin, 'delete', client);
 		expect(done!.ok).toBe(true);
 		expect(states(done)).toMatchObject({
-			'General/Altbestand': 'deleted',
 			'General/Controlling': 'deleted',
 			'General/Einkauf': 'error',
 			'General/Sicherung': 'conflict',
@@ -345,11 +336,10 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 			'Controlling/Ablage/Plan.accdb': 'foreign'
 		});
 		expect(calls.filter((c) => c.startsWith('DELETE'))).toEqual([
-			'DELETE /sites/site-fin/drive/items/i1',
 			'DELETE /sites/site-fin/drive/items/i2',
 			'DELETE /sites/site-fin/drive/items/i4'
 		]);
-		expect(done!.counts).toMatchObject({ deleted: 3, conflict: 1, foreign: 1, error: 1 });
+		expect(done!.counts).toMatchObject({ deleted: 2, conflict: 1, foreign: 1, error: 1 });
 
 		// Fehlende Berechtigung: verständliche Meldung, Abbruch
 		denied = true;
