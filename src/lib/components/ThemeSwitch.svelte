@@ -2,8 +2,12 @@
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	// Darstellung wählen. `single`: nur ein Knopf, der zur nächsten Darstellung weiterschaltet
-	// (für das eingeklappte Menü).
-	let { theme, single = false }: { theme: 'auto' | 'hell' | 'dunkel'; single?: boolean } = $props();
+	// (für das eingeklappte Menü). `words`: Wörter statt Symbole (Bereichsansicht).
+	let {
+		theme,
+		single = false,
+		words = false
+	}: { theme: 'auto' | 'hell' | 'dunkel'; single?: boolean; words?: boolean } = $props();
 	const options = [
 		{ value: 'auto', label: 'Automatisch', icon: 'contrast' },
 		{ value: 'hell', label: 'Hell', icon: 'sun' },
@@ -35,10 +39,11 @@
 					value={o.value}
 					aria-pressed={theme === o.value}
 					class:on={theme === o.value}
-					title="Darstellung: {o.label}"
-					aria-label="Darstellung: {o.label}"
+					class:word={words}
+					title={words ? undefined : `Darstellung: ${o.label}`}
+					aria-label={words ? undefined : `Darstellung: ${o.label}`}
 				>
-					<Icon name={o.icon} size={16} />
+					{#if words}{o.label}{:else}<Icon name={o.icon} size={16} />{/if}
 				</button>
 			{/each}
 		</fieldset>
@@ -65,6 +70,13 @@
 		background: transparent;
 		color: var(--nav-text);
 		cursor: pointer;
+	}
+	button.word {
+		width: auto;
+		min-height: 36px;
+		padding: 0 10px;
+		font: 500 12px inherit;
+		font-family: inherit;
 	}
 	button:hover {
 		color: #fff;

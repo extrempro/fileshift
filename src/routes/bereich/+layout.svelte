@@ -10,7 +10,7 @@
 		<span class="brand"><Logo /> <strong>Umzug in Teams</strong></span>
 		<div class="right">
 			<span class="muted">{data.user.displayName}</span>
-			<ThemeSwitch theme={data.theme} />
+			<ThemeSwitch theme={data.theme} words />
 			<form method="POST" action="/abmelden">
 				<button class="btn btn-secondary" type="submit">Abmelden</button>
 			</form>

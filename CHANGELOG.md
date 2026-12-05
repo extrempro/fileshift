@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.47.1 · 05.12.2026 · Darstellung in der Bereichsansicht wieder mit Wörtern
+
+- In der Bereichsansicht steht die Wahl der Darstellung wieder als „Automatisch“, „Hell“, „Dunkel“. Mit 0.47.0 waren dort versehentlich nur noch Symbole zu sehen.
+
 ## 0.47.0 · 05.12.2026 · Menü unten kompakter
 
 - Der untere Bereich im Menü der IT-Ansicht ist etwa halb so hoch: Name, darunter Rolle und Version, darunter eine Zeile mit Knöpfen für Darstellung, Abmelden und Einklappen.
