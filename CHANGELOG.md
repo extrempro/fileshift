@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.58.2 · 05.12.2026 · Kürzere Sitzung für die IT
+
+- Wer eine IT-Rolle hat, meldet sich spätestens nach 12 Stunden neu an (bisher nach 7 Tagen). So wirkt es spätestens am nächsten Arbeitstag, wenn eine IT-Rolle in Entra entzogen wird.
+- Für Verantwortliche und Vertretungen ändert sich nichts: Ihre Sitzung gilt weiter bis zu 7 Tage und endet nach 8 Stunden ohne Aktivität.
+
 ## 0.58.1 · 05.12.2026 · Sicherheitsprüfung
 
 - Sicherheitsprüfung nach OWASP ASVS 5.0 Level 2 mit unabhängigem Prüfer; alle Funde und ihr Stand stehen in `docs/sicherheit.md`.

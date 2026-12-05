@@ -518,6 +518,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 - Zugriff auf Bereiche serverseitig geprüft (Zuweisung), zusätzlich Row-Level-Security in PostgreSQL.
 - Verlauf aller Änderungen an Mapping, Zuständigkeiten, Entscheidungen, Freigaben und Einstellungen (wer, wann, was, vorher/nachher).
 - Eine zentrale Prüfung schützt alles unter `/it` und `/bereich` (Seiten, ihre Daten, Endpunkte, Aktionen) nach der Route, die tatsächlich ausgeführt wird; jede Aktion prüft zusätzlich selbst. Ändernde Anfragen werden nur von der eigenen Adresse und nur als Formular angenommen.
+- Sitzungen enden nach 8 Stunden ohne Aktivität; Höchstdauer 12 Stunden mit einer IT-Rolle, 7 Tage ohne.
 - Abgelehnte Zugriffe angemeldeter Personen stehen im Verlauf (wer, wann, Adresse ohne Eingaben; gedrosselt).
 - CodeQL und Semgrep in der CI; Abhängigkeiten aktuell halten.
 

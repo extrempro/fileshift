@@ -38,6 +38,43 @@ describe.skipIf(!testDbUrl)('Datenbank', () => {
 		expect(await s.validateSession(token)).toBeNull();
 	});
 
+	it('Sitzung mit IT-Rolle endet nach 12 Stunden, ohne IT-Rolle nicht', async () => {
+		const s = await import('../auth/session.ts');
+		const { upsertAccountFromLogin } = await import('../accounts.ts');
+		const { getDb } = await import('./index.ts');
+		const { sessions } = await import('./schema.ts');
+		const { eq } = await import('drizzle-orm');
+		const acc = await upsertAccountFromLogin({
+			entraId: '00000000-0000-4000-8000-0000000000ab',
+			displayName: 'Ina Beispiel',
+			userPrincipalName: 'ina.beispiel@example.com'
+		});
+		const it = await s.createSession(acc.id, ['IT.Verwaltung']);
+		const area = await s.createSession(acc.id, []);
+		expect(it.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(s.IT_MAX_AGE_MS);
+		expect(area.expiresAt.getTime() - Date.now()).toBeGreaterThan(s.IT_MAX_AGE_MS);
+		// Wie vor der Verkürzung angelegt: vor 13 Stunden begonnen, Ablauf erst in sechs Tagen
+		const begun = new Date(Date.now() - 13 * 60 * 60 * 1000);
+		const later = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000);
+		for (const t of [it.token, area.token]) {
+			await getDb()
+				.update(sessions)
+				.set({ createdAt: begun, expiresAt: later })
+				.where(eq(sessions.id, s.hashToken(t)));
+		}
+		expect(await s.validateSession(it.token)).toBeNull();
+		expect(await s.validateSession(area.token)).not.toBeNull();
+		// Aufräumen im Worker: dieselbe Regel
+		const it2 = await s.createSession(acc.id, ['IT.Lesen']);
+		await getDb()
+			.update(sessions)
+			.set({ createdAt: begun, expiresAt: later })
+			.where(eq(sessions.id, s.hashToken(it2.token)));
+		await s.purgeExpiredSessions();
+		const left = await getDb().select({ id: sessions.id }).from(sessions);
+		expect(left.map((x) => x.id)).toEqual([s.hashToken(area.token)]);
+	});
+
 	it('Einstellungen des Scans: Standardwerte, speichern, wieder lesen', async () => {
 		const c = await import('../scan/config.ts');
 		const { getSetting } = await import('../settings.ts');
