@@ -180,7 +180,12 @@ const LONG_PATHS_READ = 5000;
  * Schritt 2: zu lange Pfade des Bereichs, gebündelt nach dem Ordner, dessen Kürzen
  * am meisten bringt.
  */
-export async function areaLongPaths(areaId: string) {
+export async function areaLongPaths(
+	areaId: string,
+	rule: 'path_length' | 'local_path_length' = 'path_length',
+	/** Grenze der Regel: am Ziel fest, für den PC aus den Einstellungen der Prüfregeln */
+	limit = MAX_TARGET_PATH
+) {
 	const scanId = await latestScanId();
 	if (!scanId) return null;
 	const scope = await areaScope(areaId);
@@ -189,12 +194,7 @@ export async function areaLongPaths(areaId: string) {
 		.from(findings)
 		.innerJoin(sources, eq(sources.id, findings.sourceId))
 		.where(
-			and(
-				eq(findings.scanId, scanId),
-				scope,
-				eq(findings.rule, 'path_length'),
-				eq(findings.status, 'open')
-			)
+			and(eq(findings.scanId, scanId), scope, eq(findings.rule, rule), eq(findings.status, 'open'))
 		)
 		.orderBy(sources.name, findings.path)
 		.limit(LONG_PATHS_READ);
@@ -213,7 +213,7 @@ export async function areaLongPaths(areaId: string) {
 			prefixLength?: number;
 			provisional?: boolean;
 		};
-		const excess = Math.max(1, (d.total ?? MAX_TARGET_PATH + 1) - MAX_TARGET_PATH);
+		const excess = Math.max(1, (d.total ?? limit + 1) - limit);
 		if (excess > worst) worst = excess;
 		if (typeof d.prefixLength === 'number') {
 			prefixMin = Math.min(prefixMin, d.prefixLength);
@@ -242,8 +242,8 @@ export async function areaLongPaths(areaId: string) {
 		rest,
 		/** Der längste Pfad liegt so viele Zeichen über der Grenze */
 		worst,
-		/** So viele Zeichen erlaubt Teams für den ganzen Weg am neuen Ort */
-		limit: MAX_TARGET_PATH,
+		/** So viele Zeichen sind für den ganzen Weg erlaubt (am neuen Ort bzw. am PC) */
+		limit,
 		/**
 		 * So viele Zeichen davon braucht der neue Ort selbst (kleinster und größter Wert über die
 		 * Ziele des Bereichs); null, wenn die Funde das nicht nennen. `provisional`: noch geschätzt.
@@ -352,11 +352,22 @@ export interface FindingFolder {
 const FOLDER_OF = sql`(case when position('/' in "finding"."path") = 0 then ''
 	else left("finding"."path", length("finding"."path") - position('/' in reverse("finding"."path"))) end)`;
 
-const toItem = (rule: string, path: string, details: unknown, isFolder: boolean): FindingItem => {
+const toItem = (
+	rule: string,
+	path: string,
+	details: unknown,
+	isFolder: boolean,
+	localLimit = 0
+): FindingItem => {
 	const { name } = splitPath(path);
 	const suggestion = nameSuggestion(rule, name);
 	// Der Namensvorschlag steht eigens da; als Hinweis bleibt nur, was kein Vorschlag ist
-	const budget = rule === 'path_length' ? lengthBudget(details, MAX_TARGET_PATH) : '';
+	const budget =
+		rule === 'path_length'
+			? lengthBudget(details, MAX_TARGET_PATH)
+			: rule === 'local_path_length' && localLimit > 0
+				? lengthBudget(details, localLimit)
+				: '';
 	const hint = suggestion ? '' : budget || areaHint(rule, path, details);
 	return { name, isFolder, hint: hint.startsWith('Vorschlag:') ? '' : hint, suggestion };
 };
@@ -366,7 +377,7 @@ const toItem = (rule: string, path: string, details: unknown, isFolder: boolean)
  * liegen. Je Art kommen die Ordner mit den meisten Einträgen und je Ordner die ersten
  * Einträge; alles in zwei Abfragen, unabhängig von der Zahl der Ordner.
  */
-export async function areaFindingFolders(areaId: string) {
+export async function areaFindingFolders(areaId: string, localLimit = 0) {
 	const scanId = await latestScanId();
 	if (!scanId) return null;
 	const db = getDb();
@@ -440,7 +451,7 @@ export async function areaFindingFolders(areaId: string) {
 	}[]) {
 		byKey
 			.get(`${row.rule}\n${row.source_id}\n${row.folder}`)
-			?.items.push(toItem(row.rule, row.path, row.details, row.is_folder));
+			?.items.push(toItem(row.rule, row.path, row.details, row.is_folder, localLimit));
 	}
 	return out;
 }
@@ -454,7 +465,8 @@ export async function areaFolderItems(
 	rule: string,
 	sourceId: string,
 	folder: string,
-	offset: number
+	offset: number,
+	localLimit = 0
 ): Promise<FindingItem[]> {
 	const scanId = await latestScanId();
 	if (!scanId || !AREA_RULES[rule]) return [];
@@ -474,7 +486,7 @@ export async function areaFolderItems(
 		order by "finding"."path" collate "C"
 		limit ${FOLDER_ITEMS_PAGE} offset ${Math.max(0, Math.floor(offset))}`);
 	return (rows as unknown as { path: string; details: unknown; is_folder: boolean }[]).map((r) =>
-		toItem(rule, r.path, r.details, r.is_folder)
+		toItem(rule, r.path, r.details, r.is_folder, localLimit)
 	);
 }
 

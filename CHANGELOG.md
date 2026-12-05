@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.58.0 · 05.12.2026 · „Lange Namen am PC“ mit Zahl und Ordnern zum Kürzen
+
+- Die Karte „Lange Namen, die später am PC stören können“ nennt jetzt die Grenze (ab 255 Zeichen wird es eng), wie viel davon der Ordner auf dem PC braucht und wie viele Zeichen für eure Ordner und den Dateinamen bleiben.
+- An jedem Eintrag steht, wie viele Zeichen er braucht und wie viele ihm zustehen.
+- Wie bei den zu langen Pfaden zeigt die Karte die Ordner, deren Kürzen am meisten bringt, mit der Zahl der Zeichen und einem Namensvorschlag zum Kopieren.
+- Die Karte bleibt ein Hinweis: Beheben ist freiwillig.
+
 ## 0.57.0 · 05.12.2026 · Mehrere Bereiche: Leiste und Übersicht mit Stand
 
 - Wer für mehrere Bereiche zuständig ist, sieht auf jeder Seite der Bereichsansicht die Leiste „Deine Bereiche“: je Bereich ein Reiter mit dem Stand („2 von 5 Schritten“, „freigegeben“) und einer nahen oder überschrittenen Frist. Der aktuelle Bereich ist hervorgehoben; ein Klick wechselt.

@@ -11,16 +11,20 @@ import { canWorkInArea } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { validateRequestText } from '#lib/server/requests.ts';
+import { loadScanSettings } from '#lib/server/scan/config.ts';
 import { recheckState, requestRecheck } from '#lib/server/scan/recheck.ts';
 import { listSources } from '#lib/server/sources.ts';
 
 export async function load({ params }) {
-	const [findings, folders, help, longPaths, recheck, sources] = await Promise.all([
+	// Ab wie vielen Zeichen es am PC eng wird, steht in den Einstellungen der Prüfregeln
+	const { maxLocalPath } = await loadScanSettings();
+	const [findings, folders, help, longPaths, localPaths, recheck, sources] = await Promise.all([
 		// Die Einträge selbst kommen gebündelt nach Ordnern (areaFindingFolders)
 		areaFindingGroups(params.id, { lean: true }),
-		areaFindingFolders(params.id),
+		areaFindingFolders(params.id, maxLocalPath),
 		areaHelpRequests(params.id),
 		areaLongPaths(params.id),
+		areaLongPaths(params.id, 'local_path_length', maxLocalPath),
 		recheckState(params.id),
 		listSources()
 	]);
@@ -28,7 +32,11 @@ export async function load({ params }) {
 		findings,
 		folders: Object.fromEntries(folders ?? []),
 		help,
-		longPaths,
+		// Je Regel zur Länge: die Ordner, deren Kürzen am meisten bringt, und die Grenze
+		lengths: { path_length: longPaths, local_path_length: localPaths } as Record<
+			string,
+			typeof longPaths
+		>,
 		recheck,
 		// Je Laufwerk, wie die Nutzer es im Explorer sehen (für „Pfad kopieren“)
 		userPaths: Object.fromEntries(

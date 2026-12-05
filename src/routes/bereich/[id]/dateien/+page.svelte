@@ -26,7 +26,6 @@
 	});
 	const pathOf = (sourceName: string, folder: string) =>
 		userPath(data.userPaths[sourceName], folder);
-	const lp = $derived(data.longPaths);
 	const rc = $derived(data.recheck);
 	const busy = $derived(rc.state !== 'idle');
 	const time = (d: Date) =>
@@ -151,34 +150,55 @@
 				/>
 			</div>
 			<p>{t.why}</p>
-			{#if g.rule === 'path_length' && lp}
+			{#if data.lengths[g.rule]}
+				{@const lp = data.lengths[g.rule]!}
+				{@const local = g.rule === 'local_path_length'}
 				<p class="budget">
-					<strong>Erlaubt sind {formatNumber(lp.limit)} Zeichen</strong> für den ganzen Weg am neuen
-					Ort.
-					{#if lp.prefix}
-						{#if lp.prefix.min === lp.prefix.max}
-							Der neue Ort in Teams braucht davon {lp.prefix.provisional
-								? 'etwa '
-								: ''}{formatNumber(lp.prefix.max)}; für eure Ordner und den Dateinamen bleiben
+					{#if local}
+						<strong>Am PC wird es ab {formatNumber(lp.limit)} Zeichen eng.</strong>
+						{#if lp.prefix}
+							Der Ordner auf dem PC braucht davon etwa {formatNumber(lp.prefix.max)}; für eure
+							Ordner und den Dateinamen bleiben
 							<strong>{formatNumber(lp.limit - lp.prefix.max)} Zeichen</strong>.
-						{:else}
-							Der neue Ort in Teams braucht davon je nach Ziel {formatNumber(lp.prefix.min)} bis
-							{formatNumber(lp.prefix.max)}; für eure Ordner und den Dateinamen bleiben
-							<strong>
-								{formatNumber(lp.limit - lp.prefix.max)} bis {formatNumber(
-									lp.limit - lp.prefix.min
-								)}
-								Zeichen
-							</strong>.
 						{/if}
-						Gezählt wird der Weg unterhalb des Ordners aus Schritt 1 bis zum Dateinamen, jedes Zeichen
-						samt Leerzeichen und Schrägstrichen. An jedem Eintrag steht, wie viele er braucht.
+					{:else}
+						<strong>Erlaubt sind {formatNumber(lp.limit)} Zeichen</strong> für den ganzen Weg am
+						neuen Ort.
+						{#if lp.prefix}
+							{#if lp.prefix.min === lp.prefix.max}
+								Der neue Ort in Teams braucht davon {lp.prefix.provisional
+									? 'etwa '
+									: ''}{formatNumber(lp.prefix.max)}; für eure Ordner und den Dateinamen bleiben
+								<strong>{formatNumber(lp.limit - lp.prefix.max)} Zeichen</strong>.
+							{:else}
+								Der neue Ort in Teams braucht davon je nach Ziel {formatNumber(lp.prefix.min)} bis
+								{formatNumber(lp.prefix.max)}; für eure Ordner und den Dateinamen bleiben
+								<strong>
+									{formatNumber(lp.limit - lp.prefix.max)} bis {formatNumber(
+										lp.limit - lp.prefix.min
+									)}
+									Zeichen
+								</strong>.
+							{/if}
+						{/if}
+					{/if}
+					{#if lp.prefix}
+						Gezählt wird der Weg unterhalb des Ordners aus Schritt 1 bis zum Dateinamen, jedes
+						Zeichen samt Leerzeichen und Schrägstrichen. An jedem Eintrag steht, wie viele er
+						braucht.
 					{/if}
 				</p>
 				<p>
-					<strong>So behebst du es:</strong> Du musst nicht jede Datei anfassen. Meist reicht es,
-					wenige Ordner mit langen Namen umzubenennen: Ein kürzerer Ordnername hilft allen Dateien
-					darunter. Im schlimmsten Fall sind die Namen zusammen {formatNumber(lp.worst)} Zeichen zu lang.
+					{#if local}
+						<strong>Das musst du nicht beheben.</strong> Wenn ihr die Dateien oft am PC braucht, hilft
+						Kürzen: Meist reicht es, wenige Ordner mit langen Namen umzubenennen. Ein kürzerer Ordnername
+						hilft allen Dateien darunter.
+					{:else}
+						<strong>So behebst du es:</strong> Du musst nicht jede Datei anfassen. Meist reicht es,
+						wenige Ordner mit langen Namen umzubenennen: Ein kürzerer Ordnername hilft allen Dateien
+						darunter. Im schlimmsten Fall sind die Namen zusammen {formatNumber(lp.worst)} Zeichen zu
+						lang.
+					{/if}
 				</p>
 				{#if lp.groups.length > 0}
 					<h4>Hier bringt Kürzen am meisten</h4>
@@ -269,8 +289,11 @@
 						Prüfung folgen die nächsten.
 					{/if}
 					Nach dem Umbenennen finden Verknüpfungen den Ordner nicht mehr unter dem alten Namen. Sag deinem
-					Team Bescheid. Kommst du nicht weiter, kann die IT manchmal den neuen Ort kürzer benennen: „IT
-					um Hilfe bitten“.
+					Team Bescheid.
+					{#if !local}
+						Kommst du nicht weiter, kann die IT manchmal den neuen Ort kürzer benennen: „IT um Hilfe
+						bitten“.
+					{/if}
 				</p>
 			{:else}
 				<p><strong>So behebst du es:</strong> {t.how}</p>

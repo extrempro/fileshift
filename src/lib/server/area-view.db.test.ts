@@ -250,6 +250,29 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Struktur prüfen', () => {
 			prefix: { min: 85, max: 85, provisional: false }
 		});
 
+		// Lange Namen am PC: dieselbe Rechnung mit der Grenze aus den Einstellungen
+		await db.insert(findings).values({
+			scanId: scan.id,
+			sourceId: src.id,
+			path: 'Finanzen/Neu/lang am PC.docx',
+			rule: 'local_path_length',
+			severity: 'warning',
+			details: { relLength: 210, prefixLength: 60, total: 270, provisional: true }
+		});
+		const local = (await v.areaLongPaths(ids.area, 'local_path_length', 255))!;
+		expect(local).toMatchObject({ limit: 255, worst: 15, prefix: { min: 60, max: 60 } });
+		expect(
+			(await v.areaFindingFolders(ids.area, 255))!.get('local_path_length')!.folders[0].items[0]
+		).toMatchObject({ name: 'lang am PC.docx', hint: '210 von 195 Zeichen' });
+		// Ohne Grenze bleibt der Hinweis leer
+		expect(
+			(await v.areaFindingFolders(ids.area))!.get('local_path_length')!.folders[0].items[0].hint
+		).toBe('');
+		expect(
+			(await v.areaFolderItems(ids.area, 'local_path_length', src.id, 'Finanzen/Neu', 0, 255))[0]
+				.hint
+		).toBe('210 von 195 Zeichen');
+
 		const groups = (await v.areaFindingFolders(ids.area))!;
 		expect(groups.get('path_length')!.folders[0].items).toEqual([
 			{ name: 'sehr lang.docx', isFolder: false, hint: '323 von 315 Zeichen', suggestion: '' }
