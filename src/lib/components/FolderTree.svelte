@@ -170,14 +170,6 @@
 							{n.name}
 						</button>
 						{#if n.suggestion}<span class="mark hint">Vorschlag</span>{/if}
-						{#if n.old}
-							<span
-								class="mark old"
-								title="Über 90 % der Dateien sind seit drei Jahren unverändert"
-							>
-								alt
-							</span>
-						{/if}
 						{#if n.blockers > 0}
 							<span class="mark stop">
 								{formatNumber(n.blockers)}
@@ -214,8 +206,7 @@
 									name="vorschlag"
 									value={pickValue(n)}
 								>
-									Vorschlag übernehmen: {n.suggestion.kind === 'archive' ? 'Archiv' : 'Team'} „{n
-										.suggestion.teamName}“
+									Vorschlag übernehmen: Team „{n.suggestion.teamName}“
 								</button>
 							{/if}
 							{#if a?.own && a.mappingId && !a.locked}
@@ -400,10 +391,6 @@
 	.mark.hint {
 		background: var(--info-soft);
 		color: var(--info-text);
-	}
-	.mark.old {
-		background: var(--warn-soft);
-		color: var(--warn);
 	}
 	.mark.stop {
 		background: var(--danger-soft);

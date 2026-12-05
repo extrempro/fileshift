@@ -55,7 +55,7 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 				f('Finanzen/Berichte', { acl: acl(false, [`${D}-1001`, 'change']) }),
 				f('Finanzen/Controlling', { acl: acl(true, [`${D}-2001`, 'full']) }),
 				f('Transfer', { acl: acl(true, ['S-1-1-0', 'change']) }),
-				f('Alt', { acl: acl(true, [`${D}-1001`, 'read']), inactiveShare3y: 97 })
+				f('Alt', { acl: acl(true, [`${D}-1001`, 'read']) })
 			]);
 	});
 
@@ -65,7 +65,7 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 		const { loadSuggestions } = await import('./suggestions.ts');
 		const list = await loadSuggestions();
 		expect(list.map((s) => [s.path, s.kind])).toEqual([
-			['Alt', 'archive'],
+			['Alt', 'team'],
 			['Finanzen', 'team'],
 			['Transfer', 'review']
 		]);
@@ -122,7 +122,7 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 		});
 	});
 
-	it('Archiv; fremde Person wird nicht zugewiesen; Bereichsname mit Zähler', async () => {
+	it('fremde Person wird nicht zugewiesen; Bereichsname mit Zähler', async () => {
 		const { applySuggestion } = await import('./suggestions.ts');
 		const { createArea, getArea } = await import('./areas.ts');
 		const { listMappings } = await import('./mappings.ts');
@@ -132,7 +132,7 @@ describe.skipIf(!testDbUrl)('Vorschläge', () => {
 		if (!r.ok) throw new Error('nicht übernommen');
 		expect((await getArea(r.areaId))!.people).toEqual([]);
 		const row = (await listMappings()).find((m) => m.sourcePath === 'Alt')!;
-		expect(row.target).toMatchObject({ targetKind: 'archive', teamName: 'Alt Archiv' });
+		expect(row.target).toMatchObject({ targetKind: 'team', teamName: 'Alt' });
 	});
 
 	it('Sammelordner aufteilen: Vorschläge für die Unterordner', async () => {

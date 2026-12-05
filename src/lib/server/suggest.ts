@@ -12,7 +12,6 @@ export interface SuggestFolder {
 	path: string;
 	filesTotal: number;
 	bytesTotal: string;
-	inactiveShare3y: number | null;
 	acl: FolderAcl | null;
 	/** Zahl der Ordner darunter */
 	subfolders?: number;
@@ -49,7 +48,7 @@ export interface OwnerCandidate {
 	reason: string;
 }
 
-export type SuggestionKind = 'team' | 'archive' | 'review';
+export type SuggestionKind = 'team' | 'review';
 
 export interface Suggestion {
 	sourceId: string;
@@ -72,7 +71,6 @@ export interface Suggestion {
 	hints: string[];
 }
 
-export const ARCHIVE_SHARE = 90;
 export const LIBRARY_FILE_LIMIT = 300_000;
 export const PRIVATE_CHANNEL_LIMIT = 30;
 const MAX_OWNERS = 6;
@@ -249,21 +247,16 @@ export function buildSuggestions(
 			splittable: (top.subfolders ?? 0) > 0
 		};
 		const folderName = top.path.split('/').pop() ?? top.path;
-		const plainName = teamNameFrom(folderName);
-		// Teams folgen dem Namensmuster, Archive behalten den Ordnernamen
-		const teamName = applyPattern(pattern, plainName);
-		const old =
-			top.filesTotal > 0 && top.inactiveShare3y !== null && top.inactiveShare3y > ARCHIVE_SHARE;
-
+		// Teams folgen dem Namensmuster
+		const teamName = applyPattern(pattern, teamNameFrom(folderName));
 		if (!top.acl) {
 			hints.push(
 				'Die Rechte dieses Ordners wurden nicht gelesen. Der Vorschlag beruht nur auf dem Namen.'
 			);
-			if (old) hints.push(`${top.inactiveShare3y} % der Dateien sind seit 3 Jahren unverändert.`);
 			return {
 				...base,
-				kind: old ? 'archive' : 'team',
-				teamName: old ? `${plainName} Archiv`.slice(0, 120) : teamName,
+				kind: 'team',
+				teamName,
 				shared: false,
 				persons: null,
 				departments: [],
@@ -292,7 +285,6 @@ export function buildSuggestions(
 					? 'Alle haben Zugriff. Für einen Transferordner für alle: aufräumen, Inhalte den Abteilungen zuordnen, den Rest archivieren.'
 					: `${departments.length} Abteilungen haben Zugriff. Aufräumen, Inhalte den Abteilungen zuordnen, den Rest archivieren.`
 			);
-			if (old) hints.push(`${top.inactiveShare3y} % der Dateien sind seit 3 Jahren unverändert.`);
 			return {
 				...base,
 				kind: 'review',
@@ -309,28 +301,6 @@ export function buildSuggestions(
 		const own = subfolders
 			.filter((f) => f.sourceId === top.sourceId && f.path.startsWith(top.path + '/') && f.acl)
 			.sort((a, b) => a.path.localeCompare(b.path));
-
-		if (old) {
-			hints.push(
-				`${top.inactiveShare3y} % der Dateien sind seit 3 Jahren unverändert: Archiv-Site ohne Team.`
-			);
-			if (own.length > 0) {
-				hints.push(
-					`${own.length} Unterordner haben eigene Rechte. Eine Archiv-Site hat keine Kanäle; bitte prüfen, ob das Archiv für alle Berechtigten lesbar sein darf.`
-				);
-			}
-			return {
-				...base,
-				kind: 'archive',
-				teamName: `${plainName} Archiv`.slice(0, 120),
-				shared: false,
-				persons: access.all.size,
-				departments,
-				channels: [],
-				owners,
-				hints
-			};
-		}
 
 		// Unterordner mit engeren Rechten werden private Kanäle
 		const channels: ChannelSuggestion[] = [];

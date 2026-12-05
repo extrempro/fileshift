@@ -37,7 +37,6 @@ export async function loadSuggestions(): Promise<Suggestion[]> {
 		filesTotal: folders.filesTotal,
 		foldersTotal: folders.foldersTotal,
 		bytesTotal: folders.bytesTotal,
-		inactiveShare3y: folders.inactiveShare3y,
 		acl: folders.acl
 	};
 	const [topRows, subRows, containerRows] = await Promise.all([
@@ -107,7 +106,6 @@ export async function loadSuggestions(): Promise<Suggestion[]> {
 			path: r.path,
 			filesTotal: r.filesTotal,
 			bytesTotal: r.bytesTotal.toString(),
-			inactiveShare3y: r.inactiveShare3y,
 			acl,
 			subfolders: r.foldersTotal,
 			notes
@@ -121,7 +119,6 @@ export async function loadSuggestions(): Promise<Suggestion[]> {
 			path: r.path,
 			filesTotal: r.filesTotal,
 			bytesTotal: r.bytesTotal.toString(),
-			inactiveShare3y: r.inactiveShare3y,
 			acl: hasEntries(r.acl) ? r.acl : null
 		}))
 		.filter((f) => f.acl);
@@ -181,8 +178,7 @@ export async function applySuggestion(
 	if (!top) return { ok: false, reason: 'gone' };
 
 	// Ein Team oder Archiv gehört immer genau einem Bereich
-	const kind = s.kind === 'archive' ? 'archive' : 'team';
-	if (await teamOwner({ targetKind: kind, teamName: s.teamName, areaId: 'neu' })) {
+	if (await teamOwner({ targetKind: 'team', teamName: s.teamName, areaId: 'neu' })) {
 		return { ok: false, reason: 'team' };
 	}
 
@@ -195,7 +191,7 @@ export async function applySuggestion(
 	const area = await createArea(areaName, s.shared);
 
 	await createMapping(sourceId, path, top.inode, {
-		targetKind: s.kind === 'archive' ? 'archive' : 'team',
+		targetKind: 'team',
 		teamName: s.teamName,
 		channelName: '',
 		channelType: 'standard',

@@ -31,7 +31,6 @@ const folder = (
 	path,
 	filesTotal: 100,
 	bytesTotal: '1000',
-	inactiveShare3y: 10,
 	acl: a,
 	...extra
 });
@@ -141,13 +140,13 @@ describe('Vorschläge', () => {
 		expect(s.owners.map((o) => o.accountId)).toEqual(['b1', 'b2', 'b3']);
 	});
 
-	it('Teams folgen dem Namensmuster, Archive nicht', () => {
+	it('Teams folgen dem Namensmuster', () => {
 		const tops = [
 			folder('Finanzen', acl([`${D}-1001`, 'change'])),
-			folder('Altprojekte', acl([`${D}-1001`, 'change']), { inactiveShare3y: 95 })
+			folder('Altprojekte', acl([`${D}-1001`, 'change']))
 		];
 		const list = buildSuggestions(tops, [], principals, accounts, 'ABT-{name}');
-		expect(list.map((s) => s.teamName)).toEqual(['ABT-Finanzen', 'Altprojekte Archiv']);
+		expect(list.map((s) => s.teamName)).toEqual(['ABT-Finanzen', 'ABT-Altprojekte']);
 	});
 
 	it('Ordner für alle: nur Hinweis, kein fertiger Vorschlag', () => {
@@ -157,16 +156,6 @@ describe('Vorschläge', () => {
 			expect(s.persons).toBeNull();
 			expect(s.channels).toEqual([]);
 		}
-	});
-
-	it('alter Bestand wird Archiv-Site', () => {
-		const top = folder('Altprojekte', acl([`${D}-1001`, 'change']), { inactiveShare3y: 95 });
-		const s = one([top], [folder('Altprojekte/X', acl([`${D}-1003`, 'read']))]);
-		expect(s).toMatchObject({ kind: 'archive', teamName: 'Altprojekte Archiv', channels: [] });
-		expect(s.hints).toHaveLength(2);
-		// genau 90 % reicht nicht, leere Ordner auch nicht
-		expect(one([{ ...top, inactiveShare3y: 90 }]).kind).toBe('team');
-		expect(one([{ ...top, filesTotal: 0 }]).kind).toBe('team');
 	});
 
 	it('Hinweise: ohne Rechte, nicht zuordenbar, Verweigern, zu viele Dateien', () => {

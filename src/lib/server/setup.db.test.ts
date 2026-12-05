@@ -42,7 +42,7 @@ describe.skipIf(!testDbUrl)('Bereiche einrichten', () => {
 				f('Abt', { foldersTotal: 5, bytesTotal: 5000n, acl: acl(true) }),
 				f('Abt/Finanzen', { foldersTotal: 2, bytesTotal: 3000n }),
 				f('Abt/Finanzen/Löhne', { acl: acl(true) }),
-				f('Abt/Finanzen/Uralt', { inactiveShare3y: 97 }),
+				f('Abt/Finanzen/Uralt'),
 				f('Abt/Einkauf'),
 				f('Abt/50%_Rabatt')
 			]);
@@ -102,9 +102,9 @@ describe.skipIf(!testDbUrl)('Bereiche einrichten', () => {
 		});
 
 		const deeper = (await treeChildren(ids.src, 'Abt/Finanzen'))!;
-		expect(deeper.map((c) => [c.name, c.blockers, c.old, c.ownRights])).toEqual([
-			['Löhne', 1, false, true],
-			['Uralt', 0, true, false]
+		expect(deeper.map((c) => [c.name, c.blockers, c.ownRights])).toEqual([
+			['Löhne', 1, true],
+			['Uralt', 0, false]
 		]);
 		expect(await treeChildren(ids.src, 'Gibt/Es/Nicht')).toEqual([]);
 	});
@@ -171,13 +171,13 @@ describe.skipIf(!testDbUrl)('Bereiche einrichten', () => {
 		const { addFoldersToArea, areaSetup, treeChildren } = await import('./setup.ts');
 		const r = await addFoldersToArea(ids.fin, [
 			{ sourceId: ids.src, path: 'Abt/Finanzen/Löhne' },
-			{ sourceId: ids.src, path: 'Abt/Finanzen/Uralt' }
+			{ sourceId: ids.src, path: 'Abt/Finanzen/Uralt', role: 'archive' }
 		]);
 		expect(r).toMatchObject({ ok: true, added: 2 });
 		const setup = (await areaSetup(ids.fin))!;
 		expect(setup.folders.map((x) => [x.sourcePath, x.role])).toEqual([
 			['Abt/Finanzen', 'team'],
-			// eigene Rechte: privater Kanal; seit Jahren unverändert: Archiv
+			// eigene Rechte: privater Kanal; Archiv nur, wenn es ausdrücklich gewählt ist
 			['Abt/Finanzen/Löhne', 'private'],
 			['Abt/Finanzen/Uralt', 'archive']
 		]);

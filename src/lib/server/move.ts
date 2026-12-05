@@ -53,7 +53,6 @@ export interface LargeFolder {
 	areaName: string;
 	path: string;
 	bytes: number;
-	old: boolean;
 }
 
 /** Die größten zugeordneten Ordner je Bereich: Hilfe, wenn der Platz knapp wird. */
@@ -67,8 +66,7 @@ export async function areaLargestFolders(n = 5) {
 			areaId: areas.id,
 			areaName: areas.name,
 			path: mappings.sourcePath,
-			bytes: folders.bytesTotal,
-			inactiveShare3y: folders.inactiveShare3y
+			bytes: folders.bytesTotal
 		})
 		.from(mappings)
 		.innerJoin(areas, eq(areas.id, mappings.areaId))
@@ -86,9 +84,7 @@ export async function areaLargestFolders(n = 5) {
 		list.push({
 			areaName: r.areaName,
 			path: r.path,
-			bytes: Number(r.bytes),
-			// über 90 % der Dateien seit 3 Jahren unverändert: Kandidat für Archiv oder neue Ablage
-			old: (r.inactiveShare3y ?? 0) > 90
+			bytes: Number(r.bytes)
 		});
 		out.set(r.areaId, list);
 	}

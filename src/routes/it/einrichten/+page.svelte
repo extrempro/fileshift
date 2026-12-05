@@ -409,7 +409,7 @@
 						</dd>
 						<dt>Zuletzt geändert</dt>
 						<dd>
-							{day(n.lastModifiedAt)}{n.old ? ' · über 90 % seit drei Jahren unverändert' : ''}
+							{day(n.lastModifiedAt)}
 						</dd>
 						<dt>Rechte heute</dt>
 						<dd>
@@ -508,8 +508,7 @@
 						<p><strong>Ohne Bereich.</strong> Hake den Ordner an, um ihn zuzuordnen.</p>
 						{#if n.suggestion && data.isAdmin}
 							<p>
-								Vorschlag: {n.suggestion.kind === 'archive' ? 'Archiv' : 'Team'} „{n.suggestion
-									.teamName}“{n.suggestion.channels > 0
+								Vorschlag: Team „{n.suggestion.teamName}“{n.suggestion.channels > 0
 									? ` mit ${n.suggestion.channels} ${n.suggestion.channels === 1 ? 'privatem Kanal' : 'privaten Kanälen'}`
 									: ''}
 							</p>

@@ -51,8 +51,6 @@ export interface TreeNode {
 	bytes: string;
 	hasChildren: boolean;
 	lastModifiedAt: Date | null;
-	/** Über 90 % der Dateien seit drei Jahren unverändert */
-	old: boolean;
 	/** Offene Hindernisse im Ordner und darunter */
 	blockers: number;
 	/** Reiner Sammelordner: Zugeordnet werden die Ordner darunter */
@@ -77,7 +75,7 @@ export interface TreeNode {
 		locked: boolean;
 	} | null;
 	/** Fertiger Vorschlag für einen Ordner ohne Bereich */
-	suggestion: { kind: 'team' | 'archive'; teamName: string; channels: number } | null;
+	suggestion: { teamName: string; channels: number } | null;
 	/** Schon geladene Unterordner (beim ersten Aufruf die zweite Ebene) */
 	children?: TreeNode[];
 }
@@ -136,7 +134,7 @@ async function context(): Promise<Context | null> {
 				.filter((s) => s.kind !== 'review')
 				.map((s) => [
 					key(s.sourceId, s.path),
-					{ kind: s.kind as 'team' | 'archive', teamName: s.teamName, channels: s.channels.length }
+					{ teamName: s.teamName, channels: s.channels.length }
 				])
 		)
 	};
@@ -236,7 +234,6 @@ async function children(
 			bytes: r.bytesTotal.toString(),
 			hasChildren: r.foldersTotal > 0,
 			lastModifiedAt: r.lastModifiedAt,
-			old: (r.inactiveShare3y ?? 0) > 90,
 			blockers: blockers.get(folderName(r.path)) ?? 0,
 			container: ctx.containers.has(key(sourceId, r.path)),
 			rights: rights ? rights.slice(0, MAX_RIGHTS) : null,
@@ -459,8 +456,7 @@ const uniqueName = (name: string, taken: Set<string>, max: number) => {
 
 /**
  * Nimmt Ordner in einen Bereich auf. Modus „channels“: Das Team heißt wie der Bereich; der
- * erste Ordner wird das Team, weitere werden Kanäle (privat bei eigenen Rechten), Altes wird
- * Archiv. Modus „teams“: Jeder Ordner wird ein eigenes Team mit dem Namen des Ordners.
+ * erste Ordner wird das Team, weitere werden Kanäle (privat bei eigenen Rechten). Modus „teams“: Jeder Ordner wird ein eigenes Team mit dem Namen des Ordners.
  */
 async function addFolders(
 	areaId: string,
@@ -498,8 +494,7 @@ async function addFolders(
 		const hint = suggestRole({
 			hasTeam: team !== null || several,
 			under,
-			ownRights: !!(r.acl as FolderAcl | null)?.explicit,
-			inactiveShare3y: r.inactiveShare3y
+			ownRights: !!(r.acl as FolderAcl | null)?.explicit
 		});
 		// „Ordner im Kanal“ braucht keine eigene Zeile; ausdrücklich gewählt wird er trotzdem ein Kanal
 		const role: FolderRole =

@@ -158,11 +158,7 @@ export function suggestRole(f: {
 	under: boolean;
 	/** Eigene, nicht geerbte Rechte */
 	ownRights: boolean;
-	/** Anteil der Dateien, die seit 3 Jahren unverändert sind, in Prozent */
-	inactiveShare3y: number | null;
 }): RoleHint {
-	if ((f.inactiveShare3y ?? 0) > 90)
-		return { role: 'archive', reason: 'Seit drei Jahren wurde hier fast nichts geändert.' };
 	if (!f.hasTeam && !f.under)
 		return { role: 'team', reason: 'Der erste Ordner des Bereichs wird das Team.' };
 	if (f.ownRights)

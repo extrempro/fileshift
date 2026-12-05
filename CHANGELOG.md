@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.50.0 · 05.12.2026 · Kein Vorschlag mehr nach dem Alter der Daten
+
+- Die Marke „alt“ im Ordnerbaum entfällt.
+- fileshift schlägt kein Archiv mehr vor, weil Dateien lange unverändert sind. Fertige Vorschläge sind jetzt immer ein Team; ein Archiv entsteht nur, wenn du es unter „Wird zu“ selbst wählst.
+- Bestehende Zuordnungen bleiben, wie sie sind.
+
 ## 0.49.0 · 05.12.2026 · Statistik über das ganze Projekt
 
 - Neue Seite „Statistik“ im Menü der IT: Datenmenge nach Stand (umgezogen, im Umzug, in Vorbereitung, ohne Bereich), Bereiche je Station, was in Teams entsteht, Hindernisse, die größten Bereiche und Ordner ohne Bereich und die Zahlen je Laufwerk.

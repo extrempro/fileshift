@@ -70,9 +70,7 @@ describe.skipIf(!testDbUrl)('Umzug je Bereich', () => {
 			released: false
 		});
 		// Größte Ordner: nur was umzieht; ohne Kontingent ist der Speicher unbewertet
-		expect(fin.largest).toEqual([
-			{ areaName: 'Finanzen', path: 'Finanzen', bytes: 1000, old: false }
-		]);
+		expect(fin.largest).toEqual([{ areaName: 'Finanzen', path: 'Finanzen', bytes: 1000 }]);
 		expect(fin.storage).toEqual({ light: 'unknown', missingBytes: 0 });
 	});
 

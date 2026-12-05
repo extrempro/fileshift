@@ -49,7 +49,7 @@ describe('Rolle eines Ordners', () => {
 	});
 
 	it('schlägt eine Rolle vor und sagt, warum', () => {
-		const base = { hasTeam: false, under: false, ownRights: false, inactiveShare3y: 10 };
+		const base = { hasTeam: false, under: false, ownRights: false };
 		expect(suggestRole(base).role).toBe('team');
 		expect(suggestRole({ ...base, hasTeam: true }).role).toBe('channel');
 		expect(suggestRole({ ...base, hasTeam: true, under: true }).role).toBe('inherit');
@@ -57,9 +57,7 @@ describe('Rolle eines Ordners', () => {
 			role: 'private'
 		});
 		expect(suggestRole({ ...base, hasTeam: true, ownRights: true }).role).toBe('private');
-		// Alt geht vor: auch der erste Ordner
-		expect(suggestRole({ ...base, inactiveShare3y: 95 }).role).toBe('archive');
-		expect(suggestRole({ ...base, inactiveShare3y: null }).reason).toContain('erste Ordner');
+		expect(suggestRole(base).reason).toContain('erste Ordner');
 	});
 });
 
