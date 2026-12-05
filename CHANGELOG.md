@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.52.1 · 05.12.2026 · Leerzeichen nur markiert, wo sie den Umzug verhindern
+
+- Schritt 2 markiert Leerzeichen nur noch am Anfang und Ende eines Namens, denn nur dort lehnt Teams sie ab. Doppelte Leerzeichen im Namen sind nicht mehr markiert.
+- Neu als Empfehlung ohne Pflicht: in Namen möglichst wenige Leerzeichen verwenden oder sie weglassen.
+
 ## 0.52.0 · 05.12.2026 · Dateien bereinigen: Ordner und Dateien auf einen Blick
 
 - Schritt 2 der Bereichsansicht zeigt die Einträge nicht mehr als Tabelle mit langen Pfaden, sondern je Ordner: Ordner und Dateien haben ein Symbol und tragen das Wort „Ordner“ oder „Datei“.

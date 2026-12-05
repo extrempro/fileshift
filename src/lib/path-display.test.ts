@@ -12,16 +12,14 @@ describe('Darstellung von Namen und Pfaden', () => {
 		expect(markName('a?*b', 'invalid_char').map((p) => p.kind)).toEqual(['plain', 'bad', 'plain']);
 	});
 
-	it('zeigt Leerzeichen am Rand und doppelte, gewöhnliche nicht', () => {
+	it('zeigt Leerzeichen nur am Rand, wo Teams sie ablehnt', () => {
 		expect(markName('Angebote ', 'leading_trailing_space')).toEqual([
 			{ text: 'Angebote', kind: 'plain' },
 			{ text: ' ', kind: 'space' }
 		]);
 		expect(markName('  Preis  liste neu', 'reserved_name')).toEqual([
 			{ text: '  ', kind: 'space' },
-			{ text: 'Preis ', kind: 'plain' },
-			{ text: ' ', kind: 'space' },
-			{ text: 'liste neu', kind: 'plain' }
+			{ text: 'Preis  liste neu', kind: 'plain' }
 		]);
 		expect(markName('', 'invalid_char')).toEqual([]);
 		expect(markName('   ', 'invalid_char')).toEqual([{ text: '   ', kind: 'space' }]);

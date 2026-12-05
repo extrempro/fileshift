@@ -4,7 +4,7 @@
  * Reine Funktionen ohne Server-Abhängigkeiten.
  */
 
-/** Ein Stück eines Namens: gewöhnlicher Text, unerlaubtes Zeichen oder störendes Leerzeichen. */
+/** Ein Stück eines Namens: gewöhnlicher Text, unerlaubtes Zeichen oder Leerzeichen am Rand. */
 export interface NamePart {
 	text: string;
 	kind: 'plain' | 'bad' | 'space';
@@ -15,8 +15,9 @@ const BAD = new Set(['"', '*', ':', '<', '>', '?', '\\', '|']);
 
 /**
  * Zerlegt einen Namen in Stücke, damit die Problemstelle markiert werden kann. Unerlaubte
- * Zeichen zählen nur bei der Regel dazu. Störend ist ein Leerzeichen am Anfang oder Ende und
- * jedes weitere in einer Folge von Leerzeichen; die gibt es bei jeder Regel zu sehen.
+ * Zeichen zählen nur bei der Regel dazu. Leerzeichen werden nur markiert, wo Teams sie ablehnt:
+ * am Anfang und am Ende des Namens. Leerzeichen im Namen, auch mehrere hintereinander, sind
+ * erlaubt und bleiben unmarkiert.
  */
 export function markName(name: string, rule: string): NamePart[] {
 	const parts: NamePart[] = [];
@@ -29,7 +30,7 @@ export function markName(name: string, rule: string): NamePart[] {
 	const tail = name.trimEnd().length;
 	for (let i = 0; i < name.length; i++) {
 		const ch = name[i];
-		if (ch === ' ' && (i < lead || i >= tail || name[i - 1] === ' ')) push(ch, 'space');
+		if (ch === ' ' && (i < lead || i >= tail)) push(ch, 'space');
 		else if (rule === 'invalid_char' && BAD.has(ch)) push(ch, 'bad');
 		else push(ch, 'plain');
 	}

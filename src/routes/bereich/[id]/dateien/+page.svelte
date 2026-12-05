@@ -129,8 +129,13 @@
 			<span class="key"><span class="ico"><Icon name="folder" size={15} /></span> Ordner</span>
 			<span class="key"><span class="ico file"><Icon name="file" size={15} /></span> Datei</span>
 			<span class="key"><MarkedName name=":" rule="invalid_char" /> unerlaubtes Zeichen</span>
-			<span class="key"><MarkedName name=" " /> störendes Leerzeichen</span>
+			<span class="key"><MarkedName name=" " /> Leerzeichen am Anfang oder Ende</span>
 			<span class="key"><mark class="cut">gelb</mark> hier kürzen</span>
+		</p>
+		<p class="muted small tip">
+			<strong>Empfehlung, kein Muss:</strong> Verwende in Namen möglichst wenige Leerzeichen oder lass
+			sie weg, zum Beispiel „Berichte-2026“ statt „Berichte 2026“. In Links aus Teams wird jedes Leerzeichen
+			zu „%20“; das macht Links lang und schwer lesbar.
 		</p>
 	{/if}
 
@@ -494,6 +499,10 @@
 	}
 	.after {
 		margin-top: 8px;
+	}
+	.tip {
+		margin: 0 0 12px;
+		max-width: 80ch;
 	}
 	.what {
 		display: flex;
