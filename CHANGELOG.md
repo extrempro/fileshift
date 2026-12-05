@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.55.0 · 05.12.2026 · Schritt 2 nennt die erlaubte Zeichenzahl
+
+- Die Karte „Ordner und Namen zu lang“ sagt jetzt, wie viele Zeichen erlaubt sind (400), wie viele davon der neue Ort in Teams selbst braucht und wie viele für eure Ordner und den Dateinamen bleiben.
+- An jedem Eintrag steht, wie viele Zeichen er braucht und wie viele ihm zustehen, zum Beispiel „323 von 315 Zeichen“.
+
 ## 0.54.0 · 05.12.2026 · Ordner und Dateien auch in der IT-Ansicht mit Symbol
 
 - Prüfbericht, Berechtigungen, Mapping, „Bereiche einrichten“ (Treffer der Suche und Einzelheiten), Export, Berichte je Bereich und Statistik zeigen Ordner und Dateien jetzt wie die Bereichsansicht: Symbol, Name und darunter der Weg dorthin.

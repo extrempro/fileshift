@@ -55,6 +55,18 @@ export function nameSuggestion(rule: string, name: string): string {
 	return better && better !== name ? better : '';
 }
 
+/**
+ * Wie viele Zeichen ein Eintrag am neuen Ort braucht und wie viele ihm zustehen: „323 von 315
+ * Zeichen“. `relLength` ist der Weg ab dem zugeordneten Ordner samt Dateiname, `prefixLength`
+ * der Teil, den der neue Ort in Teams selbst braucht. Leer ohne diese Angaben.
+ */
+export function lengthBudget(details: unknown, limit: number): string {
+	const d = (details ?? {}) as { relLength?: unknown; prefixLength?: unknown };
+	if (typeof d.relLength !== 'number' || typeof d.prefixLength !== 'number') return '';
+	const room = limit - d.prefixLength;
+	return room > 0 ? `${d.relLength} von ${room} Zeichen` : '';
+}
+
 /** Ordner und Name eines Pfads; auf der obersten Ebene ist der Ordner leer. */
 export function splitPath(path: string): { folder: string; name: string } {
 	const i = path.lastIndexOf('/');

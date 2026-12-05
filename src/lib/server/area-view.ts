@@ -13,7 +13,7 @@ import {
 	ruleInfo
 } from '../findings.ts';
 import { MAX_TARGET_PATH } from '../mapping.ts';
-import { nameSuggestion, splitPath, userPath } from '../path-display.ts';
+import { lengthBudget, nameSuggestion, splitPath, userPath } from '../path-display.ts';
 import { groupLongPaths, type LongPath } from '../path-groups.ts';
 import { getDb } from './db/index.ts';
 import { areaScopeOf, startsWith } from './db/paths.ts';
@@ -202,10 +202,24 @@ export async function areaLongPaths(areaId: string) {
 
 	const bySource = new Map<string, LongPath[]>();
 	let worst = 0;
+	// Was der neue Ort in Teams selbst an Zeichen braucht: je nach Ziel verschieden
+	let prefixMin = Infinity;
+	let prefixMax = 0;
+	let provisional = false;
 	for (const r of rows) {
-		const d = (r.details ?? {}) as { relLength?: number; total?: number };
+		const d = (r.details ?? {}) as {
+			relLength?: number;
+			total?: number;
+			prefixLength?: number;
+			provisional?: boolean;
+		};
 		const excess = Math.max(1, (d.total ?? MAX_TARGET_PATH + 1) - MAX_TARGET_PATH);
 		if (excess > worst) worst = excess;
+		if (typeof d.prefixLength === 'number') {
+			prefixMin = Math.min(prefixMin, d.prefixLength);
+			prefixMax = Math.max(prefixMax, d.prefixLength);
+			if (d.provisional) provisional = true;
+		}
 		const list = bySource.get(r.sourceName) ?? [];
 		list.push({ path: r.path, relLength: d.relLength ?? r.path.length, excess });
 		bySource.set(r.sourceName, list);
@@ -227,7 +241,14 @@ export async function areaLongPaths(areaId: string) {
 		/** Einträge, die danach noch zu lang sind */
 		rest,
 		/** Der längste Pfad liegt so viele Zeichen über der Grenze */
-		worst
+		worst,
+		/** So viele Zeichen erlaubt Teams für den ganzen Weg am neuen Ort */
+		limit: MAX_TARGET_PATH,
+		/**
+		 * So viele Zeichen davon braucht der neue Ort selbst (kleinster und größter Wert über die
+		 * Ziele des Bereichs); null, wenn die Funde das nicht nennen. `provisional`: noch geschätzt.
+		 */
+		prefix: Number.isFinite(prefixMin) ? { min: prefixMin, max: prefixMax, provisional } : null
 	};
 }
 
@@ -335,7 +356,8 @@ const toItem = (rule: string, path: string, details: unknown, isFolder: boolean)
 	const { name } = splitPath(path);
 	const suggestion = nameSuggestion(rule, name);
 	// Der Namensvorschlag steht eigens da; als Hinweis bleibt nur, was kein Vorschlag ist
-	const hint = suggestion ? '' : areaHint(rule, path, details);
+	const budget = rule === 'path_length' ? lengthBudget(details, MAX_TARGET_PATH) : '';
+	const hint = suggestion ? '' : budget || areaHint(rule, path, details);
 	return { name, isFolder, hint: hint.startsWith('Vorschlag:') ? '' : hint, suggestion };
 };
 

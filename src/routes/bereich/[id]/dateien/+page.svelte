@@ -152,6 +152,29 @@
 			</div>
 			<p>{t.why}</p>
 			{#if g.rule === 'path_length' && lp}
+				<p class="budget">
+					<strong>Erlaubt sind {formatNumber(lp.limit)} Zeichen</strong> für den ganzen Weg am neuen
+					Ort.
+					{#if lp.prefix}
+						{#if lp.prefix.min === lp.prefix.max}
+							Der neue Ort in Teams braucht davon {lp.prefix.provisional
+								? 'etwa '
+								: ''}{formatNumber(lp.prefix.max)}; für eure Ordner und den Dateinamen bleiben
+							<strong>{formatNumber(lp.limit - lp.prefix.max)} Zeichen</strong>.
+						{:else}
+							Der neue Ort in Teams braucht davon je nach Ziel {formatNumber(lp.prefix.min)} bis
+							{formatNumber(lp.prefix.max)}; für eure Ordner und den Dateinamen bleiben
+							<strong>
+								{formatNumber(lp.limit - lp.prefix.max)} bis {formatNumber(
+									lp.limit - lp.prefix.min
+								)}
+								Zeichen
+							</strong>.
+						{/if}
+						Gezählt wird der Weg unterhalb des Ordners aus Schritt 1 bis zum Dateinamen, jedes Zeichen
+						samt Leerzeichen und Schrägstrichen. An jedem Eintrag steht, wie viele er braucht.
+					{/if}
+				</p>
 				<p>
 					<strong>So behebst du es:</strong> Du musst nicht jede Datei anfassen. Meist reicht es,
 					wenige Ordner mit langen Namen umzubenennen: Ein kürzerer Ordnername hilft allen Dateien
@@ -499,6 +522,11 @@
 	}
 	.after {
 		margin-top: 8px;
+	}
+	.budget {
+		padding: 8px 12px;
+		border-radius: var(--radius);
+		background: var(--info-soft);
 	}
 	.tip {
 		margin: 0 0 12px;

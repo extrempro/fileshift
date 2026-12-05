@@ -297,6 +297,7 @@ Einzelheiten zu Schritt 2:
 - Sehr große Dateien und besondere Dateitypen werden nur gezählt und in Schritt 4 entschieden. Nicht lesbare Einträge klärt die IT; automatisch Ausgeschlossenes und Ausnahmen werden nur gezählt.
 - „IT um Hilfe bitten“ legt je Art eine Rückfrage an; die Antwort steht bei der Art.
 - Zu lange Pfade werden gebündelt: fileshift nennt die Ordner, deren Umbenennen am meisten bringt (höchstens 5 je Laufwerk), jeweils mit der Zahl der Zeichen, um die der Name mindestens kürzer werden muss, und mit der Zahl der Einträge, die damit behoben sind. Gezählt wird nur der Teil des Pfads unterhalb des zugeordneten Ordners; ein Name wird nie unter 8 Zeichen gekürzt. Einen kürzeren Namen schlägt fileshift nur vor, wenn er an einer Wortgrenze endet. Ausgewertet werden höchstens 5.000 Einträge je Bereich.
+- **Die Grenze steht als Zahl da** (seit 0.55.0): „Erlaubt sind 400 Zeichen“ für den ganzen Weg am neuen Ort, davon der Teil, den der neue Ort in Teams selbst braucht (aus den Funden; bei mehreren Zielen kleinster und größter Wert, vor der Zuordnung als „etwa“), und was für die eigenen Ordner und den Dateinamen bleibt. Am Eintrag steht „323 von 315 Zeichen“: der Weg unterhalb des zugeordneten Ordners gegen das, was ihm zusteht.
 - Zu lange Pfade müssen behoben werden. „Bleibt auf dem Laufwerk“ gibt es nicht allein wegen der Länge.
 - „Jetzt neu prüfen“ stößt die Nachprüfung an (Abschnitt 6); die Seite zeigt das Ergebnis von selbst.
 

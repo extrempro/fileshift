@@ -236,7 +236,24 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Struktur prüfen', () => {
 		]);
 		await db.update(sources).set({ userPath: 'S:\\' }).where(eq(sources.id, src.id));
 
+		// Zu lange Pfade nennen, wie viele Zeichen der Eintrag braucht und wie viele ihm zustehen
+		await db.insert(findings).values({
+			scanId: scan.id,
+			sourceId: src.id,
+			path: 'Finanzen/Neu/sehr lang.docx',
+			rule: 'path_length',
+			severity: 'blocker',
+			details: { relLength: 323, prefixLength: 85, total: 408, provisional: false }
+		});
+		expect((await v.areaLongPaths(ids.area))!).toMatchObject({
+			limit: 400,
+			prefix: { min: 85, max: 85, provisional: false }
+		});
+
 		const groups = (await v.areaFindingFolders(ids.area))!;
+		expect(groups.get('path_length')!.folders[0].items).toEqual([
+			{ name: 'sehr lang.docx', isFolder: false, hint: '323 von 315 Zeichen', suggestion: '' }
+		]);
 		const reserved = groups.get('reserved_name')!;
 		expect(reserved.folderCount).toBe(2);
 		// Der Ordner mit den meisten Einträgen zuerst; je Ordner nur die ersten Einträge

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { markName, nameSuggestion, splitPath, userPath, validateUserPath } from './path-display.ts';
+import {
+	lengthBudget,
+	markName,
+	nameSuggestion,
+	splitPath,
+	userPath,
+	validateUserPath
+} from './path-display.ts';
 
 describe('Darstellung von Namen und Pfaden', () => {
 	it('markiert unerlaubte Zeichen nur bei der passenden Regel', () => {
@@ -35,6 +42,15 @@ describe('Darstellung von Namen und Pfaden', () => {
 		expect(nameSuggestion('leading_trailing_space', ' Angebote ')).toBe('Angebote');
 		expect(nameSuggestion('leading_trailing_space', '   ')).toBe('');
 		expect(nameSuggestion('reserved_name', 'aux.pdf')).toBe('');
+	});
+
+	it('nennt, wie viele Zeichen ein Eintrag braucht und wie viele ihm zustehen', () => {
+		expect(lengthBudget({ relLength: 323, prefixLength: 85, total: 408 }, 400)).toBe(
+			'323 von 315 Zeichen'
+		);
+		expect(lengthBudget({ total: 420 }, 400)).toBe('');
+		expect(lengthBudget(null, 400)).toBe('');
+		expect(lengthBudget({ relLength: 10, prefixLength: 400 }, 400)).toBe('');
 	});
 
 	it('teilt einen Pfad in Ordner und Name', () => {
