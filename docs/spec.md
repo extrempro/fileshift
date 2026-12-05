@@ -134,7 +134,7 @@ Die NAS ist Domänenmitglied; in den Dateirechten stehen AD-SIDs. Das lokale AD 
 - Während des Laufs zeigen Übersicht und Prüfbericht den Schritt und den Fortschritt; die Anzeige aktualisiert sich von selbst.
 - Geht rekursiv über alle konfigurierten Quellen.
 - Eine Quelle lässt sich pausieren (der Scan lässt sie aus) oder löschen. Löschen entfernt nur, was fileshift dazu gespeichert hat: gescannte Ordner und Dateien, Funde und Zuordnungen samt importierten Berichten; Bereiche, Zuständigkeiten und Entscheidungen bleiben. Nur für die IT-Verwaltung, nach Eingabe des Quellennamens; gesperrt, sobald für einen Ordner der Quelle ein Team oder Kanal angelegt ist. Die Quelle wird sofort pausiert, das Löschen erledigt der Worker. Auf dem Laufwerk wird nichts geändert.
-- Speichert pro Ordner: Pfad, Inode, Anzahl Dateien und Unterordner (direkt und gesamt), Größe, jüngste Änderung im Teilbaum, Anteil inaktiver Dateien (über 2 bzw. 5 Jahre unverändert), Berechtigungen (nur wo die Vererbung unterbrochen ist oder auf oberster Ebene).
+- Speichert pro Ordner: Pfad, Inode, Anzahl Dateien und Unterordner (direkt und gesamt), Größe, jüngste Änderung im Teilbaum, Berechtigungen (nur wo die Vererbung unterbrochen ist oder auf oberster Ebene).
 - Berechtigungen werden bis zu einer einstellbaren Ordnertiefe gelesen (Standard: 3 Ebenen). Gespeichert werden sie für die oberste Ebene und für Ordner mit eigenen, nicht geerbten Rechten. Schlägt das Lesen fehl, läuft der Scan trotzdem durch; der Hinweis steht in der Ansicht „Berechtigungen“.
 - Speichert pro Datei nur, was für Prüfregeln, Abgleich und Änderungserkennung nötig ist: Pfad, Inode, Größe, Änderungsdatum, Funde.
 - Ordner, die das Dienstkonto nicht lesen kann, werden als Blocker „nicht lesbar“ gemeldet.
@@ -526,7 +526,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `source`                             | Quellen (UNC-Pfad, Container-Pfad, aktiv)                                                                                               |
 | `scan`                               | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                                            |
-| `folder`                             | Ordner je Scan (Pfad, Inode, Umfang, Aktivität, Berechtigungen)                                                                         |
+| `folder`                             | Ordner je Scan (Pfad, Inode, Umfang, jüngste Änderung, Berechtigungen)                                                                  |
 | `file`                               | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten                    |
 | `finding`                            | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                                   |
 | `principal`                          | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                                                |

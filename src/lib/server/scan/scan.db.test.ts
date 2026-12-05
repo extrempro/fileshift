@@ -108,7 +108,6 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 		expect(fin.filesTotal).toBe(3);
 		expect(fin.foldersTotal).toBe(2);
 		expect(fin.bytesTotal).toBe(14n);
-		expect(fin.inactiveShare5y).toBe(33);
 		expect(folderRows.find((r) => r.path === '')!.filesTotal).toBe(8);
 
 		const found = await db.select().from(findings).where(eq(findings.scanId, scanId));

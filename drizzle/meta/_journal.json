@@ -155,6 +155,13 @@
       "when": 1796474828182,
       "tag": "0021_alter_bestand_weg",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796475312527,
+      "tag": "0022_kein_alter",
+      "breakpoints": true
     }
   ]
 }

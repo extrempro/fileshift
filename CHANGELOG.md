@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.51.1 · 05.12.2026 · Scan rechnet kein Alter der Daten mehr aus
+
+- Der Scan ermittelt nicht mehr, welcher Anteil der Dateien eines Ordners seit zwei, drei oder fünf Jahren unverändert ist. Die Angaben dazu sind aus der Datenbank entfernt.
+- Das Datum der letzten Änderung je Ordner bleibt.
+
 ## 0.51.0 · 05.12.2026 · „Alter Ordner“ in der Bereichsansicht entfällt
 
 - Schritt 4 der Bereichsansicht fragt nicht mehr nach Ordnern, in denen lange nichts geändert wurde. Es bleiben die Gruppen nach Art der Dateien.

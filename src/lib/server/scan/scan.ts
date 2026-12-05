@@ -24,7 +24,6 @@ import {
 import { mappedPrefixes } from '../mappings.ts';
 
 const BATCH = 1000;
-const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 type FileRow = typeof files.$inferInsert;
 type FolderRow = typeof folders.$inferInsert;
@@ -54,9 +53,6 @@ interface Totals {
 	folders: number;
 	bytes: bigint;
 	lastModified: number;
-	old2y: number;
-	old5y: number;
-	old3y: number;
 	/** Länge des längsten Pfads unterhalb (relativ zur Quelle) */
 	maxPathLen: number;
 }
@@ -86,7 +82,6 @@ export type ProgressFn = (p: ScanProgress, force?: boolean) => Promise<void>;
 export interface ScanOptions {
 	/** Wird regelmäßig aufgerufen, damit der Auftrag nicht als hängend gilt. */
 	touch?: () => Promise<void>;
-	now?: Date;
 	/**
 	 * Wird nach dem Durchlauf aufgerufen (Berechtigungen lesen, Kennungen auflösen).
 	 * Das Ergebnis landet in den Kennzahlen; ein Fehler bricht den Scan nicht ab.
@@ -102,7 +97,6 @@ interface Ctx {
 	scanId: string;
 	sourceId: string;
 	cfg: RuleConfig;
-	now: number;
 	fileBatch: Batcher<FileRow>;
 	folderBatch: Batcher<FolderRow>;
 	findingBatch: Batcher<FindingRow>;
@@ -143,9 +137,6 @@ async function walk(
 		folders: 0,
 		bytes: 0n,
 		lastModified: 0,
-		old2y: 0,
-		old5y: 0,
-		old3y: 0,
 		maxPathLen: relPath.length
 	};
 	// Das tiefste Mapping gilt: ein eigenes für diesen Ordner, sonst das geerbte
@@ -192,9 +183,6 @@ async function walk(
 			totals.files++;
 			totals.bytes += stat.size;
 			if (mtime > totals.lastModified) totals.lastModified = mtime;
-			if (ctx.now - mtime > 2 * YEAR_MS) totals.old2y++;
-			if (ctx.now - mtime > 3 * YEAR_MS) totals.old3y++;
-			if (ctx.now - mtime > 5 * YEAR_MS) totals.old5y++;
 			await ctx.fileBatch.add({
 				scanId: ctx.scanId,
 				sourceId: ctx.sourceId,
@@ -228,9 +216,6 @@ async function walk(
 		totals.files += sub.files;
 		totals.folders += sub.folders + 1;
 		totals.bytes += sub.bytes;
-		totals.old2y += sub.old2y;
-		totals.old5y += sub.old5y;
-		totals.old3y += sub.old3y;
 		if (sub.lastModified > totals.lastModified) totals.lastModified = sub.lastModified;
 	}
 
@@ -250,9 +235,6 @@ async function walk(
 		foldersTotal: totals.folders,
 		bytesTotal: totals.bytes,
 		lastModifiedAt: totals.lastModified ? new Date(totals.lastModified) : null,
-		inactiveShare2y: totals.files ? Math.round((totals.old2y / totals.files) * 100) : null,
-		inactiveShare3y: totals.files ? Math.round((totals.old3y / totals.files) * 100) : null,
-		inactiveShare5y: totals.files ? Math.round((totals.old5y / totals.files) * 100) : null,
 		maxPathLen: totals.maxPathLen,
 		readable
 	});
@@ -341,7 +323,6 @@ export async function runScan(opts: ScanOptions = {}): Promise<string> {
 				scanId: scan.id,
 				sourceId: source.id,
 				cfg,
-				now: (opts.now ?? new Date()).getTime(),
 				fileBatch: new Batcher<FileRow>((rows) => db.insert(files).values(rows)),
 				folderBatch: new Batcher<FolderRow>((rows) => db.insert(folders).values(rows)),
 				findingBatch: new Batcher<FindingRow>((rows) => db.insert(findings).values(rows)),
