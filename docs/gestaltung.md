@@ -14,6 +14,8 @@ Die Seite steht in `<main class="page">`; die Abstände zwischen den Blöcken ko
 
 Das Menü bleibt beim Blättern stehen. Konto, Darstellung und „Abmelden“ kleben am unteren Rand; ist das Fenster niedriger als das Menü, lassen sich die Menüpunkte darüber für sich blättern.
 
+Ordner und Dateien der Laufwerke stehen überall gleich da (`PathLabel`): Symbol für Ordner oder Datei, der Name, darunter „in Laufwerk › Ordner“; störende Stellen im Namen sind markiert (`MarkedName`). Keine Pfade in Schreibmaschinenschrift, die mitten im Wort umbrechen.
+
 Ganz oben stehen Übersicht und Statistik. Danach folgt das Menü dem Ablauf: 1 Analyse (Prüfbericht, Berechtigungen), 2 Planung (Bereiche einrichten; Mapping-Liste und Seite je Bereich liegen dahinter), 3 Abstimmung (Rückfragen), 4 Umzug (Teams, Export), System (Quellen, Einstellungen). Zähler zeigen, wo etwas offen ist.
 
 ## Bausteine

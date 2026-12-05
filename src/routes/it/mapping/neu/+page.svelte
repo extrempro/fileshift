@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { resolve } from '$app/paths';
 	import MappingForm from '#lib/components/MappingForm.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
@@ -20,15 +21,14 @@
 
 <p class="back"><a href={resolve('/it/mapping')}>← Mapping</a></p>
 <h1>Ordner zuordnen</h1>
-<p class="src">
-	<span class="mono">{data.path}</span>
-	<span class="muted">
-		· {data.sourceName}
-		{#if data.folder}
-			· {formatNumber(data.folder.filesTotal)} Dateien · {formatBytes(data.folder.bytesTotal)}
-		{/if}
-	</span>
-</p>
+<div class="src">
+	<PathLabel path={data.path} sourceName={data.sourceName} strong />
+	{#if data.folder}
+		<p class="muted">
+			{formatNumber(data.folder.filesTotal)} Dateien · {formatBytes(data.folder.bytesTotal)}
+		</p>
+	{/if}
+</div>
 
 {#if !data.folder}
 	<p class="note" role="alert">

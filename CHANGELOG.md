@@ -8,6 +8,12 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.54.0 · 05.12.2026 · Ordner und Dateien auch in der IT-Ansicht mit Symbol
+
+- Prüfbericht, Berechtigungen, Mapping, „Bereiche einrichten“ (Treffer der Suche und Einzelheiten), Export, Berichte je Bereich und Statistik zeigen Ordner und Dateien jetzt wie die Bereichsansicht: Symbol, Name und darunter der Weg dorthin.
+- Der Prüfbericht zeigt je Fund, ob es ein Ordner oder eine Datei ist, und markiert unerlaubte Zeichen und Leerzeichen am Rand im Namen.
+- Unverändert bleiben Ziele in SharePoint, die Netzwerkpfade der Quellen und Pfade aus den Berichten von Migration Manager.
+
 ## 0.53.0 · 05.12.2026 · Ordner und Dateien auch in Schritt 1 und 4 mit Symbol
 
 - Schritt 1 zeigt den bisherigen Ordner mit Ordnersymbol, darunter das Laufwerk und den Weg dorthin, und bietet „Pfad kopieren“ an, wenn die IT den Pfad für Nutzer eingetragen hat. Auch die Unterordner tragen das Symbol.

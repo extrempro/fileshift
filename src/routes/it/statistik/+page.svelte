@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { resolve } from '$app/paths';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	import { VOLUME_STATES, percent, polyline, trendPoints } from '#lib/stats.ts';
@@ -304,7 +305,7 @@
 				<ol class="rank">
 					{#each st.largestOpen as f (f.source + f.path)}
 						<li>
-							<span class="path">{f.source} / {f.path}</span>
+							<PathLabel path={f.path} sourceName={f.source} />
 							<span class="n">{bytes(f.bytes)} · {formatNumber(f.files)} Dateien</span>
 						</li>
 					{/each}

@@ -12,7 +12,8 @@
 		kind = 'folder',
 		rule = '',
 		strong = false,
-		copy = null
+		copy = null,
+		href = ''
 	}: {
 		/** Pfad relativ zum Laufwerk, mit / getrennt */
 		path: string;
@@ -25,6 +26,8 @@
 		strong?: boolean;
 		/** Pfad für den Explorer; mit Angabe erscheint „Pfad kopieren“ */
 		copy?: string | null;
+		/** Mit Angabe ist der Name ein Link (die Adresse baut der Aufrufer mit resolve()) */
+		href?: string;
 	} = $props();
 	const parts = $derived(splitPath(path));
 	const above = $derived(
@@ -44,10 +47,17 @@
 	</span>
 	<span class="text">
 		<span class="name" class:strong>
-			<span class="visually-hidden">{kind === 'file' ? 'Datei' : 'Ordner'}: </span><MarkedName
-				name={parts.name}
-				{rule}
-			/>
+			<span class="visually-hidden">{kind === 'file' ? 'Datei' : 'Ordner'}: </span>
+			{#if href}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- der Aufrufer baut die Adresse mit resolve() -->
+				<a {href} data-sveltekit-noscroll>
+					{#if path}<MarkedName name={parts.name} {rule} />{:else}Oberste Ebene{/if}
+				</a>
+			{:else if path}
+				<MarkedName name={parts.name} {rule} />
+			{:else}
+				Oberste Ebene
+			{/if}
 		</span>
 		{#if above}<span class="in">in {above}</span>{/if}
 		{#if copy && js}
@@ -88,6 +98,9 @@
 	.name {
 		overflow-wrap: break-word;
 		max-width: 100%;
+	}
+	.name a {
+		color: var(--text);
 	}
 	.name.strong {
 		font-weight: 600;

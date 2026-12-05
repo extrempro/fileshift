@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
@@ -146,7 +147,7 @@
 				{#each v.rows as r (r.mappingId)}
 					<tr>
 						<td>
-							<span class="mono">{r.sourceName} / {r.sourcePath}</span>
+							<PathLabel path={r.sourcePath} sourceName={r.sourceName} />
 							<div class="muted small">{r.areaName} · {r.target}</div>
 						</td>
 						<td class="right">{n(r.scanFiles)}</td>

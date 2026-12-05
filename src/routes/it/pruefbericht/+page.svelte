@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
@@ -225,12 +226,15 @@
 								</td>
 								<td class="nowrap">{ruleInfo(row.rule).label}</td>
 								<td>
-									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- link() baut mit resolve() -->
-									<a class="path" href={link({ fund: row.id })} data-sveltekit-noscroll>
-										{row.path || '(oberste Ebene)'}
-									</a>{#if count}<span class="muted small">
-											· {formatNumber(count)} Dateien
-										</span>{/if}
+									<PathLabel
+										path={row.path}
+										kind={row.isFolder || !row.path ? 'folder' : 'file'}
+										rule={row.rule}
+										href={link({ fund: row.id })}
+									/>
+									{#if count}
+										<span class="muted small">{formatNumber(count)} Dateien</span>
+									{/if}
 								</td>
 								<td>{row.sourceName}</td>
 								<td class="nowrap muted">{row.status === 'exception' ? 'Ausnahme' : 'offen'}</td>
@@ -397,14 +401,10 @@
 	.nowrap {
 		white-space: nowrap;
 	}
-	.path,
 	.mono {
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 		font-size: 12.5px;
 		word-break: break-all;
-	}
-	.path {
-		color: var(--text);
 	}
 	.targets {
 		margin: 4px 0 0;

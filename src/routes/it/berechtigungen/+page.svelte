@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import PageGuide from '#lib/components/PageGuide.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -99,7 +100,7 @@
 		{#each data.list.rows as folder (folder.id)}
 			<details>
 				<summary>
-					<span class="mono">{folder.sourceName} / {folder.path || '(oberste Ebene)'}</span>
+					<PathLabel path={folder.path} sourceName={folder.sourceName} />
 					<span class="muted small">
 						{folder.entries.length} Einträge{folder.protected
 							? ' · Vererbung unterbrochen'

@@ -148,6 +148,16 @@ describe.skipIf(!testDbUrl)('Scanner', () => {
 		expect(marketing.rows[0].severity).toBe('blocker');
 		const names = await r.listFindings(scanId, { category: 'name' });
 		expect(names.total).toBe(2);
+		// Jeder Fund sagt, ob er ein Ordner ist: Ordner aus dem Scan und ausgelassene Systemordner
+		const auto = await r.listFindings(scanId, { category: 'auto' });
+		for (const row of auto.rows) {
+			const bundled = typeof (row.details as { count?: number }).count === 'number';
+			expect(row.isFolder).toBe(bundled || row.rule === 'excluded_system_dir');
+		}
+		// Der Ordner mit dem unzulässigen Namen ist ein Ordner, die Datei daneben nicht
+		const kinds = Object.fromEntries(names.rows.map((x) => [x.path.split('/').pop(), x.isFolder]));
+		expect(kinds['Herbst: Entwürfe']).toBe(true);
+		expect(Object.values(kinds).filter((v) => !v)).toHaveLength(1);
 		const search = await r.listFindings(scanId, { q: 'aux' });
 		expect(search.total).toBe(1);
 		expect((await r.listFindings(scanId, { q: '%' })).total).toBe(0);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { onMount, tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
@@ -313,15 +314,13 @@
 						<ul class="hitlist">
 							{#each data.hits as h (h.sourceId + h.path)}
 								<li>
-									<!-- eslint-disable svelte/no-navigation-without-resolve -- link() baut mit resolve() -->
-									<a
-										href={link({ zeige: 'alle', ordner: `${h.sourceId}/${h.path}` })}
-										data-sveltekit-noscroll
-									>
-										{h.name}
-									</a>
-									<!-- eslint-enable svelte/no-navigation-without-resolve -->
-									<span class="muted small where">{h.sourceName} / {h.path}</span>
+									<span class="where">
+										<PathLabel
+											path={h.path}
+											sourceName={h.sourceName}
+											href={link({ zeige: 'alle', ordner: `${h.sourceId}/${h.path}` })}
+										/>
+									</span>
 									<span class="muted small">{formatBytes(Number(h.bytes))}</span>
 									<span class="muted small">
 										{h.assigned ? (h.areaName ?? '–') : 'ohne Bereich'}
@@ -400,7 +399,7 @@
 							schließen
 						</button>
 					</div>
-					<p class="muted small path">{sourceName(n.sourceId)} / {n.path}</p>
+					<PathLabel path={n.path} sourceName={sourceName(n.sourceId)} />
 					<dl class="facts">
 						<dt>Größe</dt>
 						<dd>
@@ -727,9 +726,6 @@
 	.hitlist li:first-child {
 		border-top: 0;
 	}
-	.hitlist a {
-		font-weight: 600;
-	}
 	.where {
 		flex: 1 1 200px;
 		overflow-wrap: anywhere;
@@ -765,9 +761,6 @@
 	}
 	.side h3 {
 		font-size: 14px;
-	}
-	.path {
-		overflow-wrap: anywhere;
 	}
 	.facts {
 		display: grid;

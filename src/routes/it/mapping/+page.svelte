@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import Chip from '#lib/components/Chip.svelte';
 	import { mappingChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
@@ -47,10 +48,11 @@
 				{#each data.mappings as m (m.id)}
 					<tr>
 						<td>
-							<a href={resolve('/it/mapping/[id]', { id: m.id })}>
-								<strong>{m.sourcePath}</strong>
-							</a>
-							<div class="muted small">{m.sourceName}</div>
+							<PathLabel
+								path={m.sourcePath}
+								sourceName={m.sourceName}
+								href={resolve('/it/mapping/[id]', { id: m.id })}
+							/>
 							{#if m.missing}
 								<div class="flag">Fehlt im letzten Scan (umbenannt, verschoben oder gelöscht)</div>
 							{/if}
@@ -112,8 +114,7 @@
 				{#each data.unmapped as f (f.sourceId + '/' + f.path)}
 					<tr>
 						<td>
-							<strong>{f.path}</strong>
-							<div class="muted small">{f.sourceName}</div>
+							<PathLabel path={f.path} sourceName={f.sourceName} />
 						</td>
 						<td class="num">{formatNumber(f.filesTotal)}</td>
 						<td class="num">{formatBytes(f.bytesTotal)}</td>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import PageGuide from '#lib/components/PageGuide.svelte';
@@ -160,7 +161,7 @@
 					{#each p.skipped as s (s.sourceName + '/' + s.sourcePath)}
 						<tr>
 							<td>{s.areaName}</td>
-							<td class="mono">{s.sourceName} / {s.sourcePath}</td>
+							<td><PathLabel path={s.sourcePath} sourceName={s.sourceName} /></td>
 							<td>{s.reason}</td>
 						</tr>
 					{/each}
@@ -201,7 +202,7 @@
 				<tbody>
 					{#each p.leftovers as l (l.site + '/' + l.targetPath + '/' + l.reason)}
 						<tr>
-							<td class="mono">{l.path}</td>
+							<td><PathLabel path={l.path} kind={l.kind} /></td>
 							<td>{l.reason}</td>
 							<td class="mono small">{l.site} · {l.targetPath}</td>
 						</tr>

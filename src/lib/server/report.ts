@@ -135,7 +135,13 @@ export async function listFindings(scanId: string, f: Filters, page = 1) {
 		.from(findings)
 		.where(where);
 	const rows = await db
-		.select(columns)
+		.select({
+			...columns,
+			// Ordner oder Datei: Der letzte Scan kennt unter diesem Pfad einen Ordner. Ausgelassene
+			// Systemordner stehen nicht im Scan, sind aber immer Ordner.
+			isFolder: sql<boolean>`"finding"."rule" = 'excluded_system_dir' or exists (select 1 from "folder" d where d.scan_id = "finding"."scan_id"
+				and d.source_id = "finding"."source_id" and d.path = "finding"."path")`
+		})
 		.from(findings)
 		.innerJoin(sources, eq(sources.id, findings.sourceId))
 		.where(where)

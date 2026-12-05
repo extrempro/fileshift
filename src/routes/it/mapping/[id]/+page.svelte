@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import { resolve } from '$app/paths';
@@ -14,16 +15,15 @@
 
 <p class="back"><a href={resolve('/it/mapping')}>← Mapping</a></p>
 <h1>Zuordnung</h1>
-<p class="src">
-	<span class="mono">{m.sourcePath}</span>
-	<span class="muted">
-		· {m.sourceName}
+<div class="src">
+	<PathLabel path={m.sourcePath} sourceName={m.sourceName} strong />
+	<p class="muted">
 		{#if m.filesTotal !== null && m.bytesTotal !== null}
-			· {formatNumber(m.filesTotal)} Dateien · {formatBytes(m.bytesTotal)}
+			{formatNumber(m.filesTotal)} Dateien · {formatBytes(m.bytesTotal)} ·
 		{/if}
-		· Status: {MAPPING_STATUS_LABEL[m.status] ?? m.status}
-	</span>
-</p>
+		Status: {MAPPING_STATUS_LABEL[m.status] ?? m.status}
+	</p>
+</div>
 
 {#if m.missing}
 	<p class="note bad" role="status">
