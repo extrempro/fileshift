@@ -39,24 +39,33 @@ import {
 } from '#lib/move.ts';
 import { moveLight } from '#lib/storage.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { moveChecklist } from '#lib/server/move-checklist.ts';
+import { areaBar } from '#lib/area-bar.ts';
 
 export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Bereich nicht gefunden.');
 	const area = await getArea(params.id);
 	if (!area) error(404, 'Bereich nicht gefunden.');
-	const [all, move, forecasts, storage, big, status] = await Promise.all([
+	const [all, move, forecasts, storage, big, status, checklist] = await Promise.all([
 		listMappings(),
 		moveOfArea(area.id),
 		areaForecasts(),
 		loadStorage(),
 		areaLargestFolders(),
-		statusOfArea(area.id)
+		statusOfArea(area.id),
+		moveChecklist(area.id)
 	]);
 	const need = forecasts.get(area.id) ?? 0n;
 	return {
 		area,
 		/** Stationen, Status in einem Wort und was als Nächstes zu tun ist */
 		status: status!,
+		/** Die Leiste über den Reitern */
+		bar: areaBar(
+			status!,
+			{ released: move!.released, phase: move!.phase },
+			checklist?.phases ?? null
+		),
 		mappings: all.filter((m) => m.areaId === area.id),
 		/** Umzug: Stand, Termin, Frist und Speicherbedarf */
 		move: {

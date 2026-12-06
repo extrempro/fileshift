@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.65.0 · 06.12.2026 · Eine Leiste für Bereich und Umzug
+
+- Über den Reitern „Bereich“ und „Umzug“ steht jetzt dieselbe Leiste: links, was der Bereich vorbereitet, rechts die fünf Phasen des Umzugs.
+- Darunter steht genau ein nächster Schritt. Nach der Freigabe ist das die erste offene Aufgabe der Checkliste, mit Knopf an die richtige Stelle.
+- Ein Klick auf eine Phase springt zu ihr in der Checkliste.
+- Die Statuswörter in Übersicht und Statistik heißen wie die Phasen: „Bereitstellen“, „Kopieren“, „Umzugstag“.
+
 ## 0.64.1 · 06.12.2026 · Checkliste erst ab der Freigabe
 
 - Vor der Freigabe ist in der Umzugs-Checkliste keine Phase dran, und nichts wird als „nicht nötig“ abgehakt (keine Teams, nichts für die neue Ablage, keine Nacharbeit); bis dahin kann sich die Zuordnung noch ändern. Ein Hinweis oben sagt das.

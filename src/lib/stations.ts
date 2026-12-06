@@ -45,12 +45,12 @@ export const STATUS_WORDS = [
 	},
 	{
 		key: 'teams',
-		label: 'Teams anlegen',
+		label: 'Bereitstellen',
 		meaning: 'Freigegeben. Die IT legt Teams, Kanäle und Archive an.'
 	},
 	{
 		key: 'copy',
-		label: 'bereit zum Kopieren',
+		label: 'Kopieren',
 		meaning: 'Alles steht. Termin festlegen und die erste Kopie starten.'
 	},
 	{
@@ -60,7 +60,7 @@ export const STATUS_WORDS = [
 	},
 	{
 		key: 'done',
-		label: 'Tag des Umzugs',
+		label: 'Umzugstag',
 		meaning: 'Letzter Lauf, Zugriffe freischalten, Berichte prüfen.'
 	},
 	{ key: 'finished', label: 'abgeschlossen', meaning: 'Der Bereich ist umgezogen.' }

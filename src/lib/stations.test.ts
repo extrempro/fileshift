@@ -61,11 +61,11 @@ describe('areaStatus', () => {
 		});
 		expect(at({ targetsReady: 1 })).toMatchObject({
 			current: 'teams',
-			word: 'Teams anlegen',
+			word: 'Bereitstellen',
 			who: 'it',
 			link: 'teams'
 		});
-		expect(at({})).toMatchObject({ current: 'copy', word: 'bereit zum Kopieren', link: 'export' });
+		expect(at({})).toMatchObject({ current: 'copy', word: 'Kopieren', link: 'export' });
 		expect(at({ cutoverDate: null })).toMatchObject({ current: 'copy', link: 'dates' });
 		expect(at({ phase: 'quiet' })).toMatchObject({
 			current: 'cutover',
@@ -79,7 +79,7 @@ describe('areaStatus', () => {
 		});
 		expect(at({ phase: 'cutover' })).toMatchObject({
 			current: 'done',
-			word: 'Tag des Umzugs',
+			word: 'Umzugstag',
 			link: 'reports'
 		});
 		expect(at({ phase: 'done' })).toMatchObject({

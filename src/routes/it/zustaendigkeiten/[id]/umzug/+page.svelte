@@ -6,6 +6,9 @@
 	import { stay } from '#lib/forms.ts';
 	import { MOVE_PHASE_LABEL, formatDay } from '#lib/move.ts';
 	import type { TaskKind, TaskLink } from '#lib/move-checklist.ts';
+	import { TASK_LINK_LABEL as LINK_LABEL } from '#lib/area-bar.ts';
+	import { taskHref } from '#lib/area-links.ts';
+	import AreaBar from '#lib/components/AreaBar.svelte';
 	let { data, form } = $props();
 	const id = $derived(data.area.id);
 	const KIND: Record<TaskKind, { label: string; cls: string }> = {
@@ -15,42 +18,7 @@
 		phase: { label: 'Stand weiterschalten', cls: 'k-phase' },
 		flow: { label: 'eigene Seite', cls: 'k-flow' }
 	};
-	const LINK_LABEL: Record<TaskLink, string> = {
-		teams: 'Zu „Teams“',
-		export: 'Liste herunterladen',
-		exportDiff: 'Vergleich öffnen',
-		lock: 'Schritt für Schritt öffnen',
-		scan: 'Scan starten (Prüfbericht)',
-		ablage: 'Schritt für Schritt öffnen',
-		reports: 'Berichte öffnen',
-		cleanup: 'Nacharbeit öffnen',
-		check: 'Zu „Berichte“',
-		purge: 'Schritt für Schritt öffnen'
-	};
-	const href = (link: TaskLink) => {
-		switch (link) {
-			case 'teams':
-				return resolve('/it/teams');
-			case 'export':
-				return resolve('/it/zustaendigkeiten/[id]/export', { id });
-			case 'exportDiff':
-				return `${resolve('/it/zustaendigkeiten/[id]/export', { id })}#seit-export`;
-			case 'lock':
-				return resolve('/it/zustaendigkeiten/[id]/schreibschutz', { id });
-			case 'scan':
-				return resolve('/it/pruefbericht');
-			case 'ablage':
-				return resolve('/it/zustaendigkeiten/[id]/ablage', { id });
-			case 'reports':
-				return resolve('/it/zustaendigkeiten/[id]/berichte', { id });
-			case 'cleanup':
-				return `${resolve('/it/zustaendigkeiten/[id]/export', { id })}#nacharbeit`;
-			case 'check':
-				return `${resolve('/it/zustaendigkeiten/[id]/berichte', { id })}#gegenprobe`;
-			case 'purge':
-				return resolve('/it/zustaendigkeiten/[id]/loeschen', { id });
-		}
-	};
+	const href = (link: TaskLink) => taskHref(id, link);
 	const count = (tasks: { done: boolean }[]) =>
 		`${tasks.filter((t) => t.done).length} von ${tasks.length}`;
 	const ro = $derived(!data.isAdmin);
@@ -61,8 +29,10 @@
 <p class="back"><a href={resolve('/it')}>← Übersicht</a></p>
 <div class="title">
 	<h1>{data.area.name}</h1>
-	<Chip kind="work" label={`Stand: ${MOVE_PHASE_LABEL[data.area.phase]}`} />
+	<Chip kind={data.status.chip} label={data.status.word} />
+	<span class="muted small">Stand: {MOVE_PHASE_LABEL[data.area.phase]}</span>
 </div>
+<AreaBar bar={data.bar} {id} />
 <AreaTabs {id} current="umzug" />
 
 <p class="lead">
@@ -82,7 +52,11 @@
 
 <ol class="phases">
 	{#each data.phases as p, pi (p.key)}
-		<li class="card phase {p.state}" aria-current={p.state === 'now' ? 'step' : undefined}>
+		<li
+			class="card phase {p.state}"
+			id="phase-{p.key}"
+			aria-current={p.state === 'now' ? 'step' : undefined}
+		>
 			<div class="card-head">
 				<h2>
 					<span class="nr" aria-hidden="true">{p.state === 'done' ? '✓' : pi + 1}</span>

@@ -66,7 +66,7 @@ export const IT_GUIDE: Record<ItPage, ItGuide> = {
 	teams: {
 		task: 'Leg für die freigegebenen Bereiche Teams, Kanäle und Archive an. Fang mit einem einzelnen Team an und prüf es in Teams.',
 		doneWhen:
-			'Alle Ziele der freigegebenen Bereiche sind angelegt. Die Bereiche stehen dann auf „bereit zum Kopieren“.',
+			'Alle Ziele der freigegebenen Bereiche sind angelegt. Die Bereiche stehen dann auf „Kopieren“.',
 		then: 'Trag beim Bereich den Tag des Umzugs ein und lade dort die Liste für Migration Manager.',
 		target: 'overview',
 		targetLabel: 'Zur Übersicht'

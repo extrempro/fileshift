@@ -4,14 +4,20 @@ import { isMovePhase, parseCutoverForm, phaseCheck } from '#lib/move.ts';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { confirmTask, moveChecklist, withdrawTask } from '#lib/server/move-checklist.ts';
-import { phaseFacts, setAreaPhase, setCutoverDate } from '#lib/server/move.ts';
+import { phaseFacts, setAreaPhase, setCutoverDate, statusOfArea } from '#lib/server/move.ts';
+import { areaBar } from '#lib/area-bar.ts';
 import { isUuid } from '#lib/server/report.ts';
 
 export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
-	const list = await moveChecklist(params.id);
-	if (!list) error(404, 'Diesen Bereich gibt es nicht.');
-	return { ...list, isAdmin: isItAdmin(locals.principal) };
+	const [list, status] = await Promise.all([moveChecklist(params.id), statusOfArea(params.id)]);
+	if (!list || !status) error(404, 'Diesen Bereich gibt es nicht.');
+	return {
+		...list,
+		status,
+		bar: areaBar(status, { released: list.area.released, phase: list.area.phase }, list.phases),
+		isAdmin: isItAdmin(locals.principal)
+	};
 }
 
 function guard(locals: App.Locals, id: string): string {

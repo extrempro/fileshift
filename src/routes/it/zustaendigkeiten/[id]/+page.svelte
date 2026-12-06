@@ -6,7 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { describeTarget } from '#lib/mapping.ts';
 	import Chip from '#lib/components/Chip.svelte';
-	import Stations from '#lib/components/Stations.svelte';
+	import AreaBar from '#lib/components/AreaBar.svelte';
 	import { movePhaseChip } from '#lib/chips.ts';
 	import { formatBytes } from '#lib/findings.ts';
 	import {
@@ -23,28 +23,6 @@
 	const roleLabel = { owner: 'verantwortlich', deputy: 'Vertretung' };
 	const m = $derived(data.move);
 	const due = $derived(dueText(m));
-	// Wohin der Knopf unter den Stationen führt
-	const nextHref = $derived.by(() => {
-		const id = a.id;
-		switch (data.status.link) {
-			case 'setup':
-				return `${resolve('/it/einrichten')}?bereich=${id}`;
-			case 'people':
-				return '#personen';
-			case 'requests':
-				return resolve('/it/rueckfragen');
-			// Nach der Freigabe führt alles in die Umzugs-Checkliste
-			case 'teams':
-			case 'dates':
-			case 'export':
-			case 'lock':
-			case 'reports':
-			case 'purge':
-				return resolve('/it/zustaendigkeiten/[id]/umzug', { id });
-			default:
-				return '';
-		}
-	});
 </script>
 
 <svelte:head><title>{a.name} · Bereich · fileshift</title></svelte:head>
@@ -54,7 +32,6 @@
 	<h1>{a.name}</h1>
 	<Chip kind={data.status.chip} label={data.status.word} />
 </div>
-<AreaTabs id={a.id} current="bereich" />
 <p class="muted sub">
 	{a.shared
 		? 'Gemeinsamer Bereich: mehrere Verantwortliche, alle müssen freigeben.'
@@ -63,7 +40,8 @@
 
 {#if form?.message}<p class="note ok" role="status">{form.message}</p>{/if}
 
-<Stations status={data.status} href={nextHref} />
+<AreaBar bar={data.bar} id={a.id} />
+<AreaTabs id={a.id} current="bereich" />
 
 <section class="card" id="umzug">
 	<div class="card-head">
