@@ -78,6 +78,9 @@ export interface ChecklistTask {
 	confirmKey: ConfirmKey | null;
 	/** Darf jetzt erledigt werden (offen, nicht blockiert, nicht erledigt) */
 	actionable: boolean;
+	/** Vor der Freigabe schon erkannt, zählt aber noch nicht als erledigt (dann steht in
+	 * `doneNote`, was erkannt wurde) */
+	prepared: boolean;
 }
 
 export interface ChecklistPhase {
@@ -92,7 +95,7 @@ export interface ChecklistPhase {
 
 const RANK: Record<MovePhase, number> = { preparation: 0, quiet: 1, cutover: 2, done: 3 };
 
-type Draft = Omit<ChecklistTask, 'blocked' | 'actionable'>;
+type Draft = Omit<ChecklistTask, 'blocked' | 'actionable' | 'prepared'>;
 
 const when = (d: Date) =>
 	`${formatDay(d)}, ${new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}`;
@@ -360,7 +363,11 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 			p.key === 'cleanup' && !(rank >= 3 && due && due.getTime() <= now.getTime()) && !f.purged;
 		const open = previousDone && !waiting;
 		const phaseAt = p.tasks.findIndex((t) => t.kind === 'phase');
-		const tasks = p.tasks.map((t, i): ChecklistTask => {
+		const tasks = p.tasks.map((raw, i): ChecklistTask => {
+			// Vor der Freigabe ist nichts erledigt, auch wenn fileshift schon etwas erkennt: Die
+			// Zuordnung kann sich noch ändern
+			const prepared = !started && raw.done;
+			const t = prepared ? { ...raw, done: false } : raw;
 			let blocked = '';
 			if (!t.done) {
 				if (t.kind === 'phase') {
@@ -370,7 +377,7 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 					blocked = 'Erst den Stand weiterschalten.';
 				}
 			}
-			return { ...t, blocked, actionable: open && !t.done && !blocked };
+			return { ...t, blocked, actionable: open && !t.done && !blocked, prepared };
 		});
 		const allDone = tasks.every((t) => t.done);
 		const state: ChecklistPhase['state'] = allDone ? 'done' : open ? 'now' : 'later';

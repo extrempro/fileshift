@@ -37,6 +37,23 @@ describe('Umzugs-Checkliste', () => {
 		expect(task(base, 'export').actionable).toBe(false);
 	});
 
+	it('zählt vor der Freigabe nichts als erledigt, zeigt aber, was schon vorbereitet ist', () => {
+		const f = {
+			...base,
+			released: false,
+			targetsReady: 3,
+			cutoverDate: new Date('2027-01-15T00:00:00Z')
+		};
+		const list = buildChecklist(f, at);
+		expect(list.map((p) => p.state)).toEqual(['later', 'later', 'later', 'later', 'later']);
+		expect(task(f, 'teams')).toMatchObject({ done: false, prepared: true, actionable: false });
+		expect(task(f, 'date')).toMatchObject({ done: false, prepared: true });
+		expect(task(f, 'date').doneNote).toContain('15.01.2027');
+		expect(list.flatMap((p) => p.tasks).filter((t) => t.done)).toHaveLength(0);
+		// Nach der Freigabe zählt es sofort
+		expect(task({ ...f, released: true }, 'teams')).toMatchObject({ done: true, prepared: false });
+	});
+
 	it('hakt ab, was fileshift erkennt, und öffnet die nächste Phase', () => {
 		const f = { ...base, targetsReady: 3, cutoverDate: new Date('2027-01-15T00:00:00Z') };
 		expect(states(f)).toEqual(['done', 'now', 'later', 'later', 'later']);
@@ -74,8 +91,8 @@ describe('Umzugs-Checkliste', () => {
 		expect(task(f, 'teams')).toMatchObject({ done: false, actionable: false });
 		expect(task(f, 'ablage').done).toBe(false);
 		expect(task(f, 'cleanup').done).toBe(false);
-		// Was wirklich feststeht, bleibt erkannt
-		expect(task(f, 'date').done).toBe(true);
+		// Was schon feststeht, ist vorbereitet, zählt aber noch nicht
+		expect(task(f, 'date')).toMatchObject({ done: false, prepared: true });
 		// Mit Freigabe öffnet sich die erste Phase, und „nicht nötig“ gilt
 		expect(task({ ...f, released: true }, 'teams')).toMatchObject({
 			done: true,

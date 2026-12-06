@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.65.1 · 06.12.2026 · Vorbereitet statt erledigt vor der Freigabe
+
+- Vor der Freigabe hakt die Checkliste im Reiter „Umzug“ nichts mehr ab. Was schon steht, etwa angelegte Teams oder der Tag des Umzugs, heißt dort „schon vorbereitet“ und zählt ab der Freigabe.
+
 ## 0.65.0 · 06.12.2026 · Eine Leiste für Bereich und Umzug
 
 - Über den Reitern „Bereich“ und „Umzug“ steht jetzt dieselbe Leiste: links, was der Bereich vorbereitet, rechts die fünf Phasen des Umzugs.

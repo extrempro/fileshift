@@ -19,8 +19,10 @@
 		flow: { label: 'eigene Seite', cls: 'k-flow' }
 	};
 	const href = (link: TaskLink) => taskHref(id, link);
-	const count = (tasks: { done: boolean }[]) =>
-		`${tasks.filter((t) => t.done).length} von ${tasks.length}`;
+	const count = (tasks: { done: boolean; prepared: boolean }[]) => {
+		const ready = tasks.filter((t) => t.prepared).length;
+		return `${tasks.filter((t) => t.done).length} von ${tasks.length}${ready ? ` · ${ready} vorbereitet` : ''}`;
+	};
 	const ro = $derived(!data.isAdmin);
 </script>
 
@@ -71,7 +73,7 @@
 					fileshift in der Übersicht.
 				</p>
 			{/if}
-			{#if p.state !== 'later' || p.tasks.some((t) => t.done)}
+			{#if p.state !== 'later' || p.tasks.some((t) => t.done || t.prepared)}
 				<ul class="tasks">
 					{#each p.tasks as t (t.key)}
 						<li class="task" class:done={t.done}>
@@ -86,13 +88,22 @@
 									</p>
 									<p class="muted small">{t.text}</p>
 									{#if t.done && t.doneNote}<p class="small ok-text">{t.doneNote}</p>{/if}
+									{#if t.prepared}
+										<p class="small muted">
+											Schon vorbereitet{t.doneNote && t.doneNote !== 'Erkannt von fileshift'
+												? `: ${t.doneNote}`
+												: ''}. Zählt erst nach der Freigabe.
+										</p>
+									{/if}
 									{#if form?.taskError && form?.taskFor === t.key}
 										<p class="err" role="alert">{form.taskError}</p>
 									{/if}
 								</div>
 							</div>
 							<div class="do">
-								{#if t.done}
+								{#if t.prepared}
+									<Chip kind="work" label="schon vorbereitet" />
+								{:else if t.done}
 									<Chip kind="done" label="erledigt" />
 									{#if t.kind === 'confirm' && t.confirmKey && !ro && data.area.phase !== 'done'}
 										<form method="POST" action="?/zuruecknehmen" use:enhance={stay}>
