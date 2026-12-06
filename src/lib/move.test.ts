@@ -227,6 +227,12 @@ describe('Wechsel des Stands', () => {
 		]);
 	});
 
+	it('lässt nicht zurück, wenn die alten Ordner gelöscht sind', () => {
+		const gone = { ...ready, purged: true };
+		expect(phaseCheck('done', 'cutover', gone).hard).toHaveLength(1);
+		expect(phaseCheck('done', 'done', gone)).toEqual(free);
+	});
+
 	it('prüft den Grund für das Überspringen', () => {
 		expect(validateSkipReason('Umzug lief über ein anderes Werkzeug')).toBeNull();
 		expect(validateSkipReason('  a ')).not.toBeNull();

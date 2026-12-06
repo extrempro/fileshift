@@ -5,6 +5,7 @@
  */
 import type { ChipKind } from './icons.ts';
 import { formatDay, type MovePhase } from './move.ts';
+import { purgeDueAt } from './purge.ts';
 
 export type StationKey =
 	'folders' | 'owners' | 'agree' | 'release' | 'teams' | 'copy' | 'cutover' | 'done';
@@ -81,10 +82,23 @@ export interface StationInput {
 	openRequests: number;
 	/** Der Schreibschutz der alten Ordner ist gesetzt und geprüft */
 	writeLocked: boolean;
+	/** Seit wann der Stand „abgeschlossen“ ist */
+	doneAt?: Date | null;
+	/** Die alten Ordner sind gelöscht */
+	purged?: boolean;
 }
 
 export type NextLink =
-	'setup' | 'people' | 'requests' | 'teams' | 'dates' | 'export' | 'lock' | 'reports' | null;
+	| 'setup'
+	| 'people'
+	| 'requests'
+	| 'teams'
+	| 'dates'
+	| 'export'
+	| 'lock'
+	| 'reports'
+	| 'purge'
+	| null;
 
 export interface AreaStatus {
 	stations: { key: StationKey; label: string; state: 'done' | 'now' | 'later' }[];
@@ -103,7 +117,7 @@ export interface AreaStatus {
 
 const PHASE_RANK: Record<MovePhase, number> = { preparation: 0, quiet: 1, cutover: 2, done: 3 };
 
-export function areaStatus(a: StationInput): AreaStatus {
+export function areaStatus(a: StationInput, now = new Date()): AreaStatus {
 	const rank = PHASE_RANK[a.phase];
 	const stepsDone = a.steps.length > 0 && a.steps.every((s) => s.ok);
 	const done: Record<StationKey, boolean> = {
@@ -127,6 +141,20 @@ export function areaStatus(a: StationInput): AreaStatus {
 	const base = { stations, current };
 	const word = (key: (typeof STATUS_WORDS)[number]['key']) =>
 		STATUS_WORDS.find((w) => w.key === key)!.label;
+
+	// Sechs Monate nach „abgeschlossen“ geht die Erinnerung vor, auch wenn eine frühere Station
+	// übersprungen wurde (Stand mit Grund gesetzt): Sonst ginge sie unter
+	const due = a.phase === 'done' ? purgeDueAt(a.doneAt ?? null) : null;
+	if (!a.purged && due && due.getTime() <= now.getTime())
+		return {
+			...base,
+			word: word('finished'),
+			chip: 'wait',
+			who: 'it',
+			next: `Die sechs Monate sind um (seit ${formatDay(due)}): Lösch die alten Ordner des Bereichs auf der NAS.`,
+			link: 'purge',
+			linkLabel: 'Alte Ordner löschen'
+		};
 
 	switch (current) {
 		case 'folders':
@@ -254,7 +282,11 @@ export function areaStatus(a: StationInput): AreaStatus {
 				word: word('finished'),
 				chip: 'done',
 				who: null,
-				next: 'Der Bereich ist umgezogen. Hier ist nichts mehr zu tun.',
+				next: a.purged
+					? 'Der Bereich ist umgezogen, die alten Ordner sind gelöscht. Hier ist nichts mehr zu tun.'
+					: due
+						? `Der Bereich ist umgezogen. Die alten Ordner bleiben bis ${formatDay(due)} schreibgeschützt stehen; dann erinnert fileshift ans Löschen.`
+						: 'Der Bereich ist umgezogen. Hier ist nichts mehr zu tun.',
 				link: null,
 				linkLabel: ''
 			};

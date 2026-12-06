@@ -4,6 +4,7 @@
 	import Chip from '#lib/components/Chip.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { stay } from '#lib/forms.ts';
+	import { RETENTION_MONTHS } from '#lib/purge.ts';
 	import { LOCK_MODE_OF_STEP, LOCK_STEPS } from '#lib/write-lock.ts';
 	let { data, form } = $props();
 	const id = $derived(data.area.id);
@@ -57,8 +58,14 @@
 {#if data.step === 6}
 	<p class="note ok">
 		<strong>Der Schreibschutz steht</strong> (gesetzt {when(data.state.lockedAt)}, geprüft
-		{when(data.state.checkedAt)}). Du kannst den Stand des Bereichs jetzt auf „Tag des Umzugs“
-		setzen.
+		{when(data.state.checkedAt)}).
+		{#if data.area.phase === 'done'}
+			Der Umzug ist abgeschlossen; die alten Ordner bleiben {RETENTION_MONTHS} Monate schreibgeschützt
+			stehen und werden dann gelöscht.
+		{:else}
+			Du kannst den Stand des Bereichs jetzt auf „Tag des Umzugs“ setzen. Nach „abgeschlossen“
+			bleiben die alten Ordner {RETENTION_MONTHS} Monate schreibgeschützt stehen und werden dann gelöscht.
+		{/if}
 	</p>
 {:else if data.unlockedAt && !data.kept}
 	<p class="note">Der Schreibschutz wurde am {when(data.unlockedAt)} aufgehoben.</p>
@@ -160,9 +167,7 @@
 					</p>
 				{:else}
 					<p>
-						Die Prüfung ändert nichts. Sie sieht nach, ob der Eintrag an jedem Ordner steht. Probier
-						zusätzlich mit einem normalen Konto des Bereichs, in einem Unterordner eine Datei
-						anzulegen: Das muss abgelehnt werden.
+						Die Prüfung ändert nichts. Sie sieht nach, ob der Eintrag an jedem Ordner selbst steht.
 					</p>
 				{/if}
 				<pre><code>sudo sh {file} {mode}</code></pre>
@@ -185,13 +190,15 @@
 	{/each}
 </ol>
 
-{#if locked && data.kept}
-	<section class="card">
-		<div class="card-head"><h2>Schreibschutz aufheben</h2></div>
+{#if locked && data.kept && data.area.phase !== 'done'}
+	<details class="card abort">
+		<summary>Nur bei Abbruch des Umzugs: Schreibschutz aufheben</summary>
 		<p>
-			Wenn der Umzug abgebrochen wird oder die alten Ordner wieder beschreibbar sein sollen: Das
-			Skript entfernt genau den Eintrag, den es gesetzt hat. Alles andere bleibt, wie es ist.
-			Ordner, die inzwischen in die neue Ablage verschoben wurden, zählen als erledigt.
+			Nicht Teil des normalen Ablaufs. Du brauchst es nur, wenn der Umzug abgebrochen oder
+			verschoben wird und der Bereich am alten Ort weiterarbeiten muss, oder wenn die falschen
+			Ordner gesperrt sind. Das Skript entfernt genau den Eintrag, den es gesetzt hat; alles andere
+			bleibt, wie es ist. Ordner, die inzwischen in die neue Ablage verschoben wurden, zählen als
+			erledigt.
 		</p>
 		<pre><code>sudo sh {file} unlock</code></pre>
 		{#if !ro}
@@ -204,7 +211,7 @@
 				<div><button class="btn btn-secondary" type="submit">Aufheben bestätigen</button></div>
 			</form>
 		{/if}
-	</section>
+	</details>
 {/if}
 
 <style>
@@ -281,5 +288,14 @@
 		cursor: pointer;
 		color: var(--accent);
 		font-weight: 600;
+	}
+	.abort {
+		margin-top: 12px;
+	}
+	.abort summary {
+		min-height: 28px;
+	}
+	.abort[open] summary {
+		margin-bottom: 10px;
 	}
 </style>

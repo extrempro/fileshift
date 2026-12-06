@@ -166,6 +166,17 @@ export const actions = {
 					: { phase: result.after }
 			});
 		}
+		// Wer vom Tag des Umzugs oder von „abgeschlossen“ zurückgeht, bricht den Umzug ab: Der
+		// Schreibschutz steht dann noch und muss aufgehoben werden, wenn der Bereich weiterarbeiten soll
+		const back =
+			(result.before === 'cutover' || result.before === 'done') &&
+			(phase === 'preparation' || phase === 'quiet');
+		if (back && now.facts.writeLocked) {
+			return {
+				moveMessage:
+					'Der Stand ist gespeichert. Der Schreibschutz der alten Ordner steht noch: Soll der Bereich dort weiterarbeiten, heb ihn auf der Seite „Schreibschutz“ auf.'
+			};
+		}
 		return { moveMessage: 'Der Stand ist gespeichert.' };
 	},
 

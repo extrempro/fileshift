@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.60.0 · 06.12.2026 · Alte Ordner nach sechs Monaten löschen
+
+- Nach „abgeschlossen“ bleiben die alten Ordner sechs Monate schreibgeschützt stehen. fileshift merkt sich, seit wann ein Bereich abgeschlossen ist, und sagt auf der Bereichsseite, bis wann.
+- Danach erinnert fileshift auf der Bereichsseite und in der Übersicht ans Löschen.
+- Neue Seite „Alte Ordner löschen – Schritt für Schritt“: Vorab prüfen, Schnappschuss und Skript, Probelauf, Löschen, Prüfen. Das Skript löscht nur Ordner, an denen noch der Schreibschutz von fileshift steht; Ordner anderer Bereiche darunter erst, wenn auch deren Frist um ist.
+- „Schreibschutz aufheben“ ist zugeklappt und heißt „Nur bei Abbruch des Umzugs“; ab „abgeschlossen“ ist es weg. Wer den Stand vom Tag des Umzugs zurücksetzt, wird an den Schreibschutz erinnert.
+- Schritt 5 des Schreibschutzes verlangt keinen zusätzlichen Test mit einem normalen Konto mehr.
+- Nach dem Löschen lässt sich der Stand nicht mehr zurücksetzen.
+
 ## 0.59.0 · 05.12.2026 · Stand des Umzugs in fester Reihenfolge
 
 - Die Stände folgen jetzt aufeinander: „Ruhephase“ erst, wenn der Bereich freigegeben ist und seine Teams, Kanäle und Archive angelegt sind; „Tag des Umzugs“ erst mit geprüftem Schreibschutz; „abgeschlossen“ erst nach dem Tag des Umzugs. Zurück geht immer.

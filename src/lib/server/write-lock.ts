@@ -177,6 +177,10 @@ export async function submitLockResult(
 	const view = await lockView(areaId);
 	if (!view) return no('Diesen Bereich gibt es nicht.');
 	if (!view.kept) return no('Es gibt noch kein festgehaltenes Skript.');
+	if (mode === 'unlock' && view.plan.area.phase === 'done')
+		return no(
+			'Der Umzug ist abgeschlossen. Der Schreibschutz bleibt, bis die alten Ordner gelöscht sind.'
+		);
 	const due =
 		mode === 'unlock'
 			? !!view.state.lockedAt

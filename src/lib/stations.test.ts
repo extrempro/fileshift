@@ -152,3 +152,48 @@ describe('Filter der Arbeitsliste', () => {
 		expect(isWorkFilter('alle')).toBe(false);
 	});
 });
+
+describe('alte Ordner nach dem Umzug', () => {
+	const done = { ...base, phase: 'done' as const, writeLocked: true };
+	const now = new Date('2027-08-01T10:00:00Z');
+
+	it('sagt bis wann sie stehen bleiben', () => {
+		const s = areaStatus({ ...done, doneAt: new Date('2027-03-01T10:00:00Z') }, now);
+		expect(s).toMatchObject({ chip: 'done', who: null, link: null });
+		expect(s.next).toContain('bis Mi., 01.09.2027 schreibgeschützt');
+	});
+
+	it('erinnert nach sechs Monaten ans Löschen', () => {
+		const s = areaStatus({ ...done, doneAt: new Date('2027-01-15T10:00:00Z') }, now);
+		expect(s).toMatchObject({
+			chip: 'wait',
+			who: 'it',
+			link: 'purge',
+			linkLabel: 'Alte Ordner löschen'
+		});
+		expect(s.next).toContain('seit Do., 15.07.2027');
+	});
+
+	it('erinnert auch, wenn eine frühere Station übersprungen wurde', () => {
+		const s = areaStatus(
+			{ ...done, released: false, doneAt: new Date('2027-01-15T10:00:00Z') },
+			now
+		);
+		expect(s).toMatchObject({ link: 'purge', who: 'it' });
+		// Vor Ablauf bleibt die übersprungene Station sichtbar
+		expect(
+			areaStatus({ ...done, released: false, doneAt: new Date('2027-07-01T10:00:00Z') }, now)
+				.current
+		).toBe('release');
+	});
+
+	it('ist fertig, wenn gelöscht ist', () => {
+		const s = areaStatus({ ...done, doneAt: new Date('2027-01-15T10:00:00Z'), purged: true }, now);
+		expect(s).toMatchObject({ chip: 'done', who: null, link: null });
+		expect(s.next).toContain('gelöscht');
+		// Ohne Datum (Bereich vor dieser Version abgeschlossen und nicht nachgetragen)
+		expect(areaStatus(done, now).next).toBe(
+			'Der Bereich ist umgezogen. Hier ist nichts mehr zu tun.'
+		);
+	});
+});

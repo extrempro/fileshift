@@ -176,6 +176,20 @@
       "when": 1796479831170,
       "tag": "0024_entscheidung_loeschen_weg",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796573959908,
+      "tag": "0025_alte_ordner_loeschen",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796573960643,
+      "tag": "0026_abgeschlossen_seit",
+      "breakpoints": true
     }
   ]
 }

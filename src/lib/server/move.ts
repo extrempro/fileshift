@@ -114,7 +114,7 @@ export async function moveOfArea(areaId: string) {
 /** Je Bereich: Ordner, Ziele in Teams (und wie viele schon angelegt sind), offene Rückfragen. */
 export async function areaWork() {
 	const db = getDb();
-	const [m, r, locks] = await Promise.all([
+	const [m, r, locks, done] = await Promise.all([
 		db
 			.select({
 				areaId: mappings.areaId,
@@ -131,11 +131,17 @@ export async function areaWork() {
 			.where(eq(requests.status, 'open'))
 			.groupBy(requests.areaId),
 		db
-			.select({ areaId: writeLocks.areaId })
-			.from(writeLocks)
-			.where(and(isNotNull(writeLocks.lockedAt), isNotNull(writeLocks.checkedAt)))
+			.select({
+				areaId: writeLocks.areaId,
+				locked: sql<boolean>`${writeLocks.lockedAt} is not null and ${writeLocks.checkedAt} is not null`,
+				purged: sql<boolean>`${writeLocks.purgedAt} is not null`
+			})
+			.from(writeLocks),
+		db.select({ id: areas.id, doneAt: areas.doneAt }).from(areas).where(isNotNull(areas.doneAt))
 	]);
-	const locked = new Set(locks.map((l) => l.areaId));
+	const locked = new Set(locks.filter((l) => l.locked).map((l) => l.areaId));
+	const purged = new Set(locks.filter((l) => l.purged).map((l) => l.areaId));
+	const doneAt = new Map(done.map((d) => [d.id, d.doneAt]));
 	const open = new Map(r.map((x) => [x.areaId, x.n]));
 	const out = new Map<
 		string,
@@ -145,6 +151,8 @@ export async function areaWork() {
 			targetsReady: number;
 			openRequests: number;
 			writeLocked: boolean;
+			doneAt: Date | null;
+			purged: boolean;
 		}
 	>();
 	for (const x of m) {
@@ -153,7 +161,9 @@ export async function areaWork() {
 			targets: x.targets,
 			targetsReady: x.targetsReady,
 			openRequests: open.get(x.areaId!) ?? 0,
-			writeLocked: locked.has(x.areaId!)
+			writeLocked: locked.has(x.areaId!),
+			doneAt: doneAt.get(x.areaId!) ?? null,
+			purged: purged.has(x.areaId!)
 		});
 	}
 	for (const [areaId, n] of open) {
@@ -163,7 +173,9 @@ export async function areaWork() {
 				targets: 0,
 				targetsReady: 0,
 				openRequests: n,
-				writeLocked: locked.has(areaId)
+				writeLocked: locked.has(areaId),
+				doneAt: doneAt.get(areaId) ?? null,
+				purged: purged.has(areaId)
 			});
 	}
 	return out;
@@ -174,7 +186,9 @@ const NO_WORK = {
 	targets: 0,
 	targetsReady: 0,
 	openRequests: 0,
-	writeLocked: false
+	writeLocked: false,
+	doneAt: null,
+	purged: false
 };
 
 /** Stand des Bereichs und was für einen Wechsel des Stands zählt; null, wenn es ihn nicht gibt. */
@@ -190,7 +204,8 @@ export async function phaseFacts(
 			released: move.released,
 			targets: w.targets,
 			targetsReady: w.targetsReady,
-			writeLocked: w.writeLocked
+			writeLocked: w.writeLocked,
+			purged: w.purged
 		}
 	};
 }
@@ -257,12 +272,16 @@ export async function listMoves() {
 export async function setAreaPhase(areaId: string, phase: MovePhase) {
 	const db = getDb();
 	const [before] = await db
-		.select({ phase: areas.phase })
+		.select({ phase: areas.phase, doneAt: areas.doneAt })
 		.from(areas)
 		.where(eq(areas.id, areaId))
 		.limit(1);
 	if (!before) return null;
-	await db.update(areas).set({ phase, updatedAt: new Date() }).where(eq(areas.id, areaId));
+	const now = new Date();
+	// Ab „abgeschlossen“ laufen die sechs Monate bis zum Löschen der alten Ordner; wer den Stand
+	// zurücksetzt, hält die Frist an, und sie beginnt beim nächsten „abgeschlossen“ neu
+	const doneAt = phase === 'done' ? (before.phase === 'done' ? before.doneAt : now) : null;
+	await db.update(areas).set({ phase, doneAt, updatedAt: now }).where(eq(areas.id, areaId));
 	return { before: before.phase, after: phase };
 }
 

@@ -42,6 +42,8 @@
 				return resolve('/it/zustaendigkeiten/[id]/schreibschutz', { id });
 			case 'reports':
 				return resolve('/it/zustaendigkeiten/[id]/berichte', { id });
+			case 'purge':
+				return resolve('/it/zustaendigkeiten/[id]/loeschen', { id });
 			default:
 				return '';
 		}

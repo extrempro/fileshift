@@ -33,6 +33,8 @@ export interface PhaseFacts {
 	targetsReady: number;
 	/** Der Schreibschutz der alten Ordner ist gesetzt und geprüft */
 	writeLocked: boolean;
+	/** Die alten Ordner sind schon gelöscht */
+	purged?: boolean;
 }
 
 export interface PhaseCheck {
@@ -47,7 +49,8 @@ export const NO_WRITE_LOCK =
 
 /**
  * Darf der Stand von `from` auf `to` wechseln? Die Stände folgen aufeinander: Vorbereitung,
- * Ruhephase, Tag des Umzugs, abgeschlossen. Zurück geht immer (etwa um eine Kopie zu wiederholen).
+ * Ruhephase, Tag des Umzugs, abgeschlossen. Zurück geht, solange die alten Ordner nicht gelöscht
+ * sind (etwa um eine Kopie zu wiederholen).
  * Vorwärts gilt für jeden Stand, der dabei erreicht oder übersprungen wird:
  * - Ruhephase: Der Bereich ist freigegeben und seine Teams, Kanäle und Archive sind angelegt.
  * - Tag des Umzugs: Der Schreibschutz ist gesetzt und geprüft. Das lässt sich nicht überspringen,
@@ -58,6 +61,12 @@ export function phaseCheck(from: MovePhase, to: MovePhase, facts: PhaseFacts): P
 	const start = MOVE_PHASES.indexOf(from);
 	const end = MOVE_PHASES.indexOf(to);
 	const check: PhaseCheck = { hard: [], skippable: [] };
+	if (end < start && facts.purged) {
+		check.hard.push(
+			'Die alten Ordner sind schon gelöscht. Zurück geht es nur, solange sie noch da sind.'
+		);
+		return check;
+	}
 	if (end <= start) return check;
 	if (end > start + 1) {
 		const between = MOVE_PHASES.slice(start + 1, end).map((p) => `„${MOVE_PHASE_LABEL[p]}“`);

@@ -281,6 +281,8 @@ export const areas = pgTable('area', {
 	phase: text('phase').notNull().default('preparation'),
 	/** Tag des Umzugs */
 	cutoverDate: timestamp('cutover_date', { withTimezone: true }),
+	/** Seit wann der Stand „abgeschlossen“ ist; ab da laufen die sechs Monate bis zum Löschen der alten Ordner */
+	doneAt: timestamp('done_at', { withTimezone: true }),
 	/** Frist: Bis dahin sollen die Verantwortlichen freigegeben haben */
 	dueDate: timestamp('due_date', { withTimezone: true }),
 	/** Die zuerst gesetzte Frist; weicht sie von dueDate ab, wurde verlängert */
@@ -583,6 +585,12 @@ export const writeLocks = pgTable('write_lock', {
 	checkedAt: timestamp('checked_at', { withTimezone: true }),
 	/** Zuletzt aufgehoben; danach beginnt die Seite wieder vorn */
 	unlockedAt: timestamp('unlocked_at', { withTimezone: true }),
+	/** Löschen der alten Ordner sechs Monate nach „abgeschlossen“: festgehaltenes Skript und Stand */
+	purgeScript: text('purge_script'),
+	purgeToken: text('purge_token'),
+	purgeProbeAt: timestamp('purge_probe_at', { withTimezone: true }),
+	purgedAt: timestamp('purged_at', { withTimezone: true }),
+	purgeCheckedAt: timestamp('purge_checked_at', { withTimezone: true }),
 	updatedBy: uuid('updated_by').references(() => accounts.id, { onDelete: 'set null' }),
 	updatedAt: updatedAt()
 });

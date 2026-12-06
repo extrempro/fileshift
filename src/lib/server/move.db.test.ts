@@ -83,7 +83,9 @@ describe.skipIf(!testDbUrl)('Umzug je Bereich', () => {
 			targets: 1,
 			targetsReady: 0,
 			openRequests: 0,
-			writeLocked: false
+			writeLocked: false,
+			doneAt: null,
+			purged: false
 		});
 		const list = await m.listMoves();
 		// Einkauf hat Ordner, aber niemanden, der verantwortlich ist
@@ -243,7 +245,7 @@ describe.skipIf(!testDbUrl)('Umzug je Bereich', () => {
 		const before = (await m.phaseFacts(ids.fin))!;
 		expect(before).toEqual({
 			phase: 'preparation',
-			facts: { released: false, targets: 1, targetsReady: 0, writeLocked: false }
+			facts: { released: false, targets: 1, targetsReady: 0, writeLocked: false, purged: false }
 		});
 		expect(phaseCheck(before.phase, 'quiet', before.facts).skippable).toHaveLength(2);
 
@@ -256,7 +258,13 @@ describe.skipIf(!testDbUrl)('Umzug je Bereich', () => {
 			.insert(writeLocks)
 			.values({ areaId: ids.fin, lockedAt: new Date(), checkedAt: new Date() });
 		const after = (await m.phaseFacts(ids.fin))!;
-		expect(after.facts).toEqual({ released: true, targets: 1, targetsReady: 1, writeLocked: true });
+		expect(after.facts).toEqual({
+			released: true,
+			targets: 1,
+			targetsReady: 1,
+			writeLocked: true,
+			purged: false
+		});
 		expect(phaseCheck('preparation', 'quiet', after.facts)).toEqual({ hard: [], skippable: [] });
 		// Der andere Bereich ist davon nicht betroffen
 		expect((await m.phaseFacts(ids.eink))!.facts.writeLocked).toBe(false);

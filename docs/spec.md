@@ -408,6 +408,16 @@ Einzelheiten zu Schritt 5:
 - fileshift schreibt weiterhin nicht auf die NAS und prüft das Ergebnis nicht selbst. Alle Schritte stehen im Verlauf.
 - **An einer NAS geprüft (DSM 7, 04.12.2026):** Der vererbte Verweigern-Eintrag gewinnt auch in Unterordnern mit eigenen Schreibrechten; Anlegen, Ändern und Löschen werden dort abgelehnt. Noch offen ist nur der erste Lauf des Skripts selbst an einem echten Bereich.
 - Die früher geplante Automatisierung über die interne DSM-API `SYNO.Core.Share.Permission` entfällt.
+- **Aufheben nur bei Abbruch (seit 0.60.0):** „Schreibschutz aufheben“ ist kein Schritt des normalen Ablaufs. Die Seite zeigt es zugeklappt unter „Nur bei Abbruch des Umzugs“, etwa wenn der Umzug verschoben wird und der Bereich am alten Ort weiterarbeiten muss. Ab „abgeschlossen“ ist es weg und wird abgelehnt. Setzt die IT den Stand von „Tag des Umzugs“ oder „abgeschlossen“ zurück, erinnert fileshift daran, dass der Schreibschutz noch steht.
+
+### Alte Ordner löschen (seit 0.60.0)
+
+- Nach dem Stand „abgeschlossen“ bleiben die alten Ordner **sechs Monate** schreibgeschützt stehen, damit man dort noch nachschlagen kann. fileshift speichert, seit wann der Bereich abgeschlossen ist; wer den Stand zurücksetzt, hält die Frist an, und sie beginnt beim nächsten „abgeschlossen“ neu. Bereiche, die vor 0.60.0 abgeschlossen wurden, zählen ab ihrer letzten Änderung.
+- Bis dahin sagt die Station „Umgezogen“, bis wann die Ordner stehen bleiben. Nach Ablauf erinnert fileshift auf der Seite des Bereichs und in der Übersicht („IT ist dran“), auch wenn eine frühere Station übersprungen wurde.
+- Seite „Alte Ordner löschen – Schritt für Schritt“ je Bereich, nach dem Muster des Schreibschutzes: Vorab prüfen · Schnappschuss und Skript · Probelauf (`probe`) · Löschen (`delete`) · Prüfen (`check`). Jeder Lauf endet mit `ERGEBNIS <Aufruf> <Kennung> <in Ordnung> <übersprungen> <Fehler>`; nur ein passendes Ergebnis schließt den Schritt ab.
+- **Vorab:** Stand „abgeschlossen“, sechs Monate um, Schreibschutz gesetzt und geprüft. Liegt unter einem Ordner des Bereichs ein Ordner eines anderen Bereichs, verschwindet er mit; das geht erst, wenn auch dessen sechs Monate um sind.
+- **Sicherungen im Skript:** Es löscht dieselben Ordner, die der Schreibschutz gesperrt hat, und nur, wenn dort noch genau dessen Verweigern-Eintrag steht (am Ordner selbst, nicht geerbt). Ein Ordner ohne den Eintrag wird übersprungen und gemeldet. Nie eine Freigabe selbst (`/volumeN/<Freigabe>/<Ordner>` ist das Mindeste), keine Verknüpfungen. Ein Ordner, den es nicht mehr gibt (etwa in die neue Ablage verschoben), zählt als erledigt.
+- Nach dem Löschen lässt sich der Stand nicht mehr zurücksetzen. Alle Schritte und das Herunterladen des Skripts stehen im Verlauf. fileshift selbst schreibt weiterhin nicht auf die NAS.
 
 ### Ablauf je Bereich
 
@@ -581,6 +591,7 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 | Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                   |
 | Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                         |
 | Schreibschutz am Stichtag     | Skript der IT-Verwaltung mit Verweigern-Eintrag je Bereich; Wirkung an einer NAS bestätigt (Abschnitt 11)                         |
+| Alte Ordner löschen           | Sechs Monate nach „abgeschlossen“, Skript der IT-Verwaltung; löscht nur Ordner mit dem Eintrag des Schreibschutzes (Abschnitt 11) |
 | Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
 | Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
 | Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
