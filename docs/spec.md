@@ -432,7 +432,7 @@ Einzelheiten zu Schritt 5:
 4. Scan-Lauf in Migration Manager (nur prüfen)
 5. Erstkopie, Beginn der Ruhephase
 6. Delta-Läufe bis zum Stichtag
-7. Stichtag: Snapshot der Quelle, Quelle schreibgeschützt, neuer Scan und Vergleich mit dem Export (Zusatzliste), letzter vollständiger Lauf, Sonderdaten verschieben, Mitglieder in Teams freischalten, Laufwerkszuordnung in Intune entfernen (fileshift zeigt die betroffenen Laufwerksbuchstaben bzw. Pfade als Checkliste)
+7. Stichtag: Snapshot der Quelle, Quelle schreibgeschützt, neuer Scan und Vergleich mit dem Export (Zusatzliste), letzter vollständiger Lauf, Sonderdaten verschieben, Mitglieder in Teams freischalten
 8. Berichte importieren, Bereinigungsliste bestätigen, Abgleich, Bereich abschließen
 
 ---
@@ -589,20 +589,20 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ### Entschieden (02.12.2026)
 
-| Thema                         | Entscheidung                                                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Ansprache                     | durchgehend „du“                                                                                                                  |
-| Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                         |
-| Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                   |
-| Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                         |
-| Schreibschutz am Stichtag     | Skript der IT-Verwaltung mit Verweigern-Eintrag je Bereich; Wirkung an einer NAS bestätigt (Abschnitt 11)                         |
-| Alte Ordner löschen           | Sechs Monate nach „abgeschlossen“, Skript der IT-Verwaltung; löscht nur Ordner mit dem Eintrag des Schreibschutzes (Abschnitt 11) |
-| Laufwerkszuordnungen          | werden über Intune verteilt                                                                                                       |
-| Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                 |
-| Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge      |
-| „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen             |
-| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Bereich; nie bei Überschneidung mit einem anderen Ziel                         |
-| Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal |
+| Thema                         | Entscheidung                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ansprache                     | durchgehend „du“                                                                                                                                                                        |
+| Namenskonvention              | einstellbar (Muster in den Einstellungen)                                                                                                                                               |
+| Nutzungsauswertung            | entfällt: keine Auswertung von Zugriffsprotokollen, Vorschläge nur aus Berechtigungen und Entra                                                                                         |
+| Speicherplatz                 | reicht nicht für alles → Überwachung, Prognose und Sperre (Abschnitt 11a)                                                                                                               |
+| Schreibschutz am Stichtag     | Skript der IT-Verwaltung mit Verweigern-Eintrag je Bereich; Wirkung an einer NAS bestätigt (Abschnitt 11)                                                                               |
+| Alte Ordner löschen           | Sechs Monate nach „abgeschlossen“, Skript der IT-Verwaltung; löscht nur Ordner mit dem Eintrag des Schreibschutzes (Abschnitt 11)                                                       |
+| Laufwerkszuordnungen          | ein gemeinsames Laufwerk für alle, verteilt über Intune; beim Umzug eines Bereichs ändert sich daran nichts (seine alten Ordner bleiben dort schreibgeschützt, bis sie gelöscht werden) |
+| Vertraulichkeitsbezeichnungen | keine; neue Teams erhalten keine Bezeichnung, Teilen wird über die Tenant-Einstellungen gesteuert                                                                                       |
+| Zu lange Pfade                | Bereich kürzt selbst und kann neu prüfen lassen (höchstens stündlich); kein Verbleib auf dem Laufwerk allein wegen der Länge                                                            |
+| „Nur lesen“ in Teams          | entfällt in Schritt 3: nur Besitzer, Mitglied oder kein Zugriff; frühere Entscheidungen „nur lesen“ sind wieder offen                                                                   |
+| Nacharbeit am Ziel            | fileshift entfernt über Graph, nach Bestätigung je Bereich; nie bei Überschneidung mit einem anderen Ziel                                                                               |
+| Kanal-Grenzen                 | kein Hindernis: bis zu 1.000 Kanäle pro Team, private Kanäle zählen darin mit (früher 30), bis 5.000 Mitglieder je privatem Kanal                                                       |
 
 ### Offen
 
