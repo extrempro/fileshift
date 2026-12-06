@@ -86,8 +86,19 @@ describe.skipIf(!testDbUrl)('Alte Ordner löschen – Schritt für Schritt', () 
 		const { eq } = await import('drizzle-orm');
 		const wl = await import('./write-lock.ts');
 		const m = await import('./purge.ts');
-		// Schreibschutz setzen und prüfen
-		expect(await wl.keepLockScript(ids.fin, ids.ina)).toEqual({ ok: true });
+		// Schreibschutz setzen und prüfen: „Finanzen/Einkauf“ würde mitgesperrt, also nur mit Grund
+		const warned = (await wl.lockPlan(ids.fin))!.warnings;
+		expect(warned).toEqual([
+			'Unter „Finanzen“ liegt „Finanzen/Einkauf“ des Bereichs „Einkauf“. Er würde mitgesperrt, obwohl er noch nicht umzieht.'
+		]);
+		expect(await wl.keepLockScript(ids.fin, ids.ina)).toEqual({
+			ok: false,
+			error: 'Ordner anderer Bereiche würden mitgesperrt.',
+			problems: warned
+		});
+		expect(
+			await wl.keepLockScript(ids.fin, ids.ina, { reason: 'Einkauf zieht am selben Tag um' })
+		).toEqual({ ok: true });
 		const t = (await wl.lockView(ids.fin))!.kept!.token;
 		for (const mode of ['probe', 'lock', 'check'] as const)
 			expect(
@@ -164,5 +175,21 @@ describe.skipIf(!testDbUrl)('Alte Ordner löschen – Schritt für Schritt', () 
 			'Die alten Ordner sind schon gelöscht. Zurück geht es nur, solange sie noch da sind.'
 		]);
 		expect((await phaseFacts(ids.eink))!.facts.purged).toBe(false);
+	});
+
+	it('warnt nicht, wenn der Bereich darunter selbst gesperrt oder umgezogen ist', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const { areas } = await import('./db/schema.ts');
+		const { eq } = await import('drizzle-orm');
+		const wl = await import('./write-lock.ts');
+		await getDb()
+			.update(areas)
+			.set({ phase: 'cutover', doneAt: null })
+			.where(eq(areas.id, ids.eink));
+		expect((await wl.lockPlan(ids.fin))!.warnings).toEqual([]);
+		await getDb().update(areas).set({ phase: 'quiet' }).where(eq(areas.id, ids.eink));
+		expect((await wl.lockPlan(ids.fin))!.warnings).toHaveLength(1);
+		// Der untere Bereich selbst sieht keinen Bereich unter sich
+		expect((await wl.lockPlan(ids.eink))!.warnings).toEqual([]);
 	});
 });

@@ -4,6 +4,7 @@
 	import Chip from '#lib/components/Chip.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { stay } from '#lib/forms.ts';
+	import { MAX_SKIP_REASON } from '#lib/move.ts';
 	import { RETENTION_MONTHS } from '#lib/purge.ts';
 	import { LOCK_MODE_OF_STEP, LOCK_STEPS } from '#lib/write-lock.ts';
 	let { data, form } = $props();
@@ -113,6 +114,16 @@
 						auch Administratoren nicht, bis du den Schutz aufhebst. Leg vorher einen Schnappschuss
 						der Freigabe an.
 					</p>
+					{#if data.warnings.length > 0}
+						<div class="note warn" role="alert">
+							<strong>Ordner anderer Bereiche würden mitgesperrt:</strong>
+							<ul>
+								{#each data.warnings as w (w)}<li>{w}</li>{/each}
+							</ul>
+							Der Eintrag gilt auch für alles darunter. Sperr erst, wenn diese Bereiche ihren eigenen
+							Schreibschutz haben oder am Tag des Umzugs sind, oder setz ihn in Schritt 2 mit Grund trotzdem.
+						</div>
+					{/if}
 				{/if}
 			{/if}
 
@@ -124,10 +135,34 @@
 					</p>
 				{/if}
 				{#if !locked && !ro}
-					<form method="POST" action="?/skript" use:enhance={stay}>
-						<button class="btn" class:btn-secondary={!!data.kept && !data.kept.stale} type="submit">
-							{data.kept ? 'Skript neu erzeugen' : 'Skript erzeugen'}
-						</button>
+					<form method="POST" action="?/skript" class="stack" use:enhance={stay}>
+						{#if data.warnings.length > 0 && !(data.kept && !data.kept.stale)}
+							<label class="check">
+								<input type="checkbox" name="ueberspringen" value="1" />
+								Trotzdem sperren, auch die Ordner der anderen Bereiche (siehe Schritt 1)
+							</label>
+							{#if form?.lockSkipError}<p class="err" role="alert">{form.lockSkipError}</p>{/if}
+							<label class="reason">
+								Grund
+								<input
+									type="text"
+									name="grund"
+									maxlength={MAX_SKIP_REASON}
+									value={form?.lockReason ?? ''}
+									aria-invalid={form?.lockReasonError ? 'true' : undefined}
+								/>
+							</label>
+							{#if form?.lockReasonError}<p class="err" role="alert">{form.lockReasonError}</p>{/if}
+						{/if}
+						<div>
+							<button
+								class="btn"
+								class:btn-secondary={!!data.kept && !data.kept.stale}
+								type="submit"
+							>
+								{data.kept ? 'Skript neu erzeugen' : 'Skript erzeugen'}
+							</button>
+						</div>
 					</form>
 				{/if}
 				{#if data.kept && !data.kept.stale}
@@ -291,6 +326,9 @@
 	}
 	.abort {
 		margin-top: 12px;
+	}
+	.reason {
+		max-width: 520px;
 	}
 	.abort summary {
 		min-height: 28px;

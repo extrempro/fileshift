@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.61.0 · 06.12.2026 · Schreibschutz: Ordner anderer Bereiche
+
+- Liegt unter einem Ordner des Bereichs ein Ordner eines anderen Bereichs, würde der Schreibschutz ihn mitsperren. Schritt 1 nennt solche Ordner, wenn ihr Bereich noch nicht umzieht.
+- Das Skript gibt es dann nur mit Häkchen und Grund; beides steht im Verlauf.
+
 ## 0.60.0 · 06.12.2026 · Alte Ordner nach sechs Monaten löschen
 
 - Nach „abgeschlossen“ bleiben die alten Ordner sechs Monate schreibgeschützt stehen. fileshift merkt sich, seit wann ein Bereich abgeschlossen ist, und sagt auf der Bereichsseite, bis wann.

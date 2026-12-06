@@ -15,6 +15,7 @@ import {
 	type LockState
 } from '../write-lock.ts';
 import { getDb } from './db/index.ts';
+import { alias } from 'drizzle-orm/pg-core';
 import { areas, mappings, sources, writeLocks } from './db/schema.ts';
 import { loadNasSettings } from './share-move.ts';
 
@@ -57,6 +58,10 @@ export async function lockPlan(areaId: string) {
 	folders.sort((a, b) => a.localeCompare(b, 'de'));
 	if (rows.length === 0) problems.push('Dem Bereich ist noch kein Ordner zugeordnet.');
 
+	// Der Eintrag wird vererbt: Ein Ordner eines anderen Bereichs unter einem gesperrten Ordner wird
+	// mitgesperrt. Das ist nur in Ordnung, wenn jener Bereich selbst schon gesperrt oder umgezogen ist.
+	const others = await nestedForeign(areaId, top);
+
 	const token = createHash('sha256')
 		.update(JSON.stringify({ principal: settings.lockPrincipal, folders }))
 		.digest('hex')
@@ -72,10 +77,49 @@ export async function lockPlan(areaId: string) {
 		principal: settings.lockPrincipal,
 		folders,
 		problems,
+		warnings: others,
 		script: built.script,
 		entry: built.entry,
 		token
 	};
+}
+
+const otherLock = alias(writeLocks, 'other_lock');
+
+/**
+ * Ordner anderer Bereiche unter den obersten Ordnern dieses Bereichs, deren Bereich weder selbst
+ * gesperrt noch am Tag des Umzugs oder abgeschlossen ist. Je Fund ein Satz.
+ */
+async function nestedForeign(
+	areaId: string,
+	top: { sourceId: string; path: string }[]
+): Promise<string[]> {
+	if (top.length === 0) return [];
+	const rows = await getDb()
+		.select({
+			areaId: mappings.areaId,
+			sourceId: mappings.sourceId,
+			path: mappings.sourcePath,
+			areaName: areas.name,
+			phase: areas.phase,
+			lockedAt: otherLock.lockedAt,
+			checkedAt: otherLock.checkedAt
+		})
+		.from(mappings)
+		.innerJoin(areas, eq(areas.id, mappings.areaId))
+		.leftJoin(otherLock, eq(otherLock.areaId, mappings.areaId));
+	const out: string[] = [];
+	for (const r of rows) {
+		if (r.areaId === areaId) continue;
+		const parent = top.find((t) => t.sourceId === r.sourceId && isBelow(r.path, t.path));
+		if (!parent) continue;
+		const safe = (!!r.lockedAt && !!r.checkedAt) || r.phase === 'cutover' || r.phase === 'done';
+		if (!safe)
+			out.push(
+				`Unter „${parent.path}“ liegt „${r.path}“ des Bereichs „${r.areaName}“. Er würde mitgesperrt, obwohl er noch nicht umzieht.`
+			);
+	}
+	return out;
 }
 
 export const lockScriptHash = (script: string) => createHash('sha256').update(script).digest('hex');
@@ -143,13 +187,22 @@ const no = (error: string, problems: string[] = []): LockActionResult => ({
 	problems
 });
 
-/** Schritt 2: hält das Skript fest. Solange der Schutz nicht gesetzt ist, darf es neu erzeugt werden. */
-export async function keepLockScript(areaId: string, actor: string): Promise<LockActionResult> {
+/**
+ * Schritt 2: hält das Skript fest. Solange der Schutz nicht gesetzt ist, darf es neu erzeugt werden.
+ * Würden Ordner anderer Bereiche mitgesperrt, geht es nur mit einem Grund (`override`).
+ */
+export async function keepLockScript(
+	areaId: string,
+	actor: string,
+	override: { reason: string } | null = null
+): Promise<LockActionResult> {
 	const view = await lockView(areaId);
 	if (!view) return no('Diesen Bereich gibt es nicht.');
 	if (view.state.lockedAt)
 		return no('Der Schreibschutz ist schon gesetzt; das Skript bleibt, wie es ist.');
 	if (view.plan.problems.length > 0) return no('Vorher muss Schritt 1 erledigt sein.');
+	if (view.plan.warnings.length > 0 && !override)
+		return no('Ordner anderer Bereiche würden mitgesperrt.', view.plan.warnings);
 	await upsert(
 		areaId,
 		{

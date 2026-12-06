@@ -408,6 +408,7 @@ Einzelheiten zu Schritt 5:
 - fileshift schreibt weiterhin nicht auf die NAS und prüft das Ergebnis nicht selbst. Alle Schritte stehen im Verlauf.
 - **An einer NAS geprüft (DSM 7, 04.12.2026):** Der vererbte Verweigern-Eintrag gewinnt auch in Unterordnern mit eigenen Schreibrechten; Anlegen, Ändern und Löschen werden dort abgelehnt. Noch offen ist nur der erste Lauf des Skripts selbst an einem echten Bereich.
 - Die früher geplante Automatisierung über die interne DSM-API `SYNO.Core.Share.Permission` entfällt.
+- **Ordner anderer Bereiche darunter (seit 0.61.0):** Der Eintrag wird vererbt. Liegt unter einem obersten Ordner des Bereichs ein Ordner eines anderen Bereichs, würde er mitgesperrt. Schritt 1 nennt solche Ordner, wenn ihr Bereich weder selbst gesperrt noch am Tag des Umzugs oder abgeschlossen ist. Das Skript lässt sich dann nur mit Häkchen und Grund erzeugen; beides steht im Verlauf (`bereich.schreibschutz_skript_uebersprungen`).
 - **Aufheben nur bei Abbruch (seit 0.60.0):** „Schreibschutz aufheben“ ist kein Schritt des normalen Ablaufs. Die Seite zeigt es zugeklappt unter „Nur bei Abbruch des Umzugs“, etwa wenn der Umzug verschoben wird und der Bereich am alten Ort weiterarbeiten muss. Ab „abgeschlossen“ ist es weg und wird abgelehnt. Setzt die IT den Stand von „Tag des Umzugs“ oder „abgeschlossen“ zurück, erinnert fileshift daran, dass der Schreibschutz noch steht.
 
 ### Alte Ordner löschen (seit 0.60.0)
