@@ -596,6 +596,24 @@ export const writeLocks = pgTable('write_lock', {
 });
 
 /**
+ * Aufgaben der Umzugs-Checkliste, die außerhalb von fileshift passieren (Läufe in Migration
+ * Manager, Nacharbeit): Die IT bestätigt sie; fileshift merkt sich wer und wann.
+ */
+export const moveConfirmations = pgTable(
+	'move_confirmation',
+	{
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		/** Schlüssel der Aufgabe, siehe CONFIRM_KEYS in src/lib/move-checklist.ts */
+		task: text('task').notNull(),
+		confirmedBy: uuid('confirmed_by').references(() => accounts.id, { onDelete: 'set null' }),
+		confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [primaryKey({ columns: [t.areaId, t.task] })]
+);
+
+/**
  * Was beim Export für Migration Manager in der Datei stand, je Bereich: die vollständige Liste
  * und der Scan, auf dem sie beruht. Damit vergleicht fileshift am Tag des Umzugs, was sich seit
  * dem Export geändert hat. kind: full (ganze Liste) | delta (Zusatzliste; rows ist dann trotzdem

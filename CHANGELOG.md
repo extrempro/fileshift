@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.63.0 · 06.12.2026 · Umzugs-Checkliste je Bereich
+
+- Neuer Reiter „Umzug“ auf der Seite jedes Bereichs: alles, was die IT nach der Freigabe tut, als Checkliste in fünf Phasen (Bereitstellen, Kopieren, Umzugstag, Abschließen, Aufräumen).
+- Was fileshift kennt, hakt es selbst ab. Läufe in Migration Manager und die Nacharbeit bestätigst du mit einem Klick; fileshift zeigt, wer wann bestätigt hat.
+- Den Stand des Umzugs schaltest du mit einer Aufgabe der Checkliste weiter. Das Auswahlfeld im Reiter „Bereich“ ist zugeklappt und nur noch für Korrekturen.
+- Schreibschutz, neue Ablage, Löschen, Export und Berichte führen zurück in die Checkliste; der nächste Schritt auf der Bereichsseite führt nach der Freigabe dorthin.
+
 ## 0.62.0 · 06.12.2026 · Vergleich mit dem Export und Zusatzliste
 
 - Beim Herunterladen der Liste für Migration Manager merkt sich fileshift, welche Zeilen darin standen.

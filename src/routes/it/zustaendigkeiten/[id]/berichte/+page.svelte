@@ -30,7 +30,7 @@
 
 <svelte:head><title>Berichte {v.area.name} · fileshift</title></svelte:head>
 
-<a class="back" href={resolve('/it/zustaendigkeiten/[id]', { id })}>← Bereich {v.area.name}</a>
+<a class="back" href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>← Umzug {v.area.name}</a>
 
 <header class="page-head">
 	<div>
@@ -43,6 +43,9 @@
 	<div class="actions">
 		{#if v.complete}
 			<Chip kind="done" label="alles umgezogen" />
+			<a class="btn" href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>
+				Weiter in der Checkliste
+			</a>
 		{:else if v.rows.length > 0}
 			<Chip
 				kind={v.summary.failed > 0 ? 'stop' : 'wait'}

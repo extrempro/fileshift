@@ -34,7 +34,7 @@
 
 <svelte:head><title>Export {p.area.name} · fileshift</title></svelte:head>
 
-<a class="back" href={resolve('/it/zustaendigkeiten/[id]', { id })}>← Bereich {p.area.name}</a>
+<a class="back" href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>← Umzug {p.area.name}</a>
 
 <header class="page-head">
 	<div>
@@ -285,7 +285,7 @@
 	</section>
 {/if}
 
-<section class="card">
+<section class="card" id="nacharbeit">
 	<div class="card-head">
 		<h2>Nacharbeit am Ziel</h2>
 		{#if data.leftoverCount > 0}

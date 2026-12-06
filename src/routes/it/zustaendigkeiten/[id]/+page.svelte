@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AreaTabs from '#lib/components/AreaTabs.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import PersonSearch from '#lib/components/PersonSearch.svelte';
@@ -32,18 +33,14 @@
 				return '#personen';
 			case 'requests':
 				return resolve('/it/rueckfragen');
+			// Nach der Freigabe führt alles in die Umzugs-Checkliste
 			case 'teams':
-				return resolve('/it/teams');
 			case 'dates':
-				return '#umzug';
 			case 'export':
-				return resolve('/it/zustaendigkeiten/[id]/export', { id });
 			case 'lock':
-				return resolve('/it/zustaendigkeiten/[id]/schreibschutz', { id });
 			case 'reports':
-				return resolve('/it/zustaendigkeiten/[id]/berichte', { id });
 			case 'purge':
-				return resolve('/it/zustaendigkeiten/[id]/loeschen', { id });
+				return resolve('/it/zustaendigkeiten/[id]/umzug', { id });
 			default:
 				return '';
 		}
@@ -57,6 +54,7 @@
 	<h1>{a.name}</h1>
 	<Chip kind={data.status.chip} label={data.status.word} />
 </div>
+<AreaTabs id={a.id} current="bereich" />
 <p class="muted sub">
 	{a.shared
 		? 'Gemeinsamer Bereich: mehrere Verantwortliche, alle müssen freigeben.'
@@ -137,57 +135,64 @@
 
 	<h3>Stand des Umzugs</h3>
 	<p class="muted small">{MOVE_PHASE_MEANING[m.phase]}</p>
+	<p class="small">
+		Den Stand schaltest du mit den Aufgaben im Reiter
+		<a href={resolve('/it/zustaendigkeiten/[id]/umzug', { id: a.id })}>Umzug</a> weiter.
+	</p>
 	{#if data.isAdmin}
-		<form method="POST" action="?/phase" class="inline" use:enhance={stay}>
-			<label>
-				Stand
-				<select name="phase" value={form?.phaseValue ?? m.phase}>
-					{#each MOVE_PHASES as p (p)}<option value={p}>{MOVE_PHASE_LABEL[p]}</option>{/each}
-				</select>
-			</label>
-			<button class="btn btn-secondary" type="submit">Stand setzen</button>
-			<span class="muted small">
-				Ab „Ruhephase“ kann der Bereich seine Freigabe nicht mehr zurücknehmen.
-			</span>
-			{#if form?.moveError && form?.phaseValue && !form?.phaseBlockers}
-				<p class="err phase-err" role="alert">{form.moveError}</p>
-			{/if}
-			{#if form?.phaseBlockers}
-				<div class="jump">
-					<div role="alert">
-						<p><strong>Für „{MOVE_PHASE_LABEL[form.phaseValue]}“ fehlt noch:</strong></p>
-						<ul>
-							{#each form.phaseBlockers as b (b)}<li>{b}</li>{/each}
-						</ul>
+		<details class="manual" open={!!form?.phaseValue}>
+			<summary>Stand von Hand ändern (nur für Korrekturen)</summary>
+			<form method="POST" action="?/phase" class="inline" use:enhance={stay}>
+				<label>
+					Stand
+					<select name="phase" value={form?.phaseValue ?? m.phase}>
+						{#each MOVE_PHASES as p (p)}<option value={p}>{MOVE_PHASE_LABEL[p]}</option>{/each}
+					</select>
+				</label>
+				<button class="btn btn-secondary" type="submit">Stand setzen</button>
+				<span class="muted small">
+					Ab „Ruhephase“ kann der Bereich seine Freigabe nicht mehr zurücknehmen.
+				</span>
+				{#if form?.moveError && form?.phaseValue && !form?.phaseBlockers}
+					<p class="err phase-err" role="alert">{form.moveError}</p>
+				{/if}
+				{#if form?.phaseBlockers}
+					<div class="jump">
+						<div role="alert">
+							<p><strong>Für „{MOVE_PHASE_LABEL[form.phaseValue]}“ fehlt noch:</strong></p>
+							<ul>
+								{#each form.phaseBlockers as b (b)}<li>{b}</li>{/each}
+							</ul>
+						</div>
+						<p class="muted small">
+							Du kannst den Stand trotzdem setzen, zum Beispiel wenn der Bereich außerhalb von
+							fileshift umgezogen ist. Das steht mit deinem Grund im Verlauf.
+						</p>
+						<label class="check">
+							<input type="checkbox" name="ueberspringen" value="1" />
+							Trotzdem auf „{MOVE_PHASE_LABEL[form.phaseValue]}“ setzen
+						</label>
+						<label class="reason">
+							Grund
+							<input
+								type="text"
+								name="grund"
+								maxlength={MAX_SKIP_REASON}
+								value={form.phaseReason ?? ''}
+								aria-invalid={form.phaseReasonError ? 'true' : undefined}
+							/>
+						</label>
+						{#if form.phaseReasonError}<p class="err" role="alert">{form.phaseReasonError}</p>{/if}
+						<button class="btn" type="submit">Trotzdem setzen</button>
 					</div>
-					<p class="muted small">
-						Du kannst den Stand trotzdem setzen, zum Beispiel wenn der Bereich außerhalb von
-						fileshift umgezogen ist. Das steht mit deinem Grund im Verlauf.
-					</p>
-					<label class="check">
-						<input type="checkbox" name="ueberspringen" value="1" />
-						Trotzdem auf „{MOVE_PHASE_LABEL[form.phaseValue]}“ setzen
-					</label>
-					<label class="reason">
-						Grund
-						<input
-							type="text"
-							name="grund"
-							maxlength={MAX_SKIP_REASON}
-							value={form.phaseReason ?? ''}
-							aria-invalid={form.phaseReasonError ? 'true' : undefined}
-						/>
-					</label>
-					{#if form.phaseReasonError}<p class="err" role="alert">{form.phaseReasonError}</p>{/if}
-					<button class="btn" type="submit">Trotzdem setzen</button>
-				</div>
-			{/if}
-		</form>
-		<p class="muted small">
-			Die Stände folgen aufeinander: Ruhephase erst nach Freigabe und angelegten Teams, Tag des
-			Umzugs erst mit geprüftem Schreibschutz, abgeschlossen erst nach dem Tag des Umzugs. Zurück
-			geht immer.
-		</p>
+				{/if}
+			</form>
+			<p class="muted small">
+				Die Stände folgen aufeinander: Ruhephase erst nach Freigabe und angelegten Teams, Tag des
+				Umzugs erst mit geprüftem Schreibschutz, abgeschlossen erst nach dem Tag des Umzugs. Zurück
+				geht, solange die alten Ordner nicht gelöscht sind.
+			</p>
+		</details>
 	{/if}
 
 	<h3>Umziehen</h3>
@@ -389,6 +394,17 @@
 	}
 	#umzug h3 {
 		margin: 18px 0 6px;
+	}
+	.manual {
+		margin-top: 8px;
+	}
+	.manual summary {
+		cursor: pointer;
+		font-weight: 600;
+		min-height: 28px;
+	}
+	.manual[open] summary {
+		margin-bottom: 10px;
 	}
 	.jump {
 		flex-basis: 100%;

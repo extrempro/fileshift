@@ -424,6 +424,14 @@ Einzelheiten zu Schritt 5:
 - **Sicherungen im Skript:** Es löscht dieselben Ordner, die der Schreibschutz gesperrt hat, und nur, wenn dort noch genau dessen Verweigern-Eintrag steht (am Ordner selbst, nicht geerbt). Ein Ordner ohne den Eintrag wird übersprungen und gemeldet. Nie eine Freigabe selbst (`/volumeN/<Freigabe>/<Ordner>` ist das Mindeste), keine Verknüpfungen. Ein Ordner, den es nicht mehr gibt (etwa in die neue Ablage verschoben), zählt als erledigt.
 - Nach dem Löschen lässt sich der Stand nicht mehr zurücksetzen. Alle Schritte und das Herunterladen des Skripts stehen im Verlauf. fileshift selbst schreibt weiterhin nicht auf die NAS.
 
+### Umzugs-Checkliste (seit 0.63.0)
+
+- Jeder Bereich hat für die IT zwei Reiter: **Bereich** (Personen, Frist, Zuordnung, Stand von Hand) und **Umzug**. Der Reiter „Umzug“ zeigt alles nach der Freigabe als Checkliste in fünf Phasen: Bereitstellen · Kopieren · Umzugstag · Abschließen · Aufräumen. Eine Phase öffnet sich, wenn die vorige erledigt ist; „Aufräumen“ erst sechs Monate nach „abgeschlossen“.
+- **Arten von Aufgaben:** Was fileshift kennt, hakt es selbst ab (Teams angelegt, Tag des Umzugs, Liste heruntergeladen, Schreibschutz geprüft, Scan nach dem Schreibschutz, Vergleich mit dem Export ohne offene Punkte, neue Ablage verschoben, Mitglieder freigeschaltet, Abgleich vollständig, alte Ordner gelöscht). Was in Migration Manager passiert (Scan-Lauf, erste Kopie, weitere Läufe, letzter Lauf) und die Nacharbeit am Ziel bestätigt die IT-Verwaltung; fileshift hält fest, wer wann bestätigt hat, und die Bestätigung lässt sich zurücknehmen. Was nicht nötig ist (keine Teams, nichts für die neue Ablage, keine Nacharbeit), gilt als erledigt.
+- **Stand weiterschalten:** „Ruhephase“, „Tag des Umzugs“ und „abgeschlossen“ sind Aufgaben der Checkliste. Der Knopf ist erst frei, wenn die Aufgaben davor in der Phase erledigt sind; es gelten die Regeln für den Stand. Überspringen mit Grund und Korrekturen gibt es nur im Reiter „Bereich“ unter „Stand von Hand ändern“.
+- Aufgaben einer Phase, die der Stand schon hinter sich hat, gelten als erledigt.
+- Die Seiten Schritt für Schritt (Schreibschutz, neue Ablage, alte Ordner löschen) und Export und Berichte führen zurück in die Checkliste. Der nächste Schritt auf der Bereichsseite führt nach der Freigabe in die Checkliste.
+
 ### Ablauf je Bereich
 
 1. Scan aktualisieren, Mapping mit den Bereichen abstimmen, Bereiche freigeben lassen

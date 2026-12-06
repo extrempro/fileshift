@@ -28,8 +28,8 @@
 <header class="page-head">
 	<div>
 		<p class="crumb">
-			<a href={resolve('/it/zustaendigkeiten/[id]', { id })}>Bereich {data.area.name}</a> › Alte Ordner
-			löschen
+			<a href={resolve('/it/zustaendigkeiten/[id]', { id })}>Bereich {data.area.name}</a> ›
+			<a href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>Umzug</a> › Alte Ordner löschen
 		</p>
 		<h1>Alte Ordner löschen – Schritt für Schritt</h1>
 		<p class="lead">
@@ -60,6 +60,11 @@
 	<p class="note ok">
 		<strong>Die alten Ordner sind gelöscht</strong> (gelöscht {when(data.state.purgedAt)}, geprüft
 		{when(data.state.checkedAt)}).
+		<span class="next-step">
+			<a class="btn" href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>
+				Weiter in der Checkliste
+			</a>
+		</span>
 	</p>
 {:else if data.dueAt}
 	<p class="note">
@@ -257,5 +262,9 @@
 		cursor: pointer;
 		color: var(--accent);
 		font-weight: 600;
+	}
+	.next-step {
+		display: block;
+		margin-top: 10px;
 	}
 </style>

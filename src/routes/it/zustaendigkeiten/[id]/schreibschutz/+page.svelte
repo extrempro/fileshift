@@ -29,7 +29,8 @@
 <header class="page-head">
 	<div>
 		<p class="crumb">
-			<a href={resolve('/it/zustaendigkeiten/[id]', { id })}>Bereich {data.area.name}</a> › Schreibschutz
+			<a href={resolve('/it/zustaendigkeiten/[id]', { id })}>Bereich {data.area.name}</a> ›
+			<a href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>Umzug</a> › Schreibschutz
 		</p>
 		<h1>Schreibschutz – Schritt für Schritt</h1>
 		<p class="lead">
@@ -60,6 +61,11 @@
 	<p class="note ok">
 		<strong>Der Schreibschutz steht</strong> (gesetzt {when(data.state.lockedAt)}, geprüft
 		{when(data.state.checkedAt)}).
+		<span class="next-step">
+			<a class="btn" href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>
+				Weiter in der Checkliste
+			</a>
+		</span>
 		{#if data.area.phase === 'done'}
 			Der Umzug ist abgeschlossen; die alten Ordner bleiben {RETENTION_MONTHS} Monate schreibgeschützt
 			stehen und werden dann gelöscht.
@@ -335,5 +341,9 @@
 	}
 	.abort[open] summary {
 		margin-bottom: 10px;
+	}
+	.next-step {
+		display: block;
+		margin-top: 10px;
 	}
 </style>

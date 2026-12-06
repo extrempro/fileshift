@@ -30,7 +30,8 @@
 <header class="page-head">
 	<div>
 		<p class="crumb">
-			<a href={resolve('/it/zustaendigkeiten/[id]', { id })}>Bereich {data.area.name}</a> › Neue Ablage
+			<a href={resolve('/it/zustaendigkeiten/[id]', { id })}>Bereich {data.area.name}</a> ›
+			<a href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>Umzug</a> › Neue Ablage
 		</p>
 		<h1>Neue Ablage – Schritt für Schritt</h1>
 		<p class="lead">
@@ -62,6 +63,11 @@
 	{#if data.step === 8}
 		<p class="note ok">
 			<strong>Erledigt.</strong> Die Dateien liegen in der neuen Ablage, die Rechte sind gesetzt.
+			<span class="next-step">
+				<a class="btn" href={resolve('/it/zustaendigkeiten/[id]/umzug', { id })}>
+					Weiter in der Checkliste
+				</a>
+			</span>
 		</p>
 	{/if}
 
@@ -399,5 +405,9 @@
 	}
 	details {
 		margin-top: 8px;
+	}
+	.next-step {
+		display: block;
+		margin-top: 10px;
 	}
 </style>

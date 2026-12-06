@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { buildChecklist, isConfirmKey, type ChecklistFacts } from './move-checklist.ts';
+
+const base: ChecklistFacts = {
+	phase: 'preparation',
+	cutoverDate: null,
+	targets: 3,
+	targetsReady: 0,
+	exported: false,
+	confirmed: {},
+	writeLocked: false,
+	scanAfterLock: false,
+	compareClean: null,
+	ablageItems: 0,
+	ablageDone: false,
+	membersPending: null,
+	reportsComplete: false,
+	leftovers: 0,
+	doneAt: null,
+	purged: false
+};
+const at = new Date('2027-01-10T08:00:00Z');
+const task = (f: ChecklistFacts, key: string, now = at) =>
+	buildChecklist(f, now)
+		.flatMap((p) => p.tasks)
+		.find((t) => t.key === key)!;
+const states = (f: ChecklistFacts, now = at) => buildChecklist(f, now).map((p) => p.state);
+
+describe('Umzugs-Checkliste', () => {
+	it('beginnt mit „Bereitstellen“ und hält die späteren Phasen zu', () => {
+		expect(states(base)).toEqual(['now', 'later', 'later', 'later', 'later']);
+		expect(task(base, 'teams')).toMatchObject({ done: false, actionable: true, link: 'teams' });
+		expect(task(base, 'date')).toMatchObject({ kind: 'date', actionable: true });
+		expect(task(base, 'export').actionable).toBe(false);
+	});
+
+	it('hakt ab, was fileshift erkennt, und öffnet die nächste Phase', () => {
+		const f = { ...base, targetsReady: 3, cutoverDate: new Date('2027-01-15T00:00:00Z') };
+		expect(states(f)).toEqual(['done', 'now', 'later', 'later', 'later']);
+		expect(task(f, 'date').doneNote).toContain('15.01.2027');
+		// Der Stand ist erst frei, wenn die Aufgaben darüber erledigt sind
+		expect(task(f, 'quiet')).toMatchObject({
+			actionable: false,
+			blocked: 'Erst die Aufgaben darüber erledigen.'
+		});
+		expect(task(f, 'delta_runs').blocked).toBe('Erst den Stand weiterschalten.');
+		const g = {
+			...f,
+			exported: true,
+			confirmed: {
+				mm_scan: { at, by: 'Ina Beispiel' },
+				first_copy: { at, by: null }
+			}
+		};
+		expect(task(g, 'mm_scan').doneNote).toMatch(/^Bestätigt von Ina Beispiel am /);
+		expect(task(g, 'quiet')).toMatchObject({ actionable: true, phase: 'quiet', blocked: '' });
+	});
+
+	it('zählt Aufgaben vergangener Phasen als erledigt', () => {
+		const f = { ...base, phase: 'cutover' as const, targetsReady: 3, cutoverDate: at };
+		const list = buildChecklist(f, at);
+		expect(list[1].tasks.every((t) => t.done)).toBe(true);
+		expect(task(f, 'mm_scan').doneNote).toBe('Erledigt (der Umzug ist schon weiter)');
+		expect(list[2].state).toBe('now');
+		// Am Umzugstag: ohne Scan nach dem Schreibschutz kein Haken beim Vergleich
+		expect(task({ ...f, compareClean: true }, 'compare').done).toBe(false);
+		expect(task({ ...f, compareClean: true, scanAfterLock: true }, 'compare').done).toBe(true);
+	});
+
+	it('überspringt, was nicht nötig ist', () => {
+		const f = { ...base, phase: 'cutover' as const, targets: 0, cutoverDate: at };
+		expect(task(f, 'teams').doneNote).toBe('Nicht nötig');
+		expect(task(f, 'ablage')).toMatchObject({ done: true, doneNote: 'Nicht nötig' });
+		expect(task({ ...f, ablageItems: 4 }, 'ablage')).toMatchObject({ done: false, kind: 'flow' });
+		expect(task(f, 'cleanup')).toMatchObject({ done: true, kind: 'auto' });
+		expect(task({ ...f, leftovers: 2 }, 'cleanup')).toMatchObject({
+			done: false,
+			kind: 'confirm',
+			confirmKey: 'cleanup'
+		});
+		expect(task({ ...f, membersPending: 0 }, 'members').done).toBe(true);
+		expect(task({ ...f, membersPending: 5 }, 'members').text).toContain('Noch offen: 5');
+	});
+
+	it('öffnet „Aufräumen“ erst sechs Monate nach „abgeschlossen“', () => {
+		const f = {
+			...base,
+			phase: 'done' as const,
+			targetsReady: 3,
+			cutoverDate: at,
+			doneAt: new Date('2027-01-20T10:00:00Z')
+		};
+		const before = buildChecklist(f, new Date('2027-05-01T10:00:00Z'));
+		expect(before.map((p) => p.state)).toEqual(['done', 'done', 'done', 'done', 'later']);
+		expect(before[4].waitingUntil?.toISOString()).toBe('2027-07-20T10:00:00.000Z');
+		const after = buildChecklist(f, new Date('2027-08-01T10:00:00Z'));
+		expect(after[4].state).toBe('now');
+		expect(after[4].tasks[0]).toMatchObject({ key: 'purge', actionable: true });
+		expect(
+			buildChecklist({ ...f, purged: true }, after ? new Date('2027-08-01T10:00:00Z') : at)[4].state
+		).toBe('done');
+	});
+
+	it('kennt nur die festen Aufgaben zum Bestätigen', () => {
+		expect(isConfirmKey('last_run')).toBe(true);
+		expect(isConfirmKey('lock')).toBe(false);
+		expect(isConfirmKey('constructor')).toBe(false);
+	});
+});
