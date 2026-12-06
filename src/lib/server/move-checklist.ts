@@ -103,6 +103,7 @@ export async function moveChecklist(areaId: string, now = new Date()) {
 	const lockedAt = lock?.lockedAt ?? null;
 	const facts: ChecklistFacts = {
 		phase: move.phase,
+		released: move.released,
 		cutoverDate: move.cutoverDate,
 		targets: w?.targets ?? 0,
 		targetsReady: w?.targetsReady ?? 0,
@@ -128,7 +129,13 @@ export async function moveChecklist(areaId: string, now = new Date()) {
 		purged: w?.purged ?? false
 	};
 	return {
-		area: { id: move.id, name: move.name, phase: move.phase, cutoverDate: move.cutoverDate },
+		area: {
+			id: move.id,
+			name: move.name,
+			phase: move.phase,
+			cutoverDate: move.cutoverDate,
+			released: move.released
+		},
 		phases: buildChecklist(facts, now)
 	};
 }

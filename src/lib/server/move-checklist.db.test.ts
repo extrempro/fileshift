@@ -42,7 +42,14 @@ describe.skipIf(!testDbUrl)('Umzugs-Checkliste', () => {
 		const m = await import('./move-checklist.ts');
 		expect(await m.moveChecklist('00000000-0000-4000-8000-000000000000')).toBeNull();
 		let list = (await m.moveChecklist(ids.fin))!;
-		expect(list.area.name).toBe('Finanzen');
+		expect(list.area).toMatchObject({ name: 'Finanzen', released: false });
+		// Vor der Freigabe ist keine Phase dran
+		expect(list.phases.map((p) => p.state)).toEqual(['later', 'later', 'later', 'later', 'later']);
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { eq } = await import('drizzle-orm');
+		await getDb().update(s.areas).set({ releaseStatus: 'released' }).where(eq(s.areas.id, ids.fin));
+		list = (await m.moveChecklist(ids.fin))!;
 		expect(list.phases.map((p) => p.state)).toEqual(['now', 'later', 'later', 'later', 'later']);
 		const find = (key: string) => list.phases.flatMap((p) => p.tasks).find((t) => t.key === key)!;
 		expect(find('teams')).toMatchObject({ done: false, text: expect.stringContaining('0 von 1') });

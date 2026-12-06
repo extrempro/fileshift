@@ -3,6 +3,7 @@ import { buildChecklist, isConfirmKey, type ChecklistFacts } from './move-checkl
 
 const base: ChecklistFacts = {
 	phase: 'preparation',
+	released: true,
 	cutoverDate: null,
 	targets: 3,
 	targetsReady: 0,
@@ -65,6 +66,22 @@ describe('Umzugs-Checkliste', () => {
 		// Am Umzugstag: ohne Scan nach dem Schreibschutz kein Haken beim Vergleich
 		expect(task({ ...f, compareClean: true }, 'compare').done).toBe(false);
 		expect(task({ ...f, compareClean: true, scanAfterLock: true }, 'compare').done).toBe(true);
+	});
+
+	it('bleibt vor der Freigabe zu und entscheidet „nicht nötig“ erst danach', () => {
+		const f = { ...base, released: false, targets: 0, cutoverDate: at };
+		expect(states(f)).toEqual(['later', 'later', 'later', 'later', 'later']);
+		expect(task(f, 'teams')).toMatchObject({ done: false, actionable: false });
+		expect(task(f, 'ablage').done).toBe(false);
+		expect(task(f, 'cleanup').done).toBe(false);
+		// Was wirklich feststeht, bleibt erkannt
+		expect(task(f, 'date').done).toBe(true);
+		// Mit Freigabe öffnet sich die erste Phase, und „nicht nötig“ gilt
+		expect(task({ ...f, released: true }, 'teams')).toMatchObject({
+			done: true,
+			doneNote: 'Nicht nötig'
+		});
+		expect(states({ ...f, released: true })[0]).toBe('done');
 	});
 
 	it('überspringt, was nicht nötig ist', () => {

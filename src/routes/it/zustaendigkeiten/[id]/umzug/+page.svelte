@@ -70,6 +70,12 @@
 	Migration Manager passiert, bestätigst du. Den Stand des Umzugs schaltest du mit den Aufgaben
 	weiter. Die nächste Phase öffnet sich, wenn die vorige erledigt ist.
 </p>
+{#if !data.area.released && data.area.phase === 'preparation'}
+	<p class="note warn" role="status">
+		Der Bereich ist noch nicht freigegeben. Die Checkliste gilt ab der Freigabe; bis dahin kann sich
+		die Zuordnung noch ändern, und erst danach steht fest, was nicht nötig ist.
+	</p>
+{/if}
 {#if ro}
 	<p class="note">Du kannst hier mitlesen. Die Aufgaben erledigt die IT-Verwaltung.</p>
 {/if}

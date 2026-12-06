@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.64.1 · 06.12.2026 · Checkliste erst ab der Freigabe
+
+- Vor der Freigabe ist in der Umzugs-Checkliste keine Phase dran, und nichts wird als „nicht nötig“ abgehakt (keine Teams, nichts für die neue Ablage, keine Nacharbeit); bis dahin kann sich die Zuordnung noch ändern. Ein Hinweis oben sagt das.
+
 ## 0.64.0 · 06.12.2026 · Gegenprobe gegen falsche Listen
 
 - Beim Hochladen der Zusammenfassung aus Migration Manager prüft fileshift, ob dort genau die Liste des Bereichs angekommen ist: fehlende, fremde und doppelte Aufgaben sowie Aufgaben mit anderem Ziel. Das Ergebnis steht unter „Berichte“.

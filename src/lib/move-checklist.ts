@@ -31,6 +31,9 @@ export type TaskKind = 'auto' | 'confirm' | 'phase' | 'flow' | 'date';
 
 export interface ChecklistFacts {
 	phase: MovePhase;
+	/** Der Bereich ist freigegeben. Vorher kann sich die Zuordnung noch ändern: Die Checkliste
+	 * bleibt zu, und „nicht nötig“ entscheidet sie erst danach. */
+	released: boolean;
 	cutoverDate: Date | null;
 	targets: number;
 	targetsReady: number;
@@ -121,6 +124,8 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 		...t
 	});
 	const due = purgeDueAt(f.doneAt);
+	// Ein Stand nach der Vorbereitung zählt wie freigegeben (er kann mit Grund gesetzt sein)
+	const started = f.released || rank >= 1;
 	// Für den letzten Lauf zählt nur ein Bericht nach dem Schreibschutz
 	const lastCheck =
 		f.reportCheck && f.lockedAt && f.reportCheck.at.getTime() > f.lockedAt.getTime()
@@ -139,11 +144,15 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 					text:
 						f.targets > 0
 							? `fileshift legt sie über Microsoft 365 an, ohne Mitglieder: ${f.targetsReady} von ${f.targets} Ordnern haben ihr Ziel.`
-							: 'Der Bereich braucht keine Teams und Archive.',
+							: started
+								? 'Der Bereich braucht keine Teams und Archive.'
+								: 'Steht nach der Freigabe fest.',
 					kind: 'auto',
 					link: 'teams',
 					...auto(
-						f.targets === 0 || f.targetsReady >= f.targets || rank >= 1,
+						(started && f.targets === 0) ||
+							(f.targets > 0 && f.targetsReady >= f.targets) ||
+							rank >= 1,
 						f.targets === 0 ? 'Nicht nötig' : 'Erkannt von fileshift'
 					)
 				}),
@@ -262,11 +271,13 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 					text:
 						f.ablageItems > 0
 							? `${f.ablageItems} ${f.ablageItems === 1 ? 'Eintrag kommt' : 'Einträge kommen'} in die Ablage außerhalb von Teams. Sieben Schritte mit Skript.`
-							: 'Der Bereich hat nichts für die Ablage außerhalb von Teams.',
+							: started
+								? 'Der Bereich hat nichts für die Ablage außerhalb von Teams.'
+								: 'Steht nach der Freigabe fest.',
 					kind: 'flow',
 					link: 'ablage',
 					...auto(
-						f.ablageItems === 0 || f.ablageDone || rank >= 3,
+						(started && f.ablageItems === 0) || f.ablageDone || rank >= 3,
 						f.ablageItems === 0 ? 'Nicht nötig' : 'Abgeschlossen'
 					)
 				}),
@@ -304,11 +315,13 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 					text:
 						f.leftovers > 0
 							? `${f.leftovers} ${f.leftovers === 1 ? 'Eintrag wurde' : 'Einträge wurden'} mitkopiert, gehören aber nicht dorthin. Entfernen und hier bestätigen.`
-							: 'Es wurde nichts mitkopiert, was nicht dorthin gehört.',
+							: started
+								? 'Es wurde nichts mitkopiert, was nicht dorthin gehört.'
+								: 'Steht nach der Freigabe fest.',
 					kind: f.leftovers > 0 ? 'confirm' : 'auto',
 					link: f.leftovers > 0 ? 'cleanup' : null,
 					confirmKey: f.leftovers > 0 ? 'cleanup' : null,
-					...(f.leftovers > 0 ? confirmed('cleanup', rank >= 3) : auto(true, 'Nicht nötig'))
+					...(f.leftovers > 0 ? confirmed('cleanup', rank >= 3) : auto(started, 'Nicht nötig'))
 				}),
 				task({
 					key: 'done',
@@ -339,7 +352,8 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 		}
 	];
 
-	let previousDone = true;
+	// Vor der Freigabe ist keine Phase dran
+	let previousDone = started;
 	return drafts.map((p) => {
 		const before = previousDone;
 		const waiting =
