@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis nach OWASP ASVS 5.0 Level 2
 
-- **Stand:** 06.12.2026, Version 0.61.0
+- **Stand:** 06.12.2026, Version 0.62.0
 - **Grundlage:** OWASP ASVS 5.0.0, Level 2
 - **Geprüft:** der Produktions-Build (`npm run build`, `node build`) lokal mit eigener Datenbank und Testdaten: zwei Bereiche mit je eigenen Verantwortlichen, eine Vertretung, ein Bereich mit Transferlaufwerk, eine Quelle mit Scan. Rollen: IT-Verwaltung, IT-Lesen, verantwortlich, Vertretung, verantwortlich in einem anderen Bereich, ohne Anmeldung. Sitzungen wurden für die Prüfung direkt in der Datenbank angelegt.
 - **Nicht live geprüft:** die Anmeldung bei Entra ID und alle Zugriffe auf Microsoft Graph, das lokale AD und die NAS (in der Prüfumgebung nicht vorhanden). Diese Teile sind am Code geprüft.

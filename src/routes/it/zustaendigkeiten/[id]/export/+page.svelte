@@ -10,6 +10,8 @@
 	const p = $derived(data.plan);
 	const open = $derived(p.rows.filter((r) => r.problems.length > 0).length);
 	const id = $derived(p.area.id);
+	const when = (d: Date | null) =>
+		d ? new Date(d).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
 	const cleanupLabel = {
 		found: 'gefunden',
 		deleted: 'entfernt',
@@ -79,6 +81,118 @@
 		{p.rows.length === 1 ? 'Zeile ist' : 'Zeilen sind'} noch nicht bereit. Exportiert wird erst, wenn
 		alle bereit sind, damit kein halber Bereich in Migration Manager landet.
 	</p>
+{/if}
+
+{#if data.changes}
+	{@const c = data.changes}
+	{@const d = c.diff}
+	<section class="card" id="seit-export">
+		<div class="card-head">
+			<h2>Seit dem letzten Export</h2>
+			{#if c.snapshot}
+				<span class="muted small">
+					{c.snapshot.kind === 'delta' ? 'Zusatzliste' : 'Datei'} vom {when(c.snapshot.createdAt)}
+				</span>
+			{/if}
+		</div>
+		{#if !c.snapshot}
+			<p class="muted">
+				Noch nicht exportiert. Beim Herunterladen merkt sich fileshift die Zeilen, damit du am Tag
+				des Umzugs siehst, was sich seitdem geändert hat.
+			</p>
+		{:else}
+			<p class="small">
+				Vor dem letzten Lauf am Tag des Umzugs: erst den Schreibschutz setzen, dann neu scannen,
+				dann hier vergleichen. Neue Dateien und Unterordner in Ordnern der Liste nimmt der letzte
+				Lauf von selbst mit; eine Zusatzliste brauchen nur neue oder geänderte Zeilen.
+			</p>
+			{#if c.scanBeforeLock}
+				<p class="note warn" role="status">
+					Der letzte Scan ist älter als der Schreibschutz. Starte einen neuen Scan, damit der
+					Vergleich den endgültigen Stand zeigt.
+				</p>
+			{/if}
+			{#if d.added.length + d.changed.length + d.removed.length === 0 && c.newFolders.length === 0}
+				<p class="note ok">Keine Änderungen. Der letzte Lauf braucht keine neue Liste.</p>
+			{/if}
+			{#if c.newFolders.length > 0}
+				<h3>Neue Ordner ohne Zuordnung</h3>
+				<p class="muted small">
+					Seit dem Export entstanden und unter keiner Zeile: Sie zögen nicht mit um. Ordne sie unter
+					„Bereiche einrichten“ zu oder schließ sie bewusst aus.
+				</p>
+				<ul class="plain">
+					{#each c.newFolders as f (f.sourceName + f.path)}
+						<li><PathLabel path={f.path} sourceName={f.sourceName} kind="folder" /></li>
+					{/each}
+				</ul>
+				{#if c.moreNewFolders}<p class="muted small">Es gibt weitere.</p>{/if}
+			{/if}
+			{#if d.added.length > 0}
+				<h3>Neu ({d.added.length})</h3>
+				<ul class="plain">
+					{#each d.added as r (r.source)}
+						<li>
+							<span class="mono">{r.source}</span> →
+							<span class="mono small">{r.site} · {r.folder || '(oberste Ebene)'}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if d.changed.length > 0}
+				<h3>Anderes Ziel ({d.changed.length})</h3>
+				<p class="muted small">
+					Die alte Aufgabe in Migration Manager löschen; die neue kommt mit der Zusatzliste.
+				</p>
+				<ul class="plain">
+					{#each d.changed as ch (ch.after.source)}
+						<li>
+							<span class="mono">{ch.after.source}</span><br />
+							<span class="muted small mono">
+								vorher {ch.before.site} · {ch.before.folder || '(oberste Ebene)'}
+							</span><br />
+							<span class="small mono">
+								jetzt {ch.after.site} · {ch.after.folder || '(oberste Ebene)'}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if d.removed.length > 0}
+				<h3>Weggefallen ({d.removed.length})</h3>
+				<p class="muted small">
+					Diese Quellen stehen nicht mehr in der Liste. Lösch ihre Aufgaben in Migration Manager,
+					sonst laufen sie beim letzten Lauf mit.
+				</p>
+				<ul class="plain">
+					{#each d.removed as r (r.source)}<li class="mono">{r.source}</li>{/each}
+				</ul>
+			{/if}
+			{#if form?.diffError}<p class="err" role="alert">{form.diffError}</p>{/if}
+			<div class="row-actions">
+				{#if c.deltaReady}
+					<a
+						class="btn"
+						href={resolve('/it/zustaendigkeiten/[id]/export/zusatz', { id })}
+						download
+						data-sveltekit-reload
+					>
+						<Icon name="download" size={16} /> Zusatzliste herunterladen ({d.added.length +
+							d.changed.length})
+					</a>
+				{:else if d.added.length + d.changed.length > 0}
+					<Chip kind="stop" label="Zusatzliste gesperrt, solange Zeilen nicht bereit sind" />
+				{/if}
+				{#if data.isAdmin && d.removed.length > 0 && d.added.length + d.changed.length === 0}
+					<form method="POST" action="?/abgeglichen" use:enhance={stay}>
+						<button class="btn btn-secondary" type="submit">
+							Aufgaben in Migration Manager gelöscht
+						</button>
+					</form>
+				{/if}
+			</div>
+		{/if}
+	</section>
 {/if}
 
 <section class="card">
@@ -317,5 +431,25 @@
 	}
 	td.mono {
 		word-break: break-all;
+	}
+	#seit-export h3 {
+		margin: 16px 0 6px;
+		font-size: 15px;
+	}
+	.plain {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		overflow-wrap: anywhere;
+	}
+	.row-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		align-items: center;
+		margin-top: 14px;
 	}
 </style>

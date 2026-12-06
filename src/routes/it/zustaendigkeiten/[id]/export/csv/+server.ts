@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { canSeeIt } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
+import { rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { migrationCsv, areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -21,6 +22,8 @@ export async function GET({ params, locals }) {
 		objectId: plan.area.id,
 		after: { rows: plan.rows.length, library: plan.library }
 	});
+	// Merken, was in der Datei steht: Am Tag des Umzugs vergleicht fileshift damit
+	await rememberExport(plan.area.id, snapshotRowsOf(plan), 'full', locals.principal!.accountId);
 	return new Response(migrationCsv(plan), {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',

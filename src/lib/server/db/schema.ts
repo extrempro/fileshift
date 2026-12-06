@@ -596,6 +596,28 @@ export const writeLocks = pgTable('write_lock', {
 });
 
 /**
+ * Was beim Export für Migration Manager in der Datei stand, je Bereich: die vollständige Liste
+ * und der Scan, auf dem sie beruht. Damit vergleicht fileshift am Tag des Umzugs, was sich seit
+ * dem Export geändert hat. kind: full (ganze Liste) | delta (Zusatzliste; rows ist dann trotzdem
+ * der ganze Stand danach).
+ */
+export const exportSnapshots = pgTable(
+	'export_snapshot',
+	{
+		id: id(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		scanId: uuid('scan_id').references(() => scans.id, { onDelete: 'set null' }),
+		kind: text('kind').notNull(),
+		rows: jsonb('rows').notNull(),
+		createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('export_snapshot_area_idx').on(t.areaId, t.createdAt)]
+);
+
+/**
  * Tagesstand für den Verlauf in der Statistik: je Tag eine Zeile mit Summen über das ganze
  * Projekt. Keine Angaben zu Personen.
  */

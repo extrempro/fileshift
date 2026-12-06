@@ -3,6 +3,7 @@ import { validateLibraryName } from '#lib/migration-csv.ts';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { CLEANUP_PHASES, cleanupArea } from '#lib/server/cleanup.ts';
+import { exportChanges, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { saveLibraryName, areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -13,7 +14,9 @@ export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const plan = await areaExport(params.id);
 	if (!plan) error(404, 'Diesen Bereich gibt es nicht.');
+	const changes = await exportChanges(params.id, plan);
 	return {
+		changes,
 		plan: { ...plan, leftovers: plan.leftovers.slice(0, SHOWN) },
 		leftoverCount: plan.leftovers.length,
 		leftoverFolders: plan.leftovers.filter((l) => l.kind === 'folder').length,
@@ -54,6 +57,31 @@ async function cleanup(params: { id: string }, locals: App.Locals, mode: 'check'
 }
 
 export const actions = {
+	/**
+	 * Weggefallene Zeilen sind in Migration Manager gelöscht: Der Stand von heute gilt als
+	 * exportiert. Nur, wenn es nichts Neues herunterzuladen gibt (dafür ist die Zusatzliste da).
+	 */
+	abgeglichen: async ({ params, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
+		const plan = await areaExport(params.id);
+		if (!plan) error(404, 'Diesen Bereich gibt es nicht.');
+		const changes = await exportChanges(params.id, plan);
+		if (!changes?.snapshot || changes.diff.removed.length === 0)
+			return fail(400, { diffError: 'Es gibt keine weggefallenen Zeilen.' });
+		if (changes.diff.added.length + changes.diff.changed.length > 0)
+			return fail(400, { diffError: 'Lade zuerst die Zusatzliste herunter.' });
+		await rememberExport(params.id, snapshotRowsOf(plan), 'delta', locals.principal!.accountId);
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'bereich.export_abgeglichen',
+			objectType: 'area',
+			objectId: params.id,
+			after: { removed: changes.diff.removed.map((r) => r.source) }
+		});
+		return { message: 'Vermerkt: Die Aufgaben sind in Migration Manager gelöscht.' };
+	},
+
 	nachsehen: ({ params, locals }) => cleanup(params, locals, 'check'),
 	entfernen: async ({ params, locals, request }) => {
 		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');

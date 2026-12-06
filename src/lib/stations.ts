@@ -262,7 +262,7 @@ export function areaStatus(a: StationInput, now = new Date()): AreaStatus {
 				word: word('cutover'),
 				chip: 'wait',
 				who: 'it',
-				next: 'Der Schreibschutz steht. Setz den Stand auf „Tag des Umzugs“, dann: letzter Lauf, neue Ablage verschieben, Mitglieder freischalten.',
+				next: 'Der Schreibschutz steht. Setz den Stand auf „Tag des Umzugs“, dann: neu scannen, auf der Exportseite mit dem Export vergleichen (Zusatzliste), letzter Lauf, neue Ablage verschieben, Mitglieder freischalten.',
 				link: 'dates',
 				linkLabel: 'Stand setzen'
 			};

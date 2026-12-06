@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.62.0 · 06.12.2026 · Vergleich mit dem Export und Zusatzliste
+
+- Beim Herunterladen der Liste für Migration Manager merkt sich fileshift, welche Zeilen darin standen.
+- Die Exportseite des Bereichs zeigt „Seit dem letzten Export“: neue Zeilen, Zeilen mit anderem Ziel, weggefallene Zeilen und neue Ordner ohne Zuordnung aus dem letzten Scan.
+- Zusatzliste nur mit den neuen und geänderten Zeilen, damit in Migration Manager keine doppelten Aufgaben entstehen.
+- Hinweis, wenn der letzte Scan älter ist als der Schreibschutz; die Bereichsseite nennt am Tag des Umzugs die Reihenfolge: Schreibschutz, neu scannen, vergleichen, letzter Lauf.
+
 ## 0.61.0 · 06.12.2026 · Schreibschutz: Ordner anderer Bereiche
 
 - Liegt unter einem Ordner des Bereichs ein Ordner eines anderen Bereichs, würde der Schreibschutz ihn mitsperren. Schritt 1 nennt solche Ordner, wenn ihr Bereich noch nicht umzieht.

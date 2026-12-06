@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { canSeeIt } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
+import { rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { areaExport, migrationCsvOf, type AreaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -28,6 +29,8 @@ export async function GET({ url, locals }) {
 			rows: plans.reduce((n, p) => n + p.rows.length, 0)
 		}
 	});
+	for (const plan of plans)
+		await rememberExport(plan.area.id, snapshotRowsOf(plan), 'full', locals.principal!.accountId);
 	return new Response(migrationCsvOf(plans), {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',
