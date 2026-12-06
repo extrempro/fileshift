@@ -2,12 +2,15 @@ import { error } from '@sveltejs/kit';
 import { deltaCsv } from '#lib/export-diff.ts';
 import { canSeeIt } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
-import { exportChanges, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
+import {
+	exportChanges,
+	exportCount,
+	exportFileName,
+	rememberExport,
+	snapshotRowsOf
+} from '#lib/server/export-diff.ts';
 import { areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
-
-const fileName = (area: string) =>
-	`migration-manager-zusatz-${area.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60)}.csv`;
 
 /**
  * Zusatzliste für Migration Manager: nur die Zeilen, die seit dem letzten Export neu sind oder ein
@@ -33,11 +36,12 @@ export async function GET({ params, locals }) {
 			removed: changes.diff.removed.map((r) => r.source)
 		}
 	});
+	const n = (await exportCount(plan.area.id)) + 1;
 	await rememberExport(plan.area.id, snapshotRowsOf(plan), 'delta', locals.principal!.accountId);
 	return new Response(deltaCsv(changes.diff), {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',
-			'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(fileName(plan.area.name))}`,
+			'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(exportFileName(plan.area.name, n, 'delta'))}`,
 			'Cache-Control': 'no-store'
 		}
 	});

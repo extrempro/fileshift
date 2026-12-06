@@ -13,7 +13,7 @@ import { accounts, moveConfirmations, provisionedTeams, scans, writeLocks } from
 import { getDb } from './db/index.ts';
 import { exportChanges, latestSnapshot } from './export-diff.ts';
 import { areaExport } from './export-plan.ts';
-import { areaReconciliation } from './migration-reports.ts';
+import { areaReconciliation, latestReportCheck } from './migration-reports.ts';
 import { areaWork, moveOfArea } from './move.ts';
 import { computePlan, memberKey, memberTargets } from './provision-plan.ts';
 import { movePlan, moveState } from './share-move.ts';
@@ -59,7 +59,7 @@ export async function moveChecklist(areaId: string, now = new Date()) {
 	const move = await moveOfArea(areaId);
 	if (!move) return null;
 	const db = getDb();
-	const [work, snapshot, confirmations, [lock], [scan], plan] = await Promise.all([
+	const [work, snapshot, confirmations, [lock], [scan], plan, check] = await Promise.all([
 		areaWork(),
 		latestSnapshot(areaId),
 		db
@@ -82,7 +82,8 @@ export async function moveChecklist(areaId: string, now = new Date()) {
 			.where(eq(scans.status, 'done'))
 			.orderBy(desc(scans.startedAt))
 			.limit(1),
-		areaExport(areaId)
+		areaExport(areaId),
+		latestReportCheck(areaId)
 	]);
 	const w = work.get(areaId);
 	const rank = { preparation: 0, quiet: 1, cutover: 2, done: 3 }[move.phase];
@@ -120,6 +121,8 @@ export async function moveChecklist(areaId: string, now = new Date()) {
 		ablageDone: !!ablageState?.doneAt,
 		membersPending: members,
 		reportsComplete: reconcile?.complete ?? false,
+		reportCheck: check ? { at: check.at, clean: check.clean } : null,
+		lockedAt,
 		leftovers: plan?.leftovers.length ?? 0,
 		doneAt: w?.doneAt ?? null,
 		purged: w?.purged ?? false

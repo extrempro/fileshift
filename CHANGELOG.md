@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.64.0 · 06.12.2026 · Gegenprobe gegen falsche Listen
+
+- Beim Hochladen der Zusammenfassung aus Migration Manager prüft fileshift, ob dort genau die Liste des Bereichs angekommen ist: fehlende, fremde und doppelte Aufgaben sowie Aufgaben mit anderem Ziel. Das Ergebnis steht unter „Berichte“.
+- In der Checkliste sind „Erste Kopie“ und „Letzter Lauf“ erst erledigt, wenn die Gegenprobe passt.
+- Dateinamen mit Bereich, Datum und laufender Nummer; die Zusatzliste trägt „zusatz“ im Namen.
+- Die ganze Liste eines schon exportierten Bereichs gibt es ein zweites Mal nur mit Häkchen.
+
 ## 0.63.0 · 06.12.2026 · Umzugs-Checkliste je Bereich
 
 - Neuer Reiter „Umzug“ auf der Seite jedes Bereichs: alles, was die IT nach der Freigabe tut, als Checkliste in fünf Phasen (Bereitstellen, Kopieren, Umzugstag, Abschließen, Aufräumen).

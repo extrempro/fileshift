@@ -14,7 +14,16 @@ export const isConfirmKey = (v: unknown): v is ConfirmKey =>
 
 /** Wohin eine Aufgabe führt */
 export type TaskLink =
-	'teams' | 'export' | 'exportDiff' | 'lock' | 'scan' | 'ablage' | 'reports' | 'cleanup' | 'purge';
+	| 'teams'
+	| 'export'
+	| 'exportDiff'
+	| 'lock'
+	| 'scan'
+	| 'ablage'
+	| 'reports'
+	| 'cleanup'
+	| 'check'
+	| 'purge';
 
 /** auto: fileshift erkennt es · confirm: die IT bestätigt · phase: Stand weiterschalten ·
  * flow: eigene Seite Schritt für Schritt · date: Tag des Umzugs eintragen */
@@ -39,6 +48,10 @@ export interface ChecklistFacts {
 	membersPending: number | null;
 	/** Laut Abgleich ist alles angekommen */
 	reportsComplete: boolean;
+	/** Jüngste Gegenprobe mit einem Bericht aus Migration Manager */
+	reportCheck: { at: Date; clean: boolean } | null;
+	/** Seit wann der Schreibschutz steht */
+	lockedAt: Date | null;
 	/** Einträge der Nacharbeit am Ziel */
 	leftovers: number;
 	doneAt: Date | null;
@@ -108,6 +121,11 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 		...t
 	});
 	const due = purgeDueAt(f.doneAt);
+	// Für den letzten Lauf zählt nur ein Bericht nach dem Schreibschutz
+	const lastCheck =
+		f.reportCheck && f.lockedAt && f.reportCheck.at.getTime() > f.lockedAt.getTime()
+			? f.reportCheck
+			: null;
 
 	const drafts: { key: ChecklistPhase['key']; title: string; when: string; tasks: Draft[] }[] = [
 		{
@@ -161,11 +179,14 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 				}),
 				task({
 					key: 'first_copy',
-					title: 'Erste Kopie starten',
-					text: 'Kopiert alles. Weiter, sobald sie läuft.',
-					kind: 'confirm',
-					confirmKey: 'first_copy',
-					...confirmed('first_copy', rank >= 1)
+					title: 'Erste Kopie starten und Bericht hochladen',
+					text:
+						f.reportCheck && !f.reportCheck.clean
+							? 'Die Gegenprobe passt nicht: In Migration Manager fehlen Aufgaben, sind doppelt, fremd oder haben ein anderes Ziel. Sieh unter „Berichte“ nach.'
+							: 'Sobald die Kopie läuft, die Zusammenfassung aus Migration Manager hochladen. fileshift prüft, ob dort genau die Liste dieses Bereichs angekommen ist.',
+					kind: 'auto',
+					link: 'check',
+					...auto((f.reportCheck?.clean ?? false) || rank >= 1, 'Gegenprobe passt')
 				}),
 				task({
 					key: 'quiet',
@@ -226,11 +247,14 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 				}),
 				task({
 					key: 'last_run',
-					title: 'Letzter Lauf',
-					text: 'Alle Aufgaben in Migration Manager noch einmal, dazu die aus der Zusatzliste.',
-					kind: 'confirm',
-					confirmKey: 'last_run',
-					...confirmed('last_run', rank >= 3)
+					title: 'Letzter Lauf und Bericht hochladen',
+					text:
+						lastCheck && !lastCheck.clean
+							? 'Die Gegenprobe passt nicht. Sieh unter „Berichte“ nach, was in Migration Manager fehlt oder zu viel ist.'
+							: 'Alle Aufgaben in Migration Manager noch einmal, dazu die aus der Zusatzliste. Danach die Zusammenfassung hochladen; fileshift prüft sie gegen die Liste.',
+					kind: 'auto',
+					link: 'check',
+					...auto((lastCheck?.clean ?? false) || rank >= 3, 'Gegenprobe passt')
 				}),
 				task({
 					key: 'ablage',

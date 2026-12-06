@@ -596,6 +596,28 @@ export const writeLocks = pgTable('write_lock', {
 });
 
 /**
+ * Gegenprobe je importiertem Bericht von Migration Manager: passt das, was dort als Aufgaben
+ * angelegt ist, zur erwarteten Liste des Bereichs? Ergebnis siehe ReportCheck in
+ * src/lib/report-check.ts.
+ */
+export const reportChecks = pgTable(
+	'report_check',
+	{
+		id: id(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		result: jsonb('result').notNull(),
+		clean: boolean('clean').notNull(),
+		/** Aufgaben im Bericht */
+		tasks: integer('tasks').notNull(),
+		createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('report_check_area_idx').on(t.areaId, t.createdAt)]
+);
+
+/**
  * Aufgaben der Umzugs-Checkliste, die außerhalb von fileshift passieren (Läufe in Migration
  * Manager, Nacharbeit): Die IT bestätigt sie; fileshift merkt sich wer und wann.
  */

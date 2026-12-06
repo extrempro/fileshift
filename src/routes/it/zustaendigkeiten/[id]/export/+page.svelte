@@ -45,7 +45,7 @@
 		</p>
 	</div>
 	<div class="actions">
-		{#if p.ready}
+		{#if p.ready && !data.changes?.snapshot}
 			<a
 				class="btn"
 				href={resolve('/it/zustaendigkeiten/[id]/export/csv', { id })}
@@ -54,6 +54,26 @@
 			>
 				<Icon name="download" size={16} /> Datei herunterladen
 			</a>
+		{:else if p.ready}
+			<form
+				method="GET"
+				action={resolve('/it/zustaendigkeiten/[id]/export/csv', { id })}
+				data-sveltekit-reload
+				class="again"
+			>
+				<p class="small">
+					Schon heruntergeladen am {when(data.changes!.snapshot!.createdAt)}. Für Änderungen nimm
+					die Zusatzliste unten; die ganze Liste ein zweites Mal hochgeladen ergibt doppelte
+					Aufgaben.
+				</p>
+				<label class="check">
+					<input type="checkbox" name="nochmal" value="1" required />
+					Trotzdem die ganze Liste noch einmal (zum Beispiel für ein neues Projekt in Migration Manager)
+				</label>
+				<button class="btn btn-secondary" type="submit">
+					<Icon name="download" size={16} /> Ganze Liste herunterladen
+				</button>
+			</form>
 		{:else}
 			<Chip kind="stop" label="Export gesperrt" />
 		{/if}
@@ -451,5 +471,14 @@
 		gap: 8px;
 		align-items: center;
 		margin-top: 14px;
+	}
+	.again {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		max-width: 420px;
+	}
+	.again p {
+		margin: 0;
 	}
 </style>

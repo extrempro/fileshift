@@ -3,7 +3,7 @@
  * (docs/spec.md, Abschnitte 9 und 12). Die Dateien lädt die IT hoch; gespeichert werden
  * nur Zahlen je Aufgabe und die Fehler einzelner Dateien.
  */
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import {
 	parseFailureReport,
 	parseSummaryReport,
@@ -13,7 +13,21 @@ import {
 	type TaskVerdict
 } from '../migration-reports.ts';
 import { getDb } from './db/index.ts';
-import { folders, mappings, migrationReports, migrationTasks } from './db/schema.ts';
+import { uncJoin } from '../migration-csv.ts';
+import {
+	checkReport,
+	parseReportCheck,
+	reportCheckClean,
+	type ReportCheck
+} from '../report-check.ts';
+import {
+	folders,
+	mappings,
+	migrationReports,
+	migrationTasks,
+	reportChecks,
+	sources
+} from './db/schema.ts';
 import { areaExport } from './export-plan.ts';
 import { latestScanId } from './mappings.ts';
 
@@ -29,6 +43,8 @@ export type ImportResult =
 			/** Quellen aus der Datei, die zu keinem Ordner dieses Bereichs gehören (höchstens 10) */
 			unmatched: string[];
 			unmatchedCount: number;
+			/** Gegenprobe: passt der Bericht zur erwarteten Liste? (nur bei der Zusammenfassung) */
+			check?: ReportCheck;
 	  };
 
 /** Zeilen des Bereichs mit dem Quellpfad, wie er in der Datei für Migration Manager stand. */
@@ -82,7 +98,62 @@ export async function importSummary(
 				and(eq(mappings.id, row.mappingId), eq(mappings.status, done ? 'provisioned' : 'migrated'))
 			);
 	}
-	return { ok: true, matched, unmatched: unmatched.slice(0, 10), unmatchedCount: unmatched.length };
+	const check = await saveReportCheck(areaId, rows, parsed.rows, actor);
+	return {
+		ok: true,
+		matched,
+		unmatched: unmatched.slice(0, 10),
+		unmatchedCount: unmatched.length,
+		check
+	};
+}
+
+/**
+ * Gegenprobe zum Bericht speichern: Aufgaben im Bericht gegen die erwartete Liste des Bereichs.
+ * Aufgaben anderer Bereiche (gemeinsamer Upload) sind in Ordnung.
+ */
+async function saveReportCheck(
+	areaId: string,
+	rows: { source: string; site: string; folder: string }[],
+	tasks: { source: string; destination: string }[],
+	actor: string
+): Promise<ReportCheck> {
+	const db = getDb();
+	const others = await db
+		.select({ unc: sources.uncPath, path: mappings.sourcePath })
+		.from(mappings)
+		.innerJoin(sources, eq(sources.id, mappings.sourceId))
+		.where(and(isNotNull(mappings.areaId), ne(mappings.areaId, areaId)));
+	const check = checkReport(
+		rows.map((r) => ({ source: r.source, site: r.site, folder: r.folder })),
+		tasks,
+		others.map((o) => uncJoin(o.unc, o.path))
+	);
+	await db.insert(reportChecks).values({
+		areaId,
+		result: check,
+		clean: reportCheckClean(check),
+		tasks: tasks.length,
+		createdBy: actor
+	});
+	return check;
+}
+
+/** Die jüngste Gegenprobe eines Bereichs; null, wenn noch kein Bericht importiert ist. */
+export async function latestReportCheck(areaId: string) {
+	const [row] = await getDb()
+		.select()
+		.from(reportChecks)
+		.where(eq(reportChecks.areaId, areaId))
+		.orderBy(desc(reportChecks.createdAt))
+		.limit(1);
+	if (!row) return null;
+	return {
+		at: row.createdAt,
+		clean: row.clean,
+		tasks: row.tasks,
+		result: parseReportCheck(row.result)
+	};
 }
 
 /**

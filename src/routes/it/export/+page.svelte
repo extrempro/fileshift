@@ -57,7 +57,12 @@
 						</td>
 						<td class="num">{r.folders}</td>
 						<td>
-							{#if r.ready}
+							{#if r.ready && r.exportedAt}
+								<Chip kind="wait" label="schon exportiert" />
+								<span class="muted small">
+									am {new Date(r.exportedAt).toLocaleDateString('de-DE')}
+								</span>
+							{:else if r.ready}
 								<Chip kind="done" label="bereit" />
 							{:else}
 								<span class="muted small">noch nicht: {r.reason || 'es ist noch etwas offen'}</span>
@@ -75,6 +80,13 @@
 		</table>
 	</div>
 	<div class="pad">
+		{#if data.rows.some((r) => r.ready && r.exportedAt)}
+			<label class="check">
+				<input type="checkbox" name="nochmal" value="1" />
+				Auch Bereiche, die schon exportiert sind (ein zweites Mal hochgeladen ergibt doppelte Aufgaben;
+				für Änderungen gibt es je Bereich die Zusatzliste)
+			</label>
+		{/if}
 		<button class="btn" type="submit" disabled={ready.length === 0}>
 			Datei für die ausgewählten Bereiche herunterladen
 		</button>

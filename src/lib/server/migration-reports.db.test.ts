@@ -81,7 +81,20 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 			`Fremd,Success,${UNC}\\Einkauf,https://example.sharepoint.com/sites/Einkauf,1,1,1,0,1,0,1,0,pc-1,1,t3,,Standard`
 		].join('\r\n');
 		const r = await importSummary(ids.area, csv, ids.actor);
-		expect(r).toEqual({ ok: true, matched: 2, unmatched: [`${UNC}\\Einkauf`], unmatchedCount: 1 });
+		expect(r).toMatchObject({
+			ok: true,
+			matched: 2,
+			unmatched: [`${UNC}\\Einkauf`],
+			unmatchedCount: 1
+		});
+		// Gegenprobe: Die fremde Zeile gehört zu keinem Bereich; die Ziele zeigen auf die Site ohne Bibliothek und Ordner
+		if (!r?.ok) throw new Error('Import fehlgeschlagen');
+		expect(r.check?.unknown).toEqual([`${UNC}\\Einkauf`]);
+		expect(r.check?.missing).toEqual([]);
+		const { latestReportCheck } = await import('./migration-reports.ts');
+		const saved = (await latestReportCheck(ids.area))!;
+		expect(saved).toMatchObject({ clean: false, tasks: 3 });
+		expect(saved.result?.unknown).toEqual([`${UNC}\\Einkauf`]);
 		expect(await statuses()).toEqual(['migrated', 'provisioned']);
 		const v = (await areaReconciliation(ids.area))!;
 		expect(v.rows.map((x) => [x.verdict, x.task?.migrated, x.task?.notMigrated])).toEqual([

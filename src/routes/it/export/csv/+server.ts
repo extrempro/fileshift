@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { canSeeIt } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
-import { rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
+import { lastExports, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { areaExport, migrationCsvOf, type AreaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -21,6 +21,14 @@ export async function GET({ url, locals }) {
 			error(409, `Der Bereich „${plan.area.name}“ ist noch nicht bereit für den Export.`);
 		plans.push(plan);
 	}
+	const done = await lastExports(plans.map((p) => p.area.id));
+	if (done.size > 0 && url.searchParams.get('nochmal') !== '1') {
+		const names = plans.filter((p) => done.has(p.area.id)).map((p) => `„${p.area.name}“`);
+		error(
+			409,
+			`Schon exportiert: ${names.join(', ')}. Ein zweites Mal hochgeladen ergibt doppelte Aufgaben. Für Änderungen gibt es je Bereich die Zusatzliste; die ganze Liste noch einmal nur mit dem Häkchen.`
+		);
+	}
 	await audit({
 		accountId: locals.principal!.accountId,
 		action: 'export.mehrere_bereiche',
@@ -34,7 +42,7 @@ export async function GET({ url, locals }) {
 	return new Response(migrationCsvOf(plans), {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',
-			'Content-Disposition': `attachment; filename="migration-manager-${plans.length}-bereiche.csv"`,
+			'Content-Disposition': `attachment; filename="migration-manager-${plans.length}-bereiche-${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date())}.csv"`,
 			'Cache-Control': 'no-store'
 		}
 	});

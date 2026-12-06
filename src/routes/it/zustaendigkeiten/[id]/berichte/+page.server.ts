@@ -5,7 +5,8 @@ import {
 	importFailures,
 	importSummary,
 	areaFailures,
-	areaReconciliation
+	areaReconciliation,
+	latestReportCheck
 } from '#lib/server/migration-reports.ts';
 import { isUuid } from '#lib/server/report.ts';
 
@@ -14,12 +15,13 @@ const MAX_BYTES = 10 * 1024 * 1024;
 
 export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
-	const [view, failures] = await Promise.all([
+	const [view, failures, check] = await Promise.all([
 		areaReconciliation(params.id),
-		areaFailures(params.id)
+		areaFailures(params.id),
+		latestReportCheck(params.id)
 	]);
 	if (!view) error(404, 'Diesen Bereich gibt es nicht.');
-	return { view, failures, isAdmin: isItAdmin(locals.principal) };
+	return { view, failures, check, isAdmin: isItAdmin(locals.principal) };
 }
 
 /** Liest die hochgeladene Datei als Text; gibt eine Meldung zurück, wenn sie nicht passt. */
@@ -49,7 +51,18 @@ export const actions = {
 			action: 'bereich.bericht_importiert',
 			objectType: 'area',
 			objectId: params.id,
-			after: { kind: 'summary', matched: result.matched, unmatched: result.unmatchedCount }
+			after: {
+				kind: 'summary',
+				matched: result.matched,
+				unmatched: result.unmatchedCount,
+				checkClean: result.check
+					? result.check.missing.length +
+							result.check.unknown.length +
+							result.check.duplicates.length +
+							result.check.wrongTarget.length ===
+						0
+					: null
+			}
 		});
 		return { summaryResult: result };
 	},

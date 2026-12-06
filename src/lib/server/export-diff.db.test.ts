@@ -154,4 +154,18 @@ describe.skipIf(!testDbUrl)('Seit dem letzten Export', () => {
 			(await m.exportChanges(ids.fin, plan([{ path: 'Finanzen', folder: '' }])))!.scanBeforeLock
 		).toBe(true);
 	});
+
+	it('zählt Exporte und benennt die Dateien eindeutig', async () => {
+		const m = await import('./export-diff.ts');
+		expect(await m.exportCount(ids.fin)).toBe(1);
+		expect((await m.lastExports([ids.fin, '00000000-0000-4000-8000-000000000000'])).size).toBe(1);
+		expect(await m.lastExports([])).toEqual(new Map());
+		const day = new Date('2026-12-06T23:30:00Z');
+		expect(m.exportFileName('Finanzen & Co', 2, 'full', day)).toBe(
+			'migration-manager-Finanzen_Co-2026-12-07-2.csv'
+		);
+		expect(m.exportFileName('Einkauf', 3, 'delta', day)).toBe(
+			'migration-manager-Einkauf-2026-12-07-3-zusatz.csv'
+		);
+	});
 });

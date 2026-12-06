@@ -15,6 +15,8 @@ const base: ChecklistFacts = {
 	ablageDone: false,
 	membersPending: null,
 	reportsComplete: false,
+	reportCheck: null,
+	lockedAt: null,
 	leftovers: 0,
 	doneAt: null,
 	purged: false
@@ -47,10 +49,8 @@ describe('Umzugs-Checkliste', () => {
 		const g = {
 			...f,
 			exported: true,
-			confirmed: {
-				mm_scan: { at, by: 'Ina Beispiel' },
-				first_copy: { at, by: null }
-			}
+			confirmed: { mm_scan: { at, by: 'Ina Beispiel' } },
+			reportCheck: { at, clean: true }
 		};
 		expect(task(g, 'mm_scan').doneNote).toMatch(/^Bestätigt von Ina Beispiel am /);
 		expect(task(g, 'quiet')).toMatchObject({ actionable: true, phase: 'quiet', blocked: '' });
@@ -99,6 +99,29 @@ describe('Umzugs-Checkliste', () => {
 		expect(
 			buildChecklist({ ...f, purged: true }, after ? new Date('2027-08-01T10:00:00Z') : at)[4].state
 		).toBe('done');
+	});
+
+	it('hakt Kopie und letzten Lauf erst ab, wenn die Gegenprobe passt', () => {
+		const copy = { ...base, targetsReady: 3, cutoverDate: at, exported: true };
+		expect(task(copy, 'first_copy')).toMatchObject({ done: false, kind: 'auto', link: 'check' });
+		expect(task({ ...copy, reportCheck: { at, clean: false } }, 'first_copy').text).toContain(
+			'passt nicht'
+		);
+		expect(task({ ...copy, reportCheck: { at, clean: true } }, 'first_copy').done).toBe(true);
+		const day = { ...copy, phase: 'cutover' as const, writeLocked: true, lockedAt: at };
+		// Ein Bericht von vor dem Schreibschutz zählt für den letzten Lauf nicht
+		expect(
+			task({ ...day, reportCheck: { at: new Date(at.getTime() - 1000), clean: true } }, 'last_run')
+				.done
+		).toBe(false);
+		expect(
+			task({ ...day, reportCheck: { at: new Date(at.getTime() + 1000), clean: true } }, 'last_run')
+				.done
+		).toBe(true);
+		expect(
+			task({ ...day, reportCheck: { at: new Date(at.getTime() + 1000), clean: false } }, 'last_run')
+				.text
+		).toContain('passt nicht');
 	});
 
 	it('kennt nur die festen Aufgaben zum Bestätigen', () => {

@@ -42,6 +42,36 @@ export async function rememberExport(
 		.values({ areaId, rows, kind, scanId: await latestScanId(), createdBy: actor });
 }
 
+/** Wann die Bereiche zuletzt exportiert wurden (eine Abfrage für alle). */
+export async function lastExports(areaIds: string[]): Promise<Map<string, Date>> {
+	if (areaIds.length === 0) return new Map();
+	const rows = await getDb()
+		.select({ areaId: exportSnapshots.areaId, at: sql<Date>`max(${exportSnapshots.createdAt})` })
+		.from(exportSnapshots)
+		.where(inArray(exportSnapshots.areaId, areaIds))
+		.groupBy(exportSnapshots.areaId);
+	return new Map(rows.map((r) => [r.areaId, new Date(r.at)]));
+}
+
+/** Wie oft der Bereich schon exportiert wurde (ganze Listen und Zusatzlisten). */
+export async function exportCount(areaId: string): Promise<number> {
+	const [row] = await getDb()
+		.select({ n: sql<number>`count(*)::int` })
+		.from(exportSnapshots)
+		.where(eq(exportSnapshots.areaId, areaId));
+	return row?.n ?? 0;
+}
+
+/**
+ * Dateiname für Migration Manager: Bereich, Tag und laufende Nummer, damit eine alte Datei im
+ * Download-Ordner auffällt; die Zusatzliste trägt „zusatz“ im Namen.
+ */
+export function exportFileName(area: string, n: number, kind: 'full' | 'delta', now = new Date()) {
+	const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(now);
+	const name = area.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60);
+	return `migration-manager-${name}-${day}-${n}${kind === 'delta' ? '-zusatz' : ''}.csv`;
+}
+
 /** Der zuletzt gemerkte Export eines Bereichs; null, wenn es noch keinen gibt. */
 export async function latestSnapshot(areaId: string) {
 	const [row] = await getDb()

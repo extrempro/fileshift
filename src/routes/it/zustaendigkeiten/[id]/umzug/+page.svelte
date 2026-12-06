@@ -24,6 +24,7 @@
 		ablage: 'Schritt für Schritt öffnen',
 		reports: 'Berichte öffnen',
 		cleanup: 'Nacharbeit öffnen',
+		check: 'Zu „Berichte“',
 		purge: 'Schritt für Schritt öffnen'
 	};
 	const href = (link: TaskLink) => {
@@ -44,6 +45,8 @@
 				return resolve('/it/zustaendigkeiten/[id]/berichte', { id });
 			case 'cleanup':
 				return `${resolve('/it/zustaendigkeiten/[id]/export', { id })}#nacharbeit`;
+			case 'check':
+				return `${resolve('/it/zustaendigkeiten/[id]/berichte', { id })}#gegenprobe`;
 			case 'purge':
 				return resolve('/it/zustaendigkeiten/[id]/loeschen', { id });
 		}

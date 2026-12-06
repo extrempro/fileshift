@@ -57,6 +57,82 @@
 
 <PageGuide page="areaReports" href={resolve('/it/zustaendigkeiten/[id]', { id })} />
 
+<section class="card" id="gegenprobe">
+	<div class="card-head">
+		<h2>Gegenprobe: Liste in Migration Manager</h2>
+		{#if data.check}
+			<Chip
+				kind={data.check.clean ? 'done' : 'stop'}
+				label={data.check.clean ? 'passt' : 'passt nicht'}
+			/>
+		{/if}
+	</div>
+	{#if !data.check}
+		<p class="muted">
+			Noch kein Bericht. Lade nach der ersten Kopie die Zusammenfassung hoch: fileshift prüft, ob in
+			Migration Manager genau die Aufgaben dieses Bereichs mit den richtigen Zielen angelegt sind.
+		</p>
+	{:else}
+		{@const c = data.check.result}
+		<p class="muted small">
+			Bericht vom {new Date(data.check.at).toLocaleString('de-DE', {
+				dateStyle: 'short',
+				timeStyle: 'short'
+			})}
+			mit {data.check.tasks} Aufgaben{c && c.otherAreas > 0
+				? `, davon ${c.otherAreas} aus anderen Bereichen`
+				: ''}.
+		</p>
+		{#if data.check.clean}
+			<p class="note ok">Die Aufgaben in Migration Manager passen zur Liste des Bereichs.</p>
+		{:else if c}
+			{#if c.missing.length > 0}
+				<h3>Fehlen in Migration Manager ({c.missing.length})</h3>
+				<p class="muted small">
+					Nicht hochgeladen, etwa weil die Zusatzliste fehlt. Diese Ordner werden nicht kopiert.
+				</p>
+				<ul class="plain">
+					{#each c.missing as s (s)}<li class="mono">{s}</li>{/each}
+				</ul>
+			{/if}
+			{#if c.unknown.length > 0}
+				<h3>Gehören zu keinem Bereich ({c.unknown.length})</h3>
+				<p class="muted small">
+					Vermutlich aus einer alten Liste. Lösch diese Aufgaben in Migration Manager.
+				</p>
+				<ul class="plain">
+					{#each c.unknown as s (s)}<li class="mono">{s}</li>{/each}
+				</ul>
+			{/if}
+			{#if c.duplicates.length > 0}
+				<h3>Doppelt angelegt ({c.duplicates.length})</h3>
+				<p class="muted small">
+					Etwa weil die ganze Liste ein zweites Mal hochgeladen wurde. Lösch die überzähligen
+					Aufgaben.
+				</p>
+				<ul class="plain">
+					{#each c.duplicates as s (s)}<li class="mono">{s}</li>{/each}
+				</ul>
+			{/if}
+			{#if c.wrongTarget.length > 0}
+				<h3>Falsches Ziel ({c.wrongTarget.length})</h3>
+				<p class="muted small">
+					Die Aufgabe kopiert woandershin als geplant. Alte Aufgabe löschen, Zusatzliste hochladen.
+				</p>
+				<ul class="plain">
+					{#each c.wrongTarget as w (w.source)}
+						<li>
+							<span class="mono">{w.source}</span><br />
+							<span class="small">erwartet: <span class="mono">{w.expected}</span></span><br />
+							<span class="small">in Migration Manager: <span class="mono">{w.actual}</span></span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{/if}
+	{/if}
+</section>
+
 {#if data.isAdmin}
 	<section class="card">
 		<h2>Berichte hochladen</h2>
@@ -241,5 +317,18 @@
 	}
 	td .mono {
 		word-break: break-all;
+	}
+	#gegenprobe h3 {
+		margin: 14px 0 4px;
+		font-size: 15px;
+	}
+	.plain {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		overflow-wrap: anywhere;
 	}
 </style>
