@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.67.0 · 07.12.2026 · Einführung zum Durchblättern
+
+- „So läuft der Umzug“ ist jetzt eine Einführung in fünf Teilen zum Blättern: worum es geht, dein Bereich, die fünf Schritte, was danach passiert, Hilfe.
+- Sie zeigt echte Angaben des Bereichs: Ordner und wohin sie kommen, die Frist mit verbleibenden Tagen und was in den Schritten noch offen ist.
+- Kurze Animationen laufen einmal; wer im System weniger Bewegung eingestellt hat, sieht sie nicht.
+- Die Texte zum Ablauf sind genauer: In der Vorbereitung sollen nur die Ordner aus Schritt 1 nicht umbenannt oder verschoben werden. Die Ruhephase heißt für Verantwortliche „Kopieren“, und der Umzugstag sagt, dass das Laufwerk ab morgens schreibgeschützt ist.
+
 ## 0.66.0 · 07.12.2026 · Struktur prüfen ruhiger
 
 - „1. Struktur prüfen“ zeigt die Ordner als eine Liste je Team, Archiv und Ablage. Die eigene Vorschau „So sieht es in Teams aus“ entfällt.

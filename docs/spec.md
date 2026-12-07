@@ -31,19 +31,19 @@ Alle Namen, Pfade und Adressen in diesem Dokument sind Platzhalter (z. B. `nas-a
 
 ## 2. Begriffe
 
-| Begriff                    | Bedeutung                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Quelle**                 | eine Freigabe auf der NAS, z. B. `\\nas-a\abteilungen`                                                         |
-| **Scan**                   | vollständiger Lauf über alle Quellen; Ergebnis ist ein Schnappschuss mit Datum                                 |
-| **Fund**                   | Ergebnis einer Prüfregel für eine Datei oder einen Ordner (Blocker, Warnung, ausgeschlossen)                   |
-| **Mapping-Zeile**          | Zuordnung eines Quellordners zu Ziel-Team, Kanal und Zielordner; entspricht einer Aufgabe in Migration Manager |
-| **Bereich**                | Bündel von Mapping-Zeilen mit gemeinsamer Zuständigkeit, z. B. „Finanzen“                                      |
-| **Gemeinsamer Bereich**    | Bereich, der mehreren Abteilungen gehört (typisch: Transferordner); je Abteilung eine verantwortliche Person   |
-| **Verantwortliche Person** | prüft und gibt den Bereich frei; wird später Besitzer des Teams                                                |
-| **Vertretung**             | darf im Bereich alles außer der Freigabe                                                                       |
-| **Stichtag**               | Tag, an dem die Quelle schreibgeschützt wird und der letzte Lauf stattfindet                                   |
-| **Ruhephase**              | Zeit zwischen Erstkopie und Stichtag; Umbenennen, Verschieben, Löschen sollen unterbleiben                     |
-| **Sonderdaten-Freigabe**   | neue Freigabe auf der NAS für Dateien, die nicht nach Teams umziehen                                           |
+| Begriff                    | Bedeutung                                                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Quelle**                 | eine Freigabe auf der NAS, z. B. `\\nas-a\abteilungen`                                                                      |
+| **Scan**                   | vollständiger Lauf über alle Quellen; Ergebnis ist ein Schnappschuss mit Datum                                              |
+| **Fund**                   | Ergebnis einer Prüfregel für eine Datei oder einen Ordner (Blocker, Warnung, ausgeschlossen)                                |
+| **Mapping-Zeile**          | Zuordnung eines Quellordners zu Ziel-Team, Kanal und Zielordner; entspricht einer Aufgabe in Migration Manager              |
+| **Bereich**                | Bündel von Mapping-Zeilen mit gemeinsamer Zuständigkeit, z. B. „Finanzen“                                                   |
+| **Gemeinsamer Bereich**    | Bereich, der mehreren Abteilungen gehört (typisch: Transferordner); je Abteilung eine verantwortliche Person                |
+| **Verantwortliche Person** | prüft und gibt den Bereich frei; wird später Besitzer des Teams                                                             |
+| **Vertretung**             | darf im Bereich alles außer der Freigabe                                                                                    |
+| **Stichtag**               | Tag, an dem die Quelle schreibgeschützt wird und der letzte Lauf stattfindet                                                |
+| **Ruhephase**              | Zeit zwischen Erstkopie und Stichtag; Umbenennen, Verschieben, Löschen sollen unterbleiben (für Verantwortliche „Kopieren“) |
+| **Sonderdaten-Freigabe**   | neue Freigabe auf der NAS für Dateien, die nicht nach Teams umziehen                                                        |
 
 ---
 
@@ -267,7 +267,7 @@ Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben:
 
 Erklärungen für die Verantwortlichen:
 
-- **„So läuft der Umzug“** öffnet sich beim ersten Besuch und bleibt über den Kopf erreichbar: was passiert, die fünf Schritte, wann was passiert (Vorbereitung, Ruhephase, Umzug, danach), was nicht nach Teams umzieht, Begriffe, Hilfe. Dass die Seite gesehen wurde, merkt sich ein Cookie ohne Personenbezug.
+- **„So läuft der Umzug“ (Einführung, seit 0.67.0)** öffnet sich beim ersten Besuch und bleibt über den Kopf erreichbar. Fünf Teile zum Blättern: (1) Worum es geht, mit einer Grafik, in der bis zu drei echte Ordner des Bereichs in ihre Kanäle wandern; (2) Dein Bereich: Rolle, Zahl der Ordner und wohin sie kommen, Frist mit verbleibenden Tagen, die andere zuständige Person, „Was auf dich wartet“ aus dem Stand der Schritte 1 bis 4; (3) die fünf Schritte; (4) Zeitleiste Vorbereitung · Kopieren · Umzugstag · Danach mit dem, was in jeder Phase auf dem Laufwerk erlaubt ist, und aufklappbar, was nicht nach Teams umzieht; (5) Hilfe, Ansprechperson und aufklappbar die Begriffe. Punkte, „Zurück“, „Weiter“, Pfeiltasten; „Überspringen“, Esc und der letzte Knopf führen zum ersten offenen Schritt. Beim Blättern springt der Fokus auf die Überschrift. Animationen laufen einmal und entfallen bei „Bewegung reduzieren“. Ohne JavaScript stehen die fünf Teile untereinander. Dass die Seite gesehen wurde, merkt sich ein Cookie ohne Personenbezug, einmal je Person und Browser, nicht je Bereich. Für Verantwortliche heißt die Ruhephase „Kopieren“; in der Vorbereitung gilt nur, die Ordner aus Schritt 1 nicht umzubenennen oder zu verschieben.
 - **Jeder Schritt** hat einen aufklappbaren Kasten „Warum fragen wir das, und was passiert danach?“. Schritt 4 erklärt zusätzlich, was jede Entscheidung bedeutet.
 - **Führung durch die Schritte**: Oben auf jeder Schrittseite steht in einem Kasten, was hier zu tun ist, woran man erkennt, dass der Schritt fertig ist, und der Stand. Ist der Schritt fertig, führt eine Schaltfläche zum ersten noch offenen Schritt, zuletzt zur Freigabe. Unten auf jeder Schrittseite stehen „Zurück“ und „Weiter“. In der Schrittleiste ist die aktuelle Seite mit „Du bist hier“ markiert. Die Reihenfolge ist empfohlen, aber nicht erzwungen; freigeben geht erst, wenn die Schritte 1 bis 4 fertig sind.
 - **„IT um Hilfe bitten“** steht unter jedem Schritt und führt auf die Seite „Hilfe von der IT“: Bitte zu einem Schritt oder allgemein, dazu alle Bitten des Bereichs mit den Antworten. Die Bitte ist eine Rückfrage der Art „Hilfe“ mit dem Bezug `step:<Nr>` (0 = allgemein).

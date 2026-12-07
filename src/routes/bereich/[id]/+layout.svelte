@@ -190,8 +190,8 @@
 	</ol>
 </nav>
 
-{#if here?.nr === 1}
-	<!-- Schritt 1 zeigt den Stand selbst im Kopf über der Liste -->
+{#if here?.nr === 1 || onIntro}
+	<!-- Schritt 1 zeigt den Stand selbst im Kopf über der Liste; die Einführung führt selbst weiter -->
 {:else if guide}
 	<StepGuide {guide} {hrefs} />
 {:else if next && !data.locked}

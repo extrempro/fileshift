@@ -101,12 +101,12 @@ export const TERMS: { term: string; meaning: string }[] = [
 		meaning: 'Du sagst der IT: So soll der Bereich umziehen. Erst danach legt die IT die Teams an.'
 	},
 	{
-		term: 'Ruhephase',
+		term: 'Kopieren',
 		meaning:
-			'Die Tage vor dem Umzug, in denen die IT eure Dateien schon einmal kopiert. Ihr arbeitet weiter, benennt aber nichts mehr um.'
+			'Die Zeit vor dem Umzugstag, in der die IT eure Dateien schon kopiert. Ihr arbeitet weiter, benennt aber nichts mehr um.'
 	},
 	{
-		term: 'Tag des Umzugs',
+		term: 'Umzugstag',
 		meaning:
 			'Ab diesem Tag arbeitet ihr in Teams. Auf dem Laufwerk lässt sich dann nichts mehr ändern.'
 	}
@@ -126,22 +126,23 @@ export const TIMELINE: TimelinePhase[] = [
 		key: 'preparation',
 		label: 'Vorbereitung',
 		what: 'Du gehst die fünf Schritte durch und gibst frei. Danach legt die IT die Teams an.',
+		// Nur die zugeordneten Ordner tragen die Zuordnung; alles darunter ist vor der Kopie egal
 		allowed:
-			'Ihr arbeitet auf dem Laufwerk wie immer. Umbenennen und Löschen sind erlaubt. Bitte keine Ordner oder Dateien an eine andere Stelle verschieben.'
+			'Ihr arbeitet wie immer. Nur die Ordner aus Schritt 1 bitte nicht umbenennen oder verschieben.'
 	},
 	{
 		key: 'quiet',
-		label: 'Ruhephase',
-		what: 'Die IT kopiert eure Dateien zum ersten Mal an den neuen Ort.',
+		label: 'Kopieren',
+		what: 'Die IT kopiert eure Dateien an den neuen Ort und holt Änderungen bis zum Umzugstag nach.',
 		allowed:
-			'Weiterarbeiten ja. Bitte nichts mehr umbenennen, verschieben oder löschen. Und noch nicht in Teams arbeiten.'
+			'Ihr arbeitet weiter, noch nicht in Teams. Bitte nichts umbenennen, verschieben oder löschen: Umbenanntes und Verschobenes liegt sonst doppelt in Teams, Gelöschtes ist dort wieder da.'
 	},
 	{
 		key: 'cutover',
-		label: 'Tag des Umzugs',
-		what: 'Die letzten Änderungen werden nachgeholt, und alle bekommen ihren Zugriff in Teams.',
+		label: 'Umzugstag',
+		what: 'Ab morgens ist das Laufwerk schreibgeschützt. Die IT holt die letzten Änderungen nach, danach bekommen alle ihren Zugriff in Teams.',
 		allowed:
-			'Ab jetzt arbeitet ihr in Teams. Auf dem Laufwerk könnt ihr noch nachsehen, aber nichts mehr ändern.'
+			'Sobald die IT fertig ist, arbeitet ihr in Teams. Plant an dem Tag nichts, was nicht warten kann. Auf dem Laufwerk könnt ihr danach noch nachsehen.'
 	},
 	{
 		key: 'done',

@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { daysLeftText, daysUntil, targetsText, waiting, type IntroFacts } from './intro.ts';
+
+const facts = (f: Partial<IntroFacts>): IntroFacts => ({
+	folders: 0,
+	teams: 0,
+	archives: 0,
+	share: 0,
+	examples: [],
+	...f
+});
+
+describe('targetsText', () => {
+	it('nennt Teams, Archive und Ablage in natürlicher Reihenfolge', () => {
+		expect(targetsText(facts({ teams: 2, archives: 1 }))).toBe('kommen in 2 Teams und ein Archiv');
+		expect(targetsText(facts({ teams: 1 }))).toBe('kommen in ein Team');
+		expect(targetsText(facts({ teams: 1, archives: 2, share: 3 }))).toBe(
+			'kommen in ein Team, 2 Archive und die Ablage außerhalb von Teams'
+		);
+		expect(targetsText(facts({}))).toBe('');
+	});
+});
+
+describe('daysUntil', () => {
+	const now = new Date(2026, 11, 7, 23, 30);
+	it('zählt Kalendertage, nicht Stunden', () => {
+		expect(daysUntil(new Date(2026, 11, 8, 0, 10), now)).toBe(1);
+		expect(daysUntil(new Date(2026, 11, 7, 8, 0), now)).toBe(0);
+		expect(daysUntil(new Date(2027, 0, 5), now)).toBe(29);
+	});
+	it('beschreibt den Abstand in Worten', () => {
+		expect(daysLeftText(new Date(2026, 11, 8), now)).toBe('noch 1 Tag');
+		expect(daysLeftText(new Date(2026, 11, 15), now)).toBe('noch 8 Tage');
+		expect(daysLeftText(new Date(2026, 11, 7), now)).toBe('heute');
+		expect(daysLeftText(new Date(2026, 11, 6), now)).toBe('seit gestern vorbei');
+		expect(daysLeftText(new Date(2026, 11, 1), now)).toBe('seit 6 Tagen vorbei');
+	});
+});
+
+describe('waiting', () => {
+	it('zeigt je offenem Schritt den Stand und fertige als erledigt', () => {
+		const w = waiting(
+			[
+				{ nr: 1, ok: false, detail: '3 von 10 Ordnern bestätigt' },
+				{ nr: 2, ok: true, detail: 'Nichts zu tun' },
+				{ nr: 3, ok: false, detail: '5 Personen sind noch offen' },
+				{ nr: 4, ok: true, detail: '' },
+				{ nr: 5, ok: false, detail: 'noch nicht möglich' }
+			],
+			{ 1: 'Struktur prüfen', 2: 'Dateien bereinigen', 3: 'Zugriff bestätigen', 4: 'Sonderfälle' }
+		);
+		expect(w).toEqual([
+			{ nr: 1, label: 'Struktur prüfen', text: '3 von 10 Ordnern bestätigt', done: false },
+			{ nr: 2, label: 'Dateien bereinigen', text: 'erledigt', done: true },
+			{ nr: 3, label: 'Zugriff bestätigen', text: '5 Personen sind noch offen', done: false },
+			{ nr: 4, label: 'Sonderfälle', text: 'erledigt', done: true }
+		]);
+	});
+});
