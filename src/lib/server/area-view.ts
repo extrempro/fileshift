@@ -90,7 +90,7 @@ export async function confirmMapping(areaId: string, mappingId: string) {
 	return row ?? null;
 }
 
-/** „Alles passt“: bestätigt alle Zeilen ohne offenen Änderungswunsch. */
+/** „Alles passt“: bestätigt alle Zeilen ohne offenen oder beantworteten Änderungswunsch. */
 export async function confirmAll(areaId: string) {
 	return getDb()
 		.update(mappings)
@@ -99,8 +99,9 @@ export async function confirmAll(areaId: string) {
 			and(
 				eq(mappings.areaId, areaId),
 				eq(mappings.status, 'draft'),
+				// Offene Wünsche und Antworten der IT entscheidet die Person einzeln
 				sql`not exists (select 1 from request r where r.area_id = ${areaId} and r.kind = 'change'
-					and r.status = 'open' and r.reference = "mapping"."id"::text)`
+					and r.status in ('open', 'answered') and r.reference = "mapping"."id"::text)`
 			)
 		)
 		.returning({ id: mappings.id });

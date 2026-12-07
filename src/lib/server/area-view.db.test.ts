@@ -117,7 +117,8 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Struktur prüfen', () => {
 		const row = (await v.areaStructure(ids.area))[1];
 		expect(row.openWish).toBe(false);
 		expect(row.wishes[0]).toMatchObject({ answer: 'Machen wir.', status: 'answered' });
-		// jetzt lässt sich die Zeile bestätigen
+		// „Alle passen“ nimmt eine Antwort der IT nicht mit, die Person entscheidet einzeln
+		expect(await v.confirmAll(ids.area)).toEqual([]);
 		expect(await v.confirmMapping(ids.area, ids.m2)).not.toBeNull();
 
 		expect(await r.closeRequest(ids.wish)).toMatchObject({ status: 'closed' });
