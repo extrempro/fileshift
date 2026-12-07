@@ -15,6 +15,11 @@ export interface ChecklistStep {
 	label: string;
 	ok: boolean;
 	detail: string;
+	/**
+	 * Was der Bereich in diesem Schritt noch tun muss, als Zahl mit kurzem Text („8“ und
+	 * „Einträge bereinigen“). null, wenn nichts offen ist oder die IT am Zug ist.
+	 */
+	todo: { count: number; text: string } | null;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -31,6 +36,7 @@ export async function areaChecklist(areaId: string) {
 	const structure = structureProgress(rows);
 	const access = accessProgress(spaces);
 	const blockers = (findings?.blockers ?? 0) + (findings?.unreadable ?? 0);
+	const todo = (count: number, text: string) => (count > 0 ? { count, text } : null);
 	const steps: ChecklistStep[] = [
 		{
 			nr: 1,
@@ -39,7 +45,8 @@ export async function areaChecklist(areaId: string) {
 			detail:
 				structure.total === 0
 					? 'Die IT hat noch keine Ordner eingetragen.'
-					: `${structure.agreed} von ${plural(structure.total, 'Ordner', 'Ordnern')} bestätigt`
+					: `${structure.agreed} von ${plural(structure.total, 'Ordner', 'Ordnern')} bestätigt`,
+			todo: todo(structure.total - structure.agreed, 'Ordner prüfen')
 		},
 		{
 			nr: 2,
@@ -59,7 +66,9 @@ export async function areaChecklist(areaId: string) {
 									: ''
 							]
 								.filter(Boolean)
-								.join(' · ')
+								.join(' · '),
+			// Was nicht geprüft werden konnte, klärt die IT; das zählt hier nicht mit
+			todo: todo(findings?.blockers ?? 0, 'Einträge bereinigen')
 		},
 		{
 			nr: 3,
@@ -73,7 +82,13 @@ export async function areaChecklist(areaId: string) {
 						? `${plural(access.pending, 'Person ist', 'Personen sind')} noch offen`
 						: access.withoutOwner > 0
 							? `An ${plural(access.withoutOwner, 'Ort', 'Orten')} fehlt ein Besitzer`
-							: `${plural(access.people, 'Person', 'Personen')} entschieden`
+							: `${plural(access.people, 'Person', 'Personen')} entschieden`,
+			todo:
+				spaces.length === 0
+					? null
+					: access.pending > 0
+						? todo(access.pending, 'Personen bestätigen')
+						: todo(access.withoutOwner, 'Besitzer festlegen')
 		},
 		{
 			nr: 4,
@@ -86,7 +101,11 @@ export async function areaChecklist(areaId: string) {
 						? `${plural(special.progress.pendingGroups, 'Gruppe ist', 'Gruppen sind')} noch offen`
 						: special.progress.pendingRights > 0
 							? `Zugriff außerhalb von Teams: ${plural(special.progress.pendingRights, 'Person', 'Personen')} offen`
-							: `${plural(special.progress.groups, 'Gruppe', 'Gruppen')} entschieden`
+							: `${plural(special.progress.groups, 'Gruppe', 'Gruppen')} entschieden`,
+			todo:
+				special.progress.pendingGroups > 0
+					? todo(special.progress.pendingGroups, 'Sonderfälle entscheiden')
+					: todo(special.progress.pendingRights, 'Personen für die Ablage festlegen')
 		}
 	];
 	return { steps, ready: steps.every((s) => s.ok), blockers };

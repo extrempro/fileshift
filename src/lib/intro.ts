@@ -45,19 +45,28 @@ export function daysLeftText(day: Date, now: Date): string {
 	return d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`;
 }
 
-/** „Was auf dich wartet“: je Schritt 1 bis 4 der Stand, ein fertiger Schritt als erledigt. */
+/**
+ * „Was auf dich wartet“: je Schritt 1 bis 4 die offene Zahl mit kurzem Text („8 Einträge
+ * bereinigen“), ein fertiger Schritt als erledigt. Ohne Zahl (die IT ist am Zug, oder es gibt
+ * noch nichts zu prüfen) steht der Satz aus der Schrittleiste da.
+ */
 export function waiting(
-	steps: { nr: number; ok: boolean; detail: string }[],
-	labels: Record<number, string>
-): { nr: number; label: string; text: string; done: boolean }[] {
+	steps: {
+		nr: number;
+		ok: boolean;
+		detail: string;
+		todo?: { count: number; text: string } | null;
+	}[]
+): { nr: number; count: number | null; text: string; done: boolean }[] {
 	return steps
 		.filter((s) => s.nr >= 1 && s.nr <= 4)
-		.map((s) => ({
-			nr: s.nr,
-			label: labels[s.nr] ?? '',
-			text: s.ok ? 'erledigt' : s.detail,
-			done: s.ok
-		}));
+		.map((s) =>
+			s.ok
+				? { nr: s.nr, count: null, text: 'erledigt', done: true }
+				: s.todo
+					? { nr: s.nr, count: s.todo.count, text: s.todo.text, done: false }
+					: { nr: s.nr, count: null, text: s.detail, done: false }
+		);
 }
 
 export const INTRO_PARTS = [

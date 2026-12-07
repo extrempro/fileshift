@@ -97,6 +97,9 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Freigeben', () => {
 		let c = await areaChecklist(ids.area);
 		expect(c.steps.map((s) => s.ok)).toEqual([false, false, false, false]);
 		expect(c.ready).toBe(false);
+		// Je Schritt die offene Zahl für „Was auf dich wartet“
+		expect(c.steps[0].todo).toMatchObject({ text: 'Ordner prüfen' });
+		expect(c.steps[1].todo).toEqual({ count: 1, text: 'Einträge bereinigen' });
 		expect(await releaseArea(ids.area, ids.ina)).toBe('not-ready');
 
 		await confirmAll(ids.area);
@@ -106,6 +109,8 @@ describe.skipIf(!testDbUrl)('Bereichsansicht: Freigeben', () => {
 		// Sonderfall „bleibt auf dem Laufwerk“: Rechte für lea noch offen; Blocker noch da
 		expect(c.steps.map((s) => s.ok)).toEqual([true, false, true, false]);
 		expect(c.steps[1].detail).toContain('1 Eintrag muss');
+		expect(c.steps[0].todo).toBeNull();
+		expect(c.steps[3].todo).toEqual({ count: 1, text: 'Personen für die Ablage festlegen' });
 
 		const { saveShareRights } = await import('./area-special.ts');
 		await saveShareRights(ids.area, new Map([[ids.lea, 'read']]));

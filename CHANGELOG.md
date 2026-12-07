@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.69.1 · 07.12.2026 · „Was auf dich wartet“ zeigt Zahlen
+
+- In der Einführung steht unter „Was auf dich wartet“ je Schritt die offene Zahl mit kurzem Text, etwa „6 Ordner prüfen“ oder „5 Personen bestätigen“. Erledigte Schritte haben ein Häkchen. Einträge, die die IT klären muss, zählen nicht mit.
+
 ## 0.69.0 · 07.12.2026 · Einführung erklärt Teams und seine Grenzen
 
 - Die Einführung „So läuft der Umzug“ hat zwei neue Teile: „Teams kurz erklärt“ mit einer Grafik (Team als Haus, Kanäle als Zimmer) und den wichtigsten Begriffen, und „Was Teams nicht kann“ mit den Grenzen (400 Zeichen, verbotene Zeichen und Namen, 250 GB je Datei, schwierige Dateitypen, Rechte je Kanal) und dem Schritt, in dem sie den Bereich betreffen.
