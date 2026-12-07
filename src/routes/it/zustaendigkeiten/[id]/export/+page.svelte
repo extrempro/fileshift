@@ -45,7 +45,9 @@
 		</p>
 	</div>
 	<div class="actions">
-		{#if p.ready && !data.changes?.snapshot}
+		{#if p.ready && data.staleScan}
+			<Chip kind="stop" label="Scan zu alt" />
+		{:else if p.ready && !data.changes?.snapshot}
 			<a
 				class="btn"
 				href={resolve('/it/zustaendigkeiten/[id]/export/csv', { id })}
@@ -87,6 +89,13 @@
 	<p class="note bad" role="status">
 		{p.storageProblem} Schaff Platz, erhöhe das Kontingent oder ordne große Ordner einem Archiv oder der
 		neuen Ablage zu.
+	</p>
+{/if}
+
+{#if p.ready && data.staleScan}
+	<p class="note warn" role="status">
+		{data.staleScan}
+		<a href={resolve('/it/pruefbericht')}>Zum Prüfbericht</a>
 	</p>
 {/if}
 
@@ -319,14 +328,29 @@
 	</div>
 	<p>
 		Migration Manager kopiert jeden Ordner vollständig und kann einzelne Unterordner oder Dateien
-		nicht auslassen. Was nicht an dieses Ziel gehört, wird deshalb mitkopiert und muss dort wieder
-		entfernt werden, bevor die Mitglieder am Stichtag Zugriff bekommen.
+		nicht auslassen. Was nicht an dieses Ziel gehört, wird deshalb mitkopiert. Außerdem löscht
+		Migration Manager am Ziel nichts: Was der Bereich seit der ersten Kopie gelöscht, umbenannt oder
+		verschoben hat, liegt dort noch in der alten Form. Beides wird nach dem letzten Lauf entfernt,
+		bevor die Mitglieder Zugriff bekommen.
+	</p>
+	<p class="muted small">
+		{#if data.baseline}
+			Dateiliste von der ersten Kopie: Scan vom {when(
+				data.baseline.scannedAt ?? data.baseline.createdAt
+			)},
+			{data.baseline.entries.toLocaleString('de-DE')} Ordner und Dateien.
+		{:else}
+			Die Dateiliste von der ersten Kopie hält fileshift beim ersten Herunterladen der Liste fest.
+		{/if}
+		{#if p.baselineTruncated}
+			Es gibt mehr Abweichungen, als auf einmal gezeigt werden; nach dem Entfernen kommen die
+			nächsten.
+		{/if}
 	</p>
 	{#if data.leftoverCount > 0}
 		<p class="muted small">
 			{data.leftoverFolders}
-			Ordner mit eigenem Ziel oder Verbleib, {data.leftoverCount - data.leftoverFolders} einzelne Dateien
-			aus Schritt 4.
+			Ordner, {data.leftoverCount - data.leftoverFolders} einzelne Dateien.
 			{#if data.leftoverCount > p.leftovers.length}Gezeigt sind die ersten {p.leftovers
 					.length}.{/if}
 		</p>

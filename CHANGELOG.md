@@ -8,6 +8,13 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.68.0 · 07.12.2026 · Am Ziel aufräumen, was seit der ersten Kopie wegfiel
+
+- Beim ersten Herunterladen der Liste für Migration Manager hält fileshift die Dateiliste des Bereichs fest. Dafür darf der letzte Scan höchstens einen Tag alt sein.
+- Was der Bereich danach löscht, umbenennt oder verschiebt, steht in der Nacharbeit am Ziel und wird dort wie die übrige Nacharbeit über Graph entfernt, nach Bestätigung und in den Papierkorb.
+- In der Checkliste steht die Nacharbeit jetzt am Umzugstag nach dem letzten Lauf und vor dem Freischalten der Mitglieder.
+- Verantwortliche lesen in der Einführung und nach der Freigabe: Ihr arbeitet bis zum Umzugstag normal weiter, nur die Ordner aus Schritt 1 bitte nicht umbenennen oder verschieben. Für Bereiche, die schon vorher kopiert wurden, bleibt die alte Bitte.
+
 ## 0.67.0 · 07.12.2026 · Einführung zum Durchblättern
 
 - „So läuft der Umzug“ ist jetzt eine Einführung in fünf Teilen zum Blättern: worum es geht, dein Bereich, die fünf Schritte, was danach passiert, Hilfe.

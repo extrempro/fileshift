@@ -22,6 +22,7 @@ describe.skipIf(!testDbUrl)('Seit dem letzten Export', () => {
 		})),
 		skipped: [],
 		leftovers: [],
+		baselineTruncated: false,
 		storageProblem: null,
 		ready
 	});

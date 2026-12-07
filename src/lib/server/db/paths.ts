@@ -5,7 +5,7 @@
  */
 import { sql, type SQL } from 'drizzle-orm';
 
-type Table = 'finding' | 'folder';
+type Table = 'finding' | 'folder' | 'file';
 
 /** Der Ordner selbst oder etwas darunter. „0“ ist das Zeichen nach „/“. */
 export function within(table: Table, path: string): SQL {

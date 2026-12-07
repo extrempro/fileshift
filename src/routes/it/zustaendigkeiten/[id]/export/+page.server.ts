@@ -6,6 +6,7 @@ import { CLEANUP_PHASES, cleanupArea } from '#lib/server/cleanup.ts';
 import { exportChanges, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { saveLibraryName, areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { baselineOf, freshScanProblem, lastDoneScan } from '#lib/server/baseline.ts';
 
 /** So viele Einträge der Nacharbeit zeigt die Seite; alle stehen in der Liste. */
 const SHOWN = 25;
@@ -14,9 +15,18 @@ export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const plan = await areaExport(params.id);
 	if (!plan) error(404, 'Diesen Bereich gibt es nicht.');
-	const changes = await exportChanges(params.id, plan);
+	const [changes, baseline, scan] = await Promise.all([
+		exportChanges(params.id, plan),
+		baselineOf(params.id),
+		lastDoneScan()
+	]);
 	return {
 		changes,
+		/** Dateiliste von der ersten Kopie: Grundlage für „seit der ersten Kopie gelöscht“ */
+		baseline: baseline
+			? { scannedAt: baseline.scannedAt, entries: baseline.entries, createdAt: baseline.createdAt }
+			: null,
+		staleScan: freshScanProblem(baseline, scan),
 		plan: { ...plan, leftovers: plan.leftovers.slice(0, SHOWN) },
 		leftoverCount: plan.leftovers.length,
 		leftoverFolders: plan.leftovers.filter((l) => l.kind === 'folder').length,

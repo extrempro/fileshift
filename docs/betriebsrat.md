@@ -1,6 +1,6 @@
 # fileshift – Unterlage für den Betriebsrat
 
-Stand: 03.12.2026 · Diese Unterlage beschreibt, welche Daten fileshift verarbeitet und wofür.
+Stand: 07.12.2026 · Diese Unterlage beschreibt, welche Daten fileshift verarbeitet und wofür.
 
 ## Wozu dient fileshift?
 
@@ -13,14 +13,15 @@ fileshift unterstützt den Umzug der Abteilungs- und Transferlaufwerke nach Micr
 
 ## Welche Daten verarbeitet fileshift?
 
-| Daten                                                                      | Herkunft                     | Zweck                                                                            |
-| -------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
-| Name, Anmeldename, Abteilung, Kennung im Verzeichnis                       | Entra ID / Active Directory  | Anmeldung, Zuordnung von Rechten, Vorschläge für Team-Mitglieder                 |
-| Ordner- und Dateinamen, Größe, Änderungsdatum                              | Laufwerke der NAS            | Analyse, Prüfung, Planung des Umzugs                                             |
-| Bisherige Zugriffsrechte auf Ordner                                        | Laufwerke der NAS            | Vorschläge, wer im neuen Team Zugriff bekommt und wer verantwortlich sein könnte |
-| Mitgliedschaften in den Gruppen, über die die Zugriffsrechte vergeben sind | Active Directory             | Vorschläge, wer im neuen Team Zugriff bekommt                                    |
-| Zuständigkeiten: wer für welchen Bereich verantwortlich ist oder vertritt  | Eingaben der IT in fileshift | Die richtigen Personen entscheiden über ihre Ordner                              |
-| Entscheidungen, Freigaben, Rückfragen                                      | Eingaben in fileshift        | Nachvollziehbarkeit des Umzugs                                                   |
+| Daten                                                                                                     | Herkunft                     | Zweck                                                                                                         |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Name, Anmeldename, Abteilung, Kennung im Verzeichnis                                                      | Entra ID / Active Directory  | Anmeldung, Zuordnung von Rechten, Vorschläge für Team-Mitglieder                                              |
+| Ordner- und Dateinamen, Größe, Änderungsdatum                                                             | Laufwerke der NAS            | Analyse, Prüfung, Planung des Umzugs                                                                          |
+| Bisherige Zugriffsrechte auf Ordner                                                                       | Laufwerke der NAS            | Vorschläge, wer im neuen Team Zugriff bekommt und wer verantwortlich sein könnte                              |
+| Mitgliedschaften in den Gruppen, über die die Zugriffsrechte vergeben sind                                | Active Directory             | Vorschläge, wer im neuen Team Zugriff bekommt                                                                 |
+| Zuständigkeiten: wer für welchen Bereich verantwortlich ist oder vertritt                                 | Eingaben der IT in fileshift | Die richtigen Personen entscheiden über ihre Ordner                                                           |
+| Entscheidungen, Freigaben, Rückfragen                                                                     | Eingaben in fileshift        | Nachvollziehbarkeit des Umzugs                                                                                |
+| Liste der Ordner und Dateien eines Bereichs bei der ersten Kopie (Pfad, Kennnummer der Datei auf der NAS) | Scan der Laufwerke           | Am Ziel entfernen, was seitdem gelöscht oder umbenannt wurde; gelöscht, sobald die alten Ordner gelöscht sind |
 
 Für Dateien, die nicht nach Teams umziehen, schreibt fileshift ein Skript für die NAS. Der Zugriff läuft über zwei Gruppen je Bereich im Active Directory; fileshift zeigt der IT-Verwaltung, welche Personen laut Entscheidung des Bereichs in welche Gruppe gehören. Das Skript selbst enthält nur die Gruppennamen und legt im Ordner des Bereichs eine Liesmich-Datei mit den Namen der Verantwortlichen ab. Das Skript sieht nur die IT-Verwaltung.
 

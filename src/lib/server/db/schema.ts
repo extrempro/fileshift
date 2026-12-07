@@ -205,7 +205,9 @@ export const files = pgTable(
 	},
 	(t) => [
 		uniqueIndex('file_scan_path_idx').on(t.scanId, t.sourceId, t.path),
-		index('file_inode_idx').on(t.sourceId, t.inode)
+		index('file_inode_idx').on(t.sourceId, t.inode),
+		// „alle Dateien unter diesem Ordner“: siehe db/paths.ts
+		index('file_scan_pathc_idx').on(t.scanId, t.sourceId, sql`${t.path} collate "C"`)
 	]
 );
 
@@ -633,6 +635,41 @@ export const moveConfirmations = pgTable(
 		confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [primaryKey({ columns: [t.areaId, t.task] })]
+);
+
+/**
+ * Dateiliste eines Bereichs beim ersten Export (docs/spec.md, „Ruhephasen-Verstöße und
+ * Bereinigung“): Was danach in der Quelle fehlt, wurde gelöscht, umbenannt oder verschoben und
+ * liegt am Ziel noch in der alten Form. Nur Pfade und Inodes, keine Inhalte und keine Personen.
+ */
+export const copyBaselines = pgTable('copy_baseline', {
+	areaId: uuid('area_id')
+		.primaryKey()
+		.references(() => areas.id, { onDelete: 'cascade' }),
+	scanId: uuid('scan_id').references(() => scans.id, { onDelete: 'set null' }),
+	/** Ende des Scans, auf dem die Liste beruht */
+	scannedAt: timestamp('scanned_at', { withTimezone: true }),
+	entries: integer('entries').notNull().default(0),
+	createdAt: createdAt()
+});
+
+export const baselineEntries = pgTable(
+	'baseline_entry',
+	{
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		sourceId: uuid('source_id')
+			.notNull()
+			.references(() => sources.id, { onDelete: 'cascade' }),
+		path: text('path').notNull(),
+		isFolder: boolean('is_folder').notNull(),
+		inode: bigint('inode', { mode: 'bigint' })
+	},
+	(t) => [
+		uniqueIndex('baseline_entry_path_idx').on(t.areaId, t.sourceId, t.path),
+		index('baseline_entry_inode_idx').on(t.areaId, t.sourceId, t.inode)
+	]
 );
 
 /**

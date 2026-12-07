@@ -10,6 +10,7 @@ import {
 } from '#lib/server/export-diff.ts';
 import { migrationCsv, areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { baselineOf, freshScanProblem, lastDoneScan, takeBaseline } from '#lib/server/baseline.ts';
 
 /** Datei für den Massen-Upload in Migration Manager; gesperrt, solange etwas offen ist. */
 export async function GET({ params, locals, url }) {
@@ -26,6 +27,9 @@ export async function GET({ params, locals, url }) {
 			`Diese Liste hast du am ${before.createdAt.toLocaleDateString('de-DE')} schon heruntergeladen. Für Änderungen gibt es die Zusatzliste unter „Seit dem letzten Export“; die ganze Liste noch einmal nur mit dem Häkchen auf der Exportseite.`
 		);
 	}
+	// Die erste Liste hält die Dateiliste fest; dafür muss der Scan frisch sein
+	const stale = freshScanProblem(await baselineOf(plan.area.id), await lastDoneScan());
+	if (stale) error(409, stale);
 	const n = (await exportCount(plan.area.id)) + 1;
 	await audit({
 		accountId: locals.principal!.accountId,
@@ -36,6 +40,7 @@ export async function GET({ params, locals, url }) {
 	});
 	// Merken, was in der Datei steht: Am Tag des Umzugs vergleicht fileshift damit
 	await rememberExport(plan.area.id, snapshotRowsOf(plan), 'full', locals.principal!.accountId);
+	await takeBaseline(plan.area.id);
 	return new Response(migrationCsv(plan), {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',

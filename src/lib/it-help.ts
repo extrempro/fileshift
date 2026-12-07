@@ -79,7 +79,7 @@ export const IT_GUIDE: Record<ItPage, ItGuide> = {
 		targetLabel: 'Zur Übersicht'
 	},
 	areaExport: {
-		task: 'Prüf die Zeilen, lade die Datei herunter und lade sie in Migration Manager unter „Massen-Upload“ hoch. Starte dort die erste Kopie.',
+		task: 'Prüf die Zeilen, lade die Datei herunter und lade sie in Migration Manager unter „Massen-Upload“ hoch. Starte dort die erste Kopie. Für den ersten Download darf der Scan höchstens einen Tag alt sein.',
 		doneWhen: 'Die erste Kopie läuft in Migration Manager.',
 		then: 'Setz beim Bereich den Stand auf „Ruhephase“.',
 		target: 'area',

@@ -103,7 +103,7 @@ export const TERMS: { term: string; meaning: string }[] = [
 	{
 		term: 'Kopieren',
 		meaning:
-			'Die Zeit vor dem Umzugstag, in der die IT eure Dateien schon kopiert. Ihr arbeitet weiter, benennt aber nichts mehr um.'
+			'Die Zeit vor dem Umzugstag, in der die IT eure Dateien schon kopiert und Änderungen nachholt. Ihr arbeitet weiter.'
 	},
 	{
 		term: 'Umzugstag',
@@ -134,8 +134,9 @@ export const TIMELINE: TimelinePhase[] = [
 		key: 'quiet',
 		label: 'Kopieren',
 		what: 'Die IT kopiert eure Dateien an den neuen Ort und holt Änderungen bis zum Umzugstag nach.',
+		// Die IT räumt am Ziel auf, was seit der ersten Kopie gelöscht oder umbenannt wurde
 		allowed:
-			'Ihr arbeitet weiter, noch nicht in Teams. Bitte nichts umbenennen, verschieben oder löschen: Umbenanntes und Verschobenes liegt sonst doppelt in Teams, Gelöschtes ist dort wieder da.'
+			'Ihr arbeitet ganz normal weiter, noch nicht in Teams. Nur die Ordner aus Schritt 1 bitte nicht umbenennen oder verschieben.'
 	},
 	{
 		key: 'cutover',
@@ -151,6 +152,13 @@ export const TIMELINE: TimelinePhase[] = [
 		allowed: 'Eure Dateien findest du in Teams im Kanal unter „Dateien“.'
 	}
 ];
+
+/**
+ * Für Bereiche, die vor der Dateiliste von der ersten Kopie (0.68.0) kopiert wurden: Dort kann
+ * die IT Gelöschtes und Umbenanntes am Ziel nicht aufräumen, also gilt die alte Bitte.
+ */
+export const QUIET_ALLOWED_WITHOUT_CLEANUP =
+	'Ihr arbeitet weiter, noch nicht in Teams. Bitte nichts umbenennen, verschieben oder löschen: Umbenanntes und Verschobenes liegt sonst doppelt in Teams, Gelöschtes ist dort wieder da.';
 
 /** Was nicht nach Teams umzieht, in einfachen Worten. */
 export const NOT_MOVING: { title: string; text: string }[] = [

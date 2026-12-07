@@ -4,6 +4,7 @@ import { audit } from '#lib/server/audit.ts';
 import { lastExports, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { areaExport, migrationCsvOf, type AreaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { baselineOf, freshScanProblem, lastDoneScan, takeBaseline } from '#lib/server/baseline.ts';
 
 const MAX_AREAS = 50;
 
@@ -29,6 +30,11 @@ export async function GET({ url, locals }) {
 			`Schon exportiert: ${names.join(', ')}. Ein zweites Mal hochgeladen ergibt doppelte Aufgaben. Für Änderungen gibt es je Bereich die Zusatzliste; die ganze Liste noch einmal nur mit dem Häkchen.`
 		);
 	}
+	const scan = await lastDoneScan();
+	for (const plan of plans) {
+		const stale = freshScanProblem(await baselineOf(plan.area.id), scan);
+		if (stale) error(409, `„${plan.area.name}“: ${stale}`);
+	}
 	await audit({
 		accountId: locals.principal!.accountId,
 		action: 'export.mehrere_bereiche',
@@ -37,8 +43,10 @@ export async function GET({ url, locals }) {
 			rows: plans.reduce((n, p) => n + p.rows.length, 0)
 		}
 	});
-	for (const plan of plans)
+	for (const plan of plans) {
 		await rememberExport(plan.area.id, snapshotRowsOf(plan), 'full', locals.principal!.accountId);
+		await takeBaseline(plan.area.id);
+	}
 	return new Response(migrationCsvOf(plans), {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',

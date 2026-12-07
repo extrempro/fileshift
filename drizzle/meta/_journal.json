@@ -211,6 +211,13 @@
       "when": 1796578803096,
       "tag": "0029_gegenprobe",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796674762039,
+      "tag": "0030_aufraeumen_ziel",
+      "breakpoints": true
     }
   ]
 }

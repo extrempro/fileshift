@@ -17,6 +17,7 @@ import {
 	type PurgeState
 } from '../purge.ts';
 import { isBelow } from '../setup.ts';
+import { dropBaseline } from './baseline.ts';
 import { getDb } from './db/index.ts';
 import { areas, mappings, writeLocks } from './db/schema.ts';
 
@@ -203,7 +204,11 @@ export async function submitPurgeResult(
 	const now = new Date();
 	if (mode === 'probe') await save(areaId, { purgeProbeAt: now }, actor);
 	else if (mode === 'delete') await save(areaId, { purgedAt: now, purgeCheckedAt: null }, actor);
-	else await save(areaId, { purgeCheckedAt: now }, actor);
+	else {
+		await save(areaId, { purgeCheckedAt: now }, actor);
+		// Die alten Ordner sind weg: Die Dateiliste von der ersten Kopie braucht niemand mehr
+		await dropBaseline(areaId);
+	}
 	return { ok: true };
 }
 

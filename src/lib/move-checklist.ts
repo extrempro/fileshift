@@ -176,7 +176,7 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 				task({
 					key: 'export',
 					title: 'Liste für Migration Manager herunterladen',
-					text: 'In Migration Manager unter „Massen-Upload“ hochladen. fileshift merkt sich, was darin steht.',
+					text: 'In Migration Manager unter „Massen-Upload“ hochladen. fileshift merkt sich, was darin steht, und hält die Dateiliste fest; der Scan darf dafür höchstens einen Tag alt sein.',
 					kind: 'auto',
 					link: 'export',
 					...auto(f.exported || rank >= 1)
@@ -285,6 +285,20 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 					)
 				}),
 				task({
+					key: 'cleanup',
+					title: 'Nacharbeit am Ziel entfernen',
+					text:
+						f.leftovers > 0
+							? `${f.leftovers} ${f.leftovers === 1 ? 'Eintrag liegt' : 'Einträge liegen'} am Ziel, ${f.leftovers === 1 ? 'gehört' : 'gehören'} aber nicht dorthin: mitkopiert oder seit der ersten Kopie gelöscht, umbenannt oder verschoben. Nach dem letzten Lauf entfernen und hier bestätigen.`
+							: started
+								? 'Am Ziel liegt nichts, was nicht dorthin gehört.'
+								: 'Steht nach der Freigabe fest.',
+					kind: f.leftovers > 0 ? 'confirm' : 'auto',
+					link: f.leftovers > 0 ? 'cleanup' : null,
+					confirmKey: f.leftovers > 0 ? 'cleanup' : null,
+					...(f.leftovers > 0 ? confirmed('cleanup', rank >= 3) : auto(started, 'Nicht nötig'))
+				}),
+				task({
 					key: 'members',
 					title: 'Mitglieder freischalten',
 					text:
@@ -311,20 +325,6 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 					kind: 'flow',
 					link: 'reports',
 					...auto(f.reportsComplete || rank >= 3)
-				}),
-				task({
-					key: 'cleanup',
-					title: 'Nacharbeit am Ziel entfernen',
-					text:
-						f.leftovers > 0
-							? `${f.leftovers} ${f.leftovers === 1 ? 'Eintrag wurde' : 'Einträge wurden'} mitkopiert, gehören aber nicht dorthin. Entfernen und hier bestätigen.`
-							: started
-								? 'Es wurde nichts mitkopiert, was nicht dorthin gehört.'
-								: 'Steht nach der Freigabe fest.',
-					kind: f.leftovers > 0 ? 'confirm' : 'auto',
-					link: f.leftovers > 0 ? 'cleanup' : null,
-					confirmKey: f.leftovers > 0 ? 'cleanup' : null,
-					...(f.leftovers > 0 ? confirmed('cleanup', rank >= 3) : auto(started, 'Nicht nötig'))
 				}),
 				task({
 					key: 'done',

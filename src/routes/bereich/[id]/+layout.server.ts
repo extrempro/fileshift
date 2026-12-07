@@ -5,6 +5,7 @@ import { areaRole } from '#lib/server/auth/access.ts';
 import { loadHelpTexts } from '#lib/server/help-texts.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { moveOfArea } from '#lib/server/move.ts';
+import { cleanupPossible } from '#lib/server/baseline.ts';
 import { myAreas } from '#lib/server/my-areas.ts';
 
 export async function load({ params, locals }) {
@@ -12,11 +13,12 @@ export async function load({ params, locals }) {
 	if (!isUuid(params.id) || !role) error(403, 'Kein Zugriff auf diesen Bereich.');
 	const area = await getArea(params.id);
 	if (!area) error(404, 'Bereich nicht gefunden.');
-	const [state, move, checklist, help] = await Promise.all([
+	const [state, move, checklist, help, cleanup] = await Promise.all([
 		releaseState(params.id),
 		moveOfArea(params.id),
 		areaChecklist(params.id),
-		loadHelpTexts()
+		loadHelpTexts(),
+		cleanupPossible(params.id)
 	]);
 	// Wer mehrere Bereiche hat, sieht sie als Reiter: Stand je Bereich, dieser hier frisch
 	const memberships = locals.principal?.areas ?? [];
@@ -33,6 +35,8 @@ export async function load({ params, locals }) {
 		move,
 
 		help,
+		/** Räumt die IT am Ziel auf, was seit der ersten Kopie gelöscht oder umbenannt wird? */
+		cleanup,
 		// Stand der Schritte für die Schrittleiste und „Als Nächstes“
 		steps: checklist.steps.map((c) => ({ nr: c.nr, ok: c.ok, detail: c.detail })),
 		ready: checklist.ready,

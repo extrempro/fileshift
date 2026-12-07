@@ -3,6 +3,7 @@
 	import { stay } from '#lib/forms.ts';
 	import Why from '#lib/components/Why.svelte';
 	import { resolve } from '$app/paths';
+	import { QUIET_ALLOWED_WITHOUT_CLEANUP } from '#lib/area-help.ts';
 	let { data, form } = $props();
 	const id = $derived(data.area.id);
 	const links = $derived({
@@ -112,12 +113,14 @@
 				Dateien kommen erst mit dem Umzug.
 			</li>
 			<li>
-				<strong>Ruhephase.</strong> Wenige Tage vor dem Umzug kopiert die IT eure Dateien zum ersten Mal.
-				Ihr arbeitet auf dem Laufwerk weiter, benennt dort aber nichts mehr um und verschiebt und löscht
-				nichts.
+				<strong>Kopieren.</strong> Vor dem Umzugstag kopiert die IT eure Dateien und holt Änderungen
+				nach. {data.cleanup
+					? 'Ihr arbeitet auf dem Laufwerk ganz normal weiter; nur die Ordner aus Schritt 1 bitte nicht umbenennen oder verschieben.'
+					: QUIET_ALLOWED_WITHOUT_CLEANUP}
 			</li>
 			<li>
-				<strong>Tag des Umzugs.</strong> Alle bekommen ihren Zugriff. Ab dann arbeitet ihr in Teams.
+				<strong>Umzugstag.</strong> Ab morgens ist das Laufwerk schreibgeschützt. Sobald die IT fertig
+				ist, bekommen alle ihren Zugriff, und ihr arbeitet in Teams.
 			</li>
 		</ol>
 	</section>

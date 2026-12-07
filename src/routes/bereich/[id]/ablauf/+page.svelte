@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
 	import {
+		QUIET_ALLOWED_WITHOUT_CLEANUP,
 		STEP_HELP,
 		TERMS,
 		TIMELINE,
@@ -234,7 +235,11 @@
 				<h2 class="rise d1" tabindex="-1" bind:this={headings[3]}>
 					Nach deiner Freigabe übernimmt die IT
 				</h2>
-				<p class="lead rise d2">Ihr arbeitet weiter wie immer, bis die IT kopiert.</p>
+				<p class="lead rise d2">
+					{data.cleanup
+						? 'Ihr arbeitet bis zum Umzugstag fast ganz normal weiter.'
+						: 'Ihr arbeitet weiter wie immer, bis die IT kopiert.'}
+				</p>
 				<svg viewBox="0 0 640 40" class="graph timeline-graph" aria-hidden="true">
 					<!-- Je Phase ein Punkt über dem Anfang ihrer Spalte -->
 					<line x1="12" y1="20" x2="492" y2="20" class="line draw" />
@@ -255,7 +260,9 @@
 							<p class="strong">{t.label}{t.key === current ? ' · jetzt' : ''}</p>
 							<p class="when small">{when(t.key)}</p>
 							<p class="small">{t.what}</p>
-							<p class="muted small">{t.allowed}</p>
+							<p class="muted small">
+								{t.key === 'quiet' && !data.cleanup ? QUIET_ALLOWED_WITHOUT_CLEANUP : t.allowed}
+							</p>
 						</li>
 					{/each}
 				</ol>

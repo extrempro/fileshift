@@ -25,6 +25,7 @@ import {
 	uncJoin,
 	validateLibraryName
 } from '../migration-csv.ts';
+import { baselineChanges } from './baseline.ts';
 import { areaFindingGroups } from './area-view.ts';
 import { within } from './db/paths.ts';
 import { getDb } from './db/index.ts';
@@ -98,6 +99,8 @@ export interface AreaExport {
 	rows: ExportRow[];
 	skipped: SkippedRow[];
 	leftovers: Leftover[];
+	/** Die Dateiliste von der ersten Kopie hat mehr Abweichungen, als auf einmal gezeigt werden */
+	baselineTruncated: boolean;
 	/** Reicht der Platz in SharePoint nicht, steht hier warum; sonst null */
 	storageProblem: string | null;
 	ready: boolean;
@@ -119,6 +122,7 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 		rows: [],
 		skipped: [],
 		leftovers: [],
+		baselineTruncated: false,
 		storageProblem: null,
 		ready: false
 	};
@@ -271,6 +275,27 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 			add(parent, f.path, 'file', `${SPECIAL_RULES[f.rule].title}: ${reasonOf(decision)}`);
 		}
 	}
+	// Nacharbeit 3: seit der ersten Kopie in der Quelle gelöscht, umbenannt oder verschoben
+	let baselineTruncated = false;
+	if (scanId) {
+		const { changes, truncated } = await baselineChanges(area.id, scanId);
+		baselineTruncated = truncated;
+		for (const c of changes) {
+			const candidates = bySource(c.sourceId);
+			// Fehlt ein zugeordneter Ordner selbst, ist die Zuordnung kaputt, nicht das Ziel zu leeren
+			if (candidates.some((r) => r.sourcePath === c.path)) continue;
+			const parent = nearest(c.path, candidates);
+			if (!parent || parent.areaId !== area.id) continue;
+			add(
+				parent,
+				c.path,
+				c.isFolder ? 'folder' : 'file',
+				c.nowAt
+					? `Seit der ersten Kopie umbenannt oder verschoben (jetzt: ${c.nowAt})`
+					: 'Seit der ersten Kopie gelöscht'
+			);
+		}
+	}
 	// Was in einem Ordner liegt, der schon auf der Liste steht, nicht noch einmal nennen
 	const folders = leftovers.filter((l) => l.kind === 'folder');
 	const unique = leftovers.filter(
@@ -299,6 +324,7 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 		rows,
 		skipped,
 		leftovers: unique,
+		baselineTruncated,
 		storageProblem,
 		ready: rows.length > 0 && rows.every((r) => r.problems.length === 0) && storageProblem === null
 	};
