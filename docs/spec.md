@@ -1,6 +1,6 @@
 # fileshift – Spezifikation
 
-Stand: 02.12.2026 · Status: Entwurf zur Durchsicht
+Stand: 07.12.2026 · Status: Entwurf zur Durchsicht
 
 fileshift ist eine selbst gehostete Web-Anwendung, die die Migration von Abteilungs- und Transferlaufwerken einer Synology-NAS nach Microsoft Teams/SharePoint plant, steuert und kontrolliert. Die eigentliche Datenübertragung übernimmt Microsoft Migration Manager; fileshift liefert Analyse, Planung, Abstimmung mit den Fachbereichen, Teams-Anlage, Export und Nachkontrolle.
 
@@ -267,7 +267,7 @@ Eigene, vereinfachte Oberfläche ohne IT-Navigation und ohne Fachbegriffe. Oben:
 
 Erklärungen für die Verantwortlichen:
 
-- **„So läuft der Umzug“ (Einführung, seit 0.67.0)** öffnet sich beim ersten Besuch und bleibt über den Kopf erreichbar. Sieben Teile zum Blättern (seit 0.69.0; vorher fünf): (1) Worum es geht, mit einer Grafik, in der bis zu drei echte Ordner des Bereichs in ihre Kanäle wandern; (2) Teams kurz erklärt: das Team als Haus mit Kanälen als Zimmern, ein privater Kanal, Archiv und Ablage außerhalb von Teams als Grafik, darunter Team, Kanal, privater Kanal, Besitzer und Mitglied, Archiv und Ablage in je einem Satz; (3) Was Teams nicht kann: 400 Zeichen für den ganzen Weg, verbotene Zeichen und Namen, 250 GB je Datei, Dateitypen, die in Teams schlecht laufen, Rechte je Kanal statt je Ordner, jeweils mit dem Schritt, in dem es den Bereich betrifft; die Werte sind dieselben wie in der Prüfung (`src/lib/intro.ts`); (4) Dein Bereich: Rolle, Zahl der Ordner und wohin sie kommen, Frist mit verbleibenden Tagen, die andere zuständige Person, „Was auf dich wartet“ aus dem Stand der Schritte 1 bis 4, je Schritt mit offener Zahl und kurzem Text (Ordner prüfen, Einträge bereinigen, Personen bestätigen oder Besitzer festlegen, Sonderfälle entscheiden oder Personen für die Ablage festlegen; seit 0.69.1), erledigte Schritte mit Häkchen; Einträge, die die IT klären muss, zählen nicht mit; (5) die fünf Schritte; (6) Zeitleiste Vorbereitung · Kopieren · Umzugstag · Danach mit dem, was in jeder Phase auf dem Laufwerk erlaubt ist, und aufklappbar, was nicht nach Teams umzieht; (7) Hilfe, Ansprechperson und aufklappbar alle Begriffe zum Nachschlagen. Punkte, „Zurück“, „Weiter“, Pfeiltasten; „Überspringen“, Esc und der letzte Knopf führen zum ersten offenen Schritt. Beim Blättern springt der Fokus auf die Überschrift. Animationen laufen einmal und entfallen bei „Bewegung reduzieren“. Ohne JavaScript stehen die fünf Teile untereinander. Dass die Seite gesehen wurde, merkt sich ein Cookie ohne Personenbezug, einmal je Person und Browser, nicht je Bereich. Für Verantwortliche heißt die Ruhephase „Kopieren“. In Vorbereitung und Kopieren gilt nur, die Ordner aus Schritt 1 nicht umzubenennen oder zu verschieben, weil an ihren Pfaden Zuordnung, Aufgabe in Migration Manager und Schreibschutz hängen; alles darunter darf sich ändern, die IT räumt es am Ziel auf (seit 0.68.0). Für einen Bereich, dessen erste Liste vor 0.68.0 heruntergeladen wurde, gibt es keine Dateiliste von der ersten Kopie; dort zeigen Einführung und Freigabeseite die alte Bitte (nichts umbenennen, verschieben oder löschen).
+- **„So läuft der Umzug“ (Einführung, seit 0.67.0)** öffnet sich beim ersten Besuch und bleibt über den Kopf erreichbar. Sieben Teile zum Blättern (seit 0.69.0; vorher fünf): (1) Worum es geht, mit einer Grafik, in der bis zu drei echte Ordner des Bereichs in ihre Kanäle wandern; (2) Teams kurz erklärt: das Team als Haus mit Kanälen als Zimmern, ein privater Kanal, Archiv und Ablage außerhalb von Teams als Grafik, darunter Team, Kanal, privater Kanal, Besitzer und Mitglied, Archiv und Ablage in je einem Satz; (3) Was Teams nicht kann: 400 Zeichen für den ganzen Weg, verbotene Zeichen und Namen, 250 GB je Datei, Dateitypen, die in Teams schlecht laufen, Rechte je Kanal statt je Ordner, jeweils mit dem Schritt, in dem es den Bereich betrifft; die Werte sind dieselben wie in der Prüfung (`src/lib/intro.ts`); (4) Dein Bereich: Rolle, Zahl der Ordner und wohin sie kommen, Frist mit verbleibenden Tagen, die andere zuständige Person, „Was auf dich wartet“ aus dem Stand der Schritte 1 bis 4, je Schritt mit offener Zahl und kurzem Text (Ordner prüfen, Einträge bereinigen, Personen bestätigen oder Besitzer festlegen, Sonderfälle entscheiden oder Personen für die Ablage festlegen; seit 0.69.1), erledigte Schritte mit Häkchen; Einträge, die die IT klären muss, zählen nicht mit; (5) die fünf Schritte; (6) Zeitleiste Vorbereitung · Kopieren · Umzugstag · Danach mit dem, was in jeder Phase auf dem Laufwerk erlaubt ist, und aufklappbar, was nicht nach Teams umzieht; (7) Hilfe, Ansprechperson und aufklappbar alle Begriffe zum Nachschlagen. Punkte, „Zurück“, „Weiter“, Pfeiltasten; „Überspringen“, Esc und der letzte Knopf führen zum ersten offenen Schritt. Beim Blättern springt der Fokus auf die Überschrift. Animationen laufen einmal und entfallen bei „Bewegung reduzieren“. Ohne JavaScript stehen die sieben Teile untereinander. Dass die Seite gesehen wurde, merkt sich ein Cookie ohne Personenbezug, einmal je Person und Browser, nicht je Bereich. Für Verantwortliche heißt die Ruhephase „Kopieren“. In Vorbereitung und Kopieren gilt nur, die Ordner aus Schritt 1 nicht umzubenennen oder zu verschieben, weil an ihren Pfaden Zuordnung, Aufgabe in Migration Manager und Schreibschutz hängen; alles darunter darf sich ändern, die IT räumt es am Ziel auf (seit 0.68.0). Für einen Bereich, dessen erste Liste vor 0.68.0 heruntergeladen wurde, gibt es keine Dateiliste von der ersten Kopie; dort zeigen Einführung und Freigabeseite die alte Bitte (nichts umbenennen, verschieben oder löschen).
 - **Jeder Schritt** hat einen aufklappbaren Kasten „Warum fragen wir das, und was passiert danach?“. Schritt 4 erklärt zusätzlich, was jede Entscheidung bedeutet.
 - **Führung durch die Schritte**: Oben auf jeder Schrittseite steht in einem Kasten, was hier zu tun ist, woran man erkennt, dass der Schritt fertig ist, und der Stand. Ist der Schritt fertig, führt eine Schaltfläche zum ersten noch offenen Schritt, zuletzt zur Freigabe. Unten auf jeder Schrittseite stehen „Zurück“ und „Weiter“. In der Schrittleiste ist die aktuelle Seite mit „Du bist hier“ markiert. Die Reihenfolge ist empfohlen, aber nicht erzwungen; freigeben geht erst, wenn die Schritte 1 bis 4 fertig sind.
 - **„IT um Hilfe bitten“** steht unter jedem Schritt und führt auf die Seite „Hilfe von der IT“: Bitte zu einem Schritt oder allgemein, dazu alle Bitten des Bereichs mit den Antworten. Die Bitte ist eine Rückfrage der Art „Hilfe“ mit dem Bezug `step:<Nr>` (0 = allgemein).
@@ -447,8 +447,8 @@ Umgesetzt seit 0.68.0 (`src/lib/server/baseline.ts`).
 4. Scan-Lauf in Migration Manager (nur prüfen)
 5. Erstkopie, Beginn der Ruhephase
 6. Delta-Läufe bis zum Stichtag
-7. Stichtag: Snapshot der Quelle, Quelle schreibgeschützt, neuer Scan und Vergleich mit dem Export (Zusatzliste), letzter vollständiger Lauf, Sonderdaten verschieben, Mitglieder in Teams freischalten
-8. Berichte importieren, Bereinigungsliste bestätigen, Abgleich, Bereich abschließen
+7. Stichtag: Snapshot der Quelle, Quelle schreibgeschützt, neuer Scan und Vergleich mit dem Export (Zusatzliste), letzter vollständiger Lauf, Sonderdaten verschieben, Nacharbeit am Ziel entfernen, Mitglieder in Teams freischalten
+8. Berichte importieren, Abgleich, Bereich abschließen
 
 ---
 
@@ -506,7 +506,7 @@ fileshift schlägt je Gruppe eine Entscheidung vor; dass die IT eigene Standard-
 - **Fehlerliste** („ItemFailureReport.csv“, je Aufgabe): Zuordnung zum tiefsten Ordner des Bereichs, in dem die Datei liegt; der jüngste Bericht ersetzt die Fehler dieses Ordners.
 - Einordnung der Fehler nach Stichwörtern in Kategorie und Meldung, weil Microsoft die möglichen Werte nicht nennt: **vorübergehend** (Datei in Benutzung, Zeitüberschreitung, Drosselung) → der nächste Lauf wiederholt es; **dauerhaft** (Name, Pfad, Größe, Berechtigung) → jemand muss etwas ändern; alles andere **unklar**.
 - **Abgleich** je Ordner: Dateien laut letztem Scan, Soll und Ist laut Bericht, Fehler nach Art, Urteil (umgezogen, mit Fehlern, läuft noch, kein Bericht). Die Zahl aus dem Scan dient nur dem Vergleich.
-- Noch offen: Aufgaben aus dauerhaften Fehlern für den Bereich, Abschluss des Bereichs aus dem Abgleich, Bereinigungsliste aus Verstößen in der Ruhephase.
+- Noch offen: Aufgaben aus dauerhaften Fehlern für den Bereich, Abschluss des Bereichs aus dem Abgleich. (Was der Bereich in der Ruhephase löscht oder umbenennt, räumt seit 0.68.0 die Nacharbeit am Ziel auf.)
 
 ---
 
@@ -526,7 +526,7 @@ App-Registrierung `fileshift`, Anmeldung per Zertifikat. Vor der Umsetzung gegen
 | Team-Mitglieder setzen                              | `TeamMember.ReadWrite.All`                                                            |
 | Mitglieder von Archiven (am Stichtag)               | `GroupMember.ReadWrite.All`                                                           |
 | Adressen der Dateiordner lesen (optional)           | `Files.Read.All`; ohne sie Eingabe von Hand                                           |
-| Nacharbeit und Bereinigungsliste am Ziel entfernen  | `Sites.Selected` mit Schreibrecht je Site (in Erprobung), sonst `Files.ReadWrite.All` |
+| Nacharbeit am Ziel entfernen                        | `Sites.Selected` mit Schreibrecht je Site (in Erprobung), sonst `Files.ReadWrite.All` |
 | Speicherverbrauch abfragen (optional)               | `Reports.Read.All`; ohne sie Eingabe von Hand                                         |
 | E-Mails versenden (Einladungen, Erinnerungen)       | `Mail.Send`, eingeschränkt auf ein Funktionspostfach per Exchange-Zugriffsrichtlinie  |
 
@@ -598,14 +598,14 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ## 16. Etappen
 
-| Etappe                            | Inhalt                                                                                            | Ergebnis                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **1 Grundgerüst**                 | Repo, Docker Compose, Entra-Anmeldung, Rollen, DB-Schema, CI, Unterlage für den Betriebsrat       | läuft leer im Docker-Container                 |
-| **2 Scanner und Prüfbericht**     | Scanner, Prüfregeln, Rechte auflösen, Zuordnung zu Entra, Prüfbericht, Export je Abteilung        | erster echter Überblick über die Aufräumarbeit |
-| **3 Mapping und Zuständigkeiten** | Vorschläge, Mapping-Editor mit Live-Pfadlänge, Bereiche, Zuständigkeiten, Einladungen             | Zielstruktur steht im Entwurf                  |
-| **4 Bereichsansicht**             | Bereichsansicht mit allen 5 Schritten, Rückfragen, IT-Übersicht                                   | Abstimmung mit den Fachbereichen läuft         |
-| **5 Teams und Export**            | Teams-Anlage, CSV-Export, Termine und Stand je Bereich                                            | erster Testbereich                             |
-| **6 Sonderdaten und Abgleich**    | Sonderfälle, Sonderdaten-Freigabe, Verschiebe-Skript, Berichtsimport, Bereinigungsliste, Abgleich | Bereich vollständig abschließbar               |
+| Etappe                            | Inhalt                                                                                             | Ergebnis                                       |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **1 Grundgerüst**                 | Repo, Docker Compose, Entra-Anmeldung, Rollen, DB-Schema, CI, Unterlage für den Betriebsrat        | läuft leer im Docker-Container                 |
+| **2 Scanner und Prüfbericht**     | Scanner, Prüfregeln, Rechte auflösen, Zuordnung zu Entra, Prüfbericht, Export je Abteilung         | erster echter Überblick über die Aufräumarbeit |
+| **3 Mapping und Zuständigkeiten** | Vorschläge, Mapping-Editor mit Live-Pfadlänge, Bereiche, Zuständigkeiten, Einladungen              | Zielstruktur steht im Entwurf                  |
+| **4 Bereichsansicht**             | Bereichsansicht mit allen 5 Schritten, Rückfragen, IT-Übersicht                                    | Abstimmung mit den Fachbereichen läuft         |
+| **5 Teams und Export**            | Teams-Anlage, CSV-Export, Termine und Stand je Bereich                                             | erster Testbereich                             |
+| **6 Sonderdaten und Abgleich**    | Sonderfälle, Sonderdaten-Freigabe, Verschiebe-Skript, Berichtsimport, Nacharbeit am Ziel, Abgleich | Bereich vollständig abschließbar               |
 
 ---
 
@@ -631,8 +631,6 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 ### Offen
 
 - **Berechtigung für das Entfernen am Ziel:** `Sites.Selected` mit Schreibrecht je Site wird zuerst an einer Test-Site erprobt; Microsoft nennt für das Löschen nur `Files.ReadWrite.All` und `Sites.ReadWrite.All`. Klappt es nicht, braucht es `Files.ReadWrite.All`.
-
-1. **Quelle für den Speicherverbrauch** des Tenants (bei Umsetzung).
 
 ## Größe: Abfragen bei Millionen von Dateien (ab 0.46.0)
 
