@@ -51,8 +51,7 @@
 					? 'vor dem Umzugstag'
 					: 'nach dem Umzug';
 	const others = $derived(data.area.people.filter((p) => p.role !== data.role));
-	const labels = Object.fromEntries(stepNrs.map((n) => [n, STEP_HELP[n].label]));
-	const todo = $derived(waiting(data.steps, labels));
+	const todo = $derived(waiting(data.steps));
 	const examples = $derived(
 		data.facts.examples.length > 0
 			? data.facts.examples
@@ -272,8 +271,14 @@
 						<ul class="todo">
 							{#each todo as t (t.nr)}
 								<li class:done={t.done}>
-									<span class="strong">{t.nr}. {t.label}</span>
-									<span class="small">{t.done ? '✓ erledigt' : t.text}</span>
+									<span class="num" aria-hidden={t.count === null ? 'true' : undefined}>
+										{t.count ?? (t.done ? '✓' : '·')}
+									</span>
+									<span>
+										{#if t.done}{STEP_HELP[t.nr as AreaStep].label}: erledigt{:else if t.count === null}{STEP_HELP[
+												t.nr as AreaStep
+											].label}: {t.text}{:else}{t.text}{/if}
+									</span>
 								</li>
 							{/each}
 						</ul>
@@ -640,15 +645,19 @@
 		list-style: none;
 		margin: 6px 0 0;
 		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 4px 10px;
 	}
 	.todo li {
-		display: flex;
-		flex-direction: column;
+		display: contents;
 	}
-	.todo .done .small {
+	.todo .num {
+		font-weight: 600;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.todo .done {
 		color: var(--ok);
 	}
 	.track {

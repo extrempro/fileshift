@@ -38,22 +38,19 @@ describe('daysUntil', () => {
 });
 
 describe('waiting', () => {
-	it('zeigt je offenem Schritt den Stand und fertige als erledigt', () => {
-		const w = waiting(
-			[
-				{ nr: 1, ok: false, detail: '3 von 10 Ordnern bestätigt' },
-				{ nr: 2, ok: true, detail: 'Nichts zu tun' },
-				{ nr: 3, ok: false, detail: '5 Personen sind noch offen' },
-				{ nr: 4, ok: true, detail: '' },
-				{ nr: 5, ok: false, detail: 'noch nicht möglich' }
-			],
-			{ 1: 'Struktur prüfen', 2: 'Dateien bereinigen', 3: 'Zugriff bestätigen', 4: 'Sonderfälle' }
-		);
+	it('zeigt je Schritt die offene Zahl, fertige als erledigt, sonst den Satz', () => {
+		const w = waiting([
+			{ nr: 1, ok: true, detail: '13 von 13 Ordnern bestätigt', todo: null },
+			{ nr: 2, ok: false, detail: '8 Einträge …', todo: { count: 8, text: 'Einträge bereinigen' } },
+			{ nr: 3, ok: false, detail: 'Kein Ordner zieht nach Teams um.', todo: null },
+			{ nr: 4, ok: false, detail: '', todo: { count: 2, text: 'Sonderfälle entscheiden' } },
+			{ nr: 5, ok: false, detail: 'noch nicht möglich', todo: null }
+		]);
 		expect(w).toEqual([
-			{ nr: 1, label: 'Struktur prüfen', text: '3 von 10 Ordnern bestätigt', done: false },
-			{ nr: 2, label: 'Dateien bereinigen', text: 'erledigt', done: true },
-			{ nr: 3, label: 'Zugriff bestätigen', text: '5 Personen sind noch offen', done: false },
-			{ nr: 4, label: 'Sonderfälle', text: 'erledigt', done: true }
+			{ nr: 1, count: null, text: 'erledigt', done: true },
+			{ nr: 2, count: 8, text: 'Einträge bereinigen', done: false },
+			{ nr: 3, count: null, text: 'Kein Ordner zieht nach Teams um.', done: false },
+			{ nr: 4, count: 2, text: 'Sonderfälle entscheiden', done: false }
 		]);
 	});
 });

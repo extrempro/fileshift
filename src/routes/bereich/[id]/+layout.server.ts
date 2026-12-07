@@ -38,7 +38,7 @@ export async function load({ params, locals }) {
 		/** Räumt die IT am Ziel auf, was seit der ersten Kopie gelöscht oder umbenannt wird? */
 		cleanup,
 		// Stand der Schritte für die Schrittleiste und „Als Nächstes“
-		steps: checklist.steps.map((c) => ({ nr: c.nr, ok: c.ok, detail: c.detail })),
+		steps: checklist.steps.map((c) => ({ nr: c.nr, ok: c.ok, detail: c.detail, todo: c.todo })),
 		ready: checklist.ready,
 		locked: state.locked,
 		released: state.released,
