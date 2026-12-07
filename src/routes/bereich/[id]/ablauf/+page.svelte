@@ -13,7 +13,14 @@
 	} from '#lib/area-help.ts';
 	import { shareName } from '#lib/findings.ts';
 	import { formatDay } from '#lib/move.ts';
-	import { INTRO_PARTS, daysLeftText, targetsText, waiting } from '#lib/intro.ts';
+	import {
+		INTRO_PARTS,
+		TEAM_LIMITS,
+		TEAM_TERMS,
+		daysLeftText,
+		targetsText,
+		waiting
+	} from '#lib/intro.ts';
 	let { data } = $props();
 
 	const stepNrs: AreaStep[] = [1, 2, 3, 4, 5];
@@ -148,7 +155,88 @@
 		{#if shown(1)}
 			<div class="part">
 				<p class="eyebrow rise">{INTRO_PARTS[1]}</p>
-				<h2 class="rise d1" tabindex="-1" bind:this={headings[1]}>{data.area.name}</h2>
+				<h2 class="rise d1" tabindex="-1" bind:this={headings[1]}>
+					Ein Team ist ein Haus mit Zimmern
+				</h2>
+				<p class="lead rise d2">
+					Statt Ordnern mit eigenen Rechten gibt es Teams und Kanäle. Wer im Haus ist, kommt in alle
+					offenen Zimmer.
+				</p>
+				<svg
+					viewBox="0 0 680 210"
+					class="pic"
+					role="img"
+					aria-label="Ein Team als Haus mit drei Kanälen als Zimmern, eines davon abgeschlossen; daneben ein Archiv und die Ablage außerhalb von Teams"
+				>
+					<g class="rise d2">
+						<path d="M20 80 L200 18 L380 80 Z" class="box-new" />
+						<rect x="30" y="80" width="340" height="120" rx="6" class="channel" />
+						<text x="200" y="62" text-anchor="middle" class="title new">
+							Team „{data.area.name.slice(0, 24)}“
+						</text>
+					</g>
+					<g class="land l1">
+						<rect x="44" y="96" width="98" height="90" rx="6" class="room" />
+						<text x="93" y="146" text-anchor="middle" class="name small">Allgemein</text>
+					</g>
+					<g class="land l2">
+						<rect x="151" y="96" width="98" height="90" rx="6" class="room" />
+						<text x="200" y="146" text-anchor="middle" class="name small">Kanal</text>
+					</g>
+					<g class="land l3">
+						<rect x="258" y="96" width="98" height="90" rx="6" class="room private" />
+						<text x="307" y="140" text-anchor="middle" class="name small">Kanal</text>
+						<text x="307" y="158" text-anchor="middle" class="name small">privat</text>
+					</g>
+					<g class="rise d4">
+						<rect x="420" y="96" width="110" height="90" rx="6" class="box-old" />
+						<text x="475" y="146" text-anchor="middle" class="name small">Archiv</text>
+					</g>
+					<g class="rise d5">
+						<rect x="550" y="96" width="120" height="90" rx="6" class="room outside" />
+						<text x="610" y="140" text-anchor="middle" class="name small">Ablage</text>
+						<text x="610" y="158" text-anchor="middle" class="name small">außerhalb</text>
+					</g>
+				</svg>
+				<dl class="terms team-terms">
+					{#each TEAM_TERMS as t, k (t.term)}
+						<div class="rise d{Math.min(5, k + 1)}">
+							<dt>{t.term}</dt>
+							<dd>{t.text}</dd>
+						</div>
+					{/each}
+				</dl>
+			</div>
+		{/if}
+
+		{#if shown(2)}
+			<div class="part">
+				<p class="eyebrow rise">{INTRO_PARTS[2]}</p>
+				<h2 class="rise d1" tabindex="-1" bind:this={headings[2]}>
+					Fünf Grenzen, die ihr kennen solltet
+				</h2>
+				<p class="lead rise d2">
+					fileshift sucht das für euch heraus. In den Schritten seht ihr, wo es euch betrifft.
+				</p>
+				<ul class="limits">
+					{#each TEAM_LIMITS as l, k (l.title)}
+						<li class="rise d{k + 1}">
+							<span class="value">{l.value}</span>
+							<div>
+								<p class="strong">{l.title}</p>
+								<p class="muted small">{l.text}</p>
+							</div>
+							<span class="where">Schritt {l.step}</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+
+		{#if shown(3)}
+			<div class="part">
+				<p class="eyebrow rise">{INTRO_PARTS[3]}</p>
+				<h2 class="rise d1" tabindex="-1" bind:this={headings[3]}>{data.area.name}</h2>
 				<p class="lead rise d2">
 					Du bist {data.role === 'owner' ? 'verantwortlich' : 'Vertretung'}. Du kannst jederzeit
 					unterbrechen, alles wird gespeichert.
@@ -194,10 +282,10 @@
 			</div>
 		{/if}
 
-		{#if shown(2)}
+		{#if shown(4)}
 			<div class="part">
-				<p class="eyebrow rise">{INTRO_PARTS[2]}</p>
-				<h2 class="rise d1" tabindex="-1" bind:this={headings[2]}>
+				<p class="eyebrow rise">{INTRO_PARTS[4]}</p>
+				<h2 class="rise d1" tabindex="-1" bind:this={headings[4]}>
 					Fünf Schritte, dann gibst du frei
 				</h2>
 				<p class="lead rise d2">Diese Leiste siehst du oben auf jeder Seite deines Bereichs.</p>
@@ -229,10 +317,10 @@
 			</div>
 		{/if}
 
-		{#if shown(3)}
+		{#if shown(5)}
 			<div class="part">
-				<p class="eyebrow rise">{INTRO_PARTS[3]}</p>
-				<h2 class="rise d1" tabindex="-1" bind:this={headings[3]}>
+				<p class="eyebrow rise">{INTRO_PARTS[5]}</p>
+				<h2 class="rise d1" tabindex="-1" bind:this={headings[5]}>
 					Nach deiner Freigabe übernimmt die IT
 				</h2>
 				<p class="lead rise d2">
@@ -285,10 +373,10 @@
 			</div>
 		{/if}
 
-		{#if shown(4)}
+		{#if shown(6)}
 			<div class="part">
-				<p class="eyebrow rise">{INTRO_PARTS[4]}</p>
-				<h2 class="rise d1" tabindex="-1" bind:this={headings[4]}>Du bist nicht allein</h2>
+				<p class="eyebrow rise">{INTRO_PARTS[6]}</p>
+				<h2 class="rise d1" tabindex="-1" bind:this={headings[6]}>Du bist nicht allein</h2>
 				<p class="lead rise d2">
 					Unter jedem Schritt steht „IT um Hilfe bitten“. Die Antwort findest du unter
 					<a href={resolve('/bereich/[id]/hilfe', { id: data.area.id })}>Hilfe von der IT</a>.
@@ -463,6 +551,60 @@
 	}
 	.way.head {
 		stroke-dasharray: none;
+	}
+	.room {
+		fill: var(--neutral-soft);
+	}
+	.room.private {
+		fill: var(--warn-soft);
+		stroke: var(--warn);
+		stroke-dasharray: 4 3;
+	}
+	.room.outside {
+		fill: var(--surface);
+		stroke: var(--border-strong);
+		stroke-dasharray: 4 3;
+	}
+	.pic .small {
+		font-size: 12px;
+	}
+	.team-terms {
+		margin-top: 12px;
+	}
+	.limits {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.limits li {
+		display: grid;
+		grid-template-columns: 120px 1fr auto;
+		gap: 14px;
+		align-items: center;
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		padding: 12px 16px;
+	}
+	.limits p {
+		margin: 0;
+	}
+	.value {
+		font-size: 20px;
+		font-weight: 600;
+		color: var(--info-text);
+		overflow-wrap: anywhere;
+	}
+	.where {
+		font-size: 12px;
+		font-weight: 500;
+		padding: 4px 10px;
+		border-radius: 999px;
+		background: var(--accent-soft);
+		color: var(--info-text);
+		white-space: nowrap;
 	}
 	.tiles {
 		display: grid;
@@ -749,8 +891,13 @@
 		.part {
 			padding: 20px 18px 14px;
 		}
-		.phases {
+		.phases,
+		.team-terms {
 			grid-template-columns: 1fr;
+		}
+		.limits li {
+			grid-template-columns: 1fr;
+			gap: 6px;
 		}
 		.timeline-graph {
 			display: none;

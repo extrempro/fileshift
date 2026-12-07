@@ -1,3 +1,5 @@
+import { MAX_TARGET_PATH } from './mapping.ts';
+
 // Die Einführung für Verantwortliche („So läuft der Umzug“): Texte aus den echten Zahlen des
 // Bereichs. Reine Funktionen, damit Seite und Tests dasselbe rechnen.
 
@@ -60,8 +62,75 @@ export function waiting(
 
 export const INTRO_PARTS = [
 	'Worum es geht',
+	'Teams kurz erklärt',
+	'Was Teams nicht kann',
 	'Dein Bereich',
 	'Was du tust',
 	'Was danach passiert',
 	'Los geht’s'
 ] as const;
+
+/** „Teams kurz erklärt“: die Begriffe, die in den Schritten vorkommen. */
+export const TEAM_TERMS: { term: string; text: string }[] = [
+	{
+		term: 'Team',
+		text: 'Das Haus eures Bereichs. Wer Mitglied ist, kommt in alle offenen Kanäle.'
+	},
+	{
+		term: 'Kanal',
+		text: 'Ein Zimmer im Team mit eigenen Dateien, etwa für ein Thema oder eine Gruppe.'
+	},
+	{
+		term: 'Privater Kanal',
+		text: 'Ein abgeschlossenes Zimmer: nur für ausgewählte Personen aus dem Team.'
+	},
+	{
+		term: 'Besitzer und Mitglied',
+		text: 'Besitzer verwalten das Team. Mitglieder dürfen alle Dateien öffnen und ändern. „Nur ansehen“ gibt es in Teams nicht.'
+	},
+	{
+		term: 'Archiv',
+		text: 'Ein Ablageort zum Nachschlagen für alte Ordner, ohne eigenes Team.'
+	},
+	{
+		term: 'Ablage außerhalb von Teams',
+		text: 'Ein eigener Ordner eures Bereichs für das, was nicht gut nach Teams passt.'
+	}
+];
+
+/**
+ * „Was Teams nicht kann“: dieselben Grenzen, die der Scan prüft (Pfadlänge, Zeichen und Namen,
+ * Dateigröße, Dateitypen; siehe scan/rules.ts), mit dem Schritt, in dem sie den Bereich betreffen.
+ */
+export const TEAM_LIMITS: { value: string; title: string; text: string; step: 2 | 3 | 4 }[] = [
+	{
+		value: String(MAX_TARGET_PATH),
+		title: 'Zeichen für den ganzen Weg',
+		text: 'Ordnernamen und Dateiname zusammen, ab dem Kanal. Zu lange Wege müsst ihr kürzen.',
+		step: 2
+	},
+	{
+		value: '" * : < >',
+		title: 'Bestimmte Zeichen und Namen',
+		text: 'Auch ? / \\ |, Leerzeichen am Anfang oder Ende und Namen wie CON, PRN oder AUX gehen nicht.',
+		step: 2
+	},
+	{
+		value: '250 GB',
+		title: 'je Datei höchstens',
+		text: 'Größere Dateien nimmt Teams nicht an.',
+		step: 4
+	},
+	{
+		value: '.accdb .pst',
+		title: 'Dateien, die in Teams schlecht laufen',
+		text: 'Access-Datenbanken, Outlook-Archive, OneNote-Dateien, CAD-Zeichnungen und Programme. Ihr entscheidet, ob sie in die Ablage außerhalb von Teams kommen.',
+		step: 4
+	},
+	{
+		value: 'je Kanal',
+		title: 'Rechte statt je Ordner',
+		text: 'Wer einen Kanal öffnen darf, sieht alle Dateien darin. Ordner mit eigenen Rechten werden eigene Kanäle.',
+		step: 3
+	}
+];

@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.69.0 · 07.12.2026 · Einführung erklärt Teams und seine Grenzen
+
+- Die Einführung „So läuft der Umzug“ hat zwei neue Teile: „Teams kurz erklärt“ mit einer Grafik (Team als Haus, Kanäle als Zimmer) und den wichtigsten Begriffen, und „Was Teams nicht kann“ mit den Grenzen (400 Zeichen, verbotene Zeichen und Namen, 250 GB je Datei, schwierige Dateitypen, Rechte je Kanal) und dem Schritt, in dem sie den Bereich betreffen.
+
 ## 0.68.0 · 07.12.2026 · Am Ziel aufräumen, was seit der ersten Kopie wegfiel
 
 - Beim ersten Herunterladen der Liste für Migration Manager hält fileshift die Dateiliste des Bereichs fest. Dafür darf der letzte Scan höchstens einen Tag alt sein.

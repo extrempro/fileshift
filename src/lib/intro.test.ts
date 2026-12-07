@@ -57,3 +57,17 @@ describe('waiting', () => {
 		]);
 	});
 });
+
+describe('Teile der Einführung', () => {
+	it('nennt Begriffe und Grenzen mit denselben Werten wie die Prüfung', async () => {
+		const { INTRO_PARTS, TEAM_LIMITS, TEAM_TERMS } = await import('./intro.ts');
+		const { MAX_TARGET_PATH } = await import('./mapping.ts');
+		expect(INTRO_PARTS).toHaveLength(7);
+		expect(INTRO_PARTS.slice(1, 3)).toEqual(['Teams kurz erklärt', 'Was Teams nicht kann']);
+		expect(TEAM_TERMS.map((t) => t.term)).toContain('Privater Kanal');
+		expect(TEAM_LIMITS[0].value).toBe(String(MAX_TARGET_PATH));
+		// Die verbotenen Zeichen sind die aus der Prüfung (scan/rules.ts)
+		const chars = TEAM_LIMITS[1].value + TEAM_LIMITS[1].text;
+		for (const c of ['"', '*', ':', '<', '>', '?', '/', '\\', '|']) expect(chars).toContain(c);
+	});
+});
