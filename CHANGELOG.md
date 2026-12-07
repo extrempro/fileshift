@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.66.0 · 07.12.2026 · Struktur prüfen ruhiger
+
+- „1. Struktur prüfen“ zeigt die Ordner als eine Liste je Team, Archiv und Ablage. Die eigene Vorschau „So sieht es in Teams aus“ entfällt.
+- Je Ordner steht die Entscheidung direkt neben dem neuen Ort: „Passt | Ändern“, danach an derselben Stelle der Stand.
+- Antworten der IT sind in der Zeile markiert. „Alle … offenen passen“ nimmt sie nicht mehr mit.
+- Ein Kopf über der Liste zeigt den Stand und bleibt beim Scrollen sichtbar, mit „Nur offene zeigen“.
+- Pfad, Größe, Unterordner und bisherige Wünsche stehen unter „Details“.
+
 ## 0.65.1 · 06.12.2026 · Vorbereitet statt erledigt vor der Freigabe
 
 - Vor der Freigabe hakt die Checkliste im Reiter „Umzug“ nichts mehr ab. Was schon steht, etwa angelegte Teams oder der Tag des Umzugs, heißt dort „schon vorbereitet“ und zählt ab der Freigabe.

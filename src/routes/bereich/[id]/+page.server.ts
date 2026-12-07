@@ -13,9 +13,8 @@ import { audit } from '#lib/server/audit.ts';
 import { isUuid } from '#lib/server/report.ts';
 import { allowRequest, TOO_MANY_REQUESTS, validateRequestText } from '#lib/server/requests.ts';
 import { listSources } from '#lib/server/sources.ts';
-import { teamsPreview } from '#lib/setup.ts';
 
-export async function load({ params, cookies }) {
+export async function load({ params, cookies, url }) {
 	// Beim ersten Besuch zuerst die Einführung „So läuft der Umzug“
 	if (!cookies.get('fileshift-ablauf')) redirect(303, `/bereich/${params.id}/ablauf`);
 	const [rows, sources] = await Promise.all([areaStructure(params.id), listSources()]);
@@ -26,10 +25,17 @@ export async function load({ params, cookies }) {
 			sources.filter((s) => s.userPath).map((s) => [s.name, s.userPath!])
 		),
 		progress: structureProgress(rows),
-		/** „So sieht es in Teams aus“: alle Ordner des Bereichs als ein Bild */
-		preview: teamsPreview(rows.map((r) => ({ sourcePath: r.sourcePath, target: r.target })))
+		// Ohne JavaScript stellt die Adresse den Zustand wieder her: Filter, offene Details, offenes Feld
+		onlyOpen: url.searchParams.get('nur') === 'offen',
+		detailsFor: uuidParam(url, 'details'),
+		wishFor: uuidParam(url, 'wunsch')
 	};
 }
+
+const uuidParam = (url: URL, name: string) => {
+	const v = url.searchParams.get(name);
+	return isUuid(v) ? v : null;
+};
 
 /** Jede Aktion prüft die Zuweisung selbst, zusätzlich zur zentralen Prüfung. */
 function guard(locals: App.Locals, areaId: string): string {
@@ -121,6 +127,6 @@ export const actions = {
 			objectId: mappingId,
 			after: { requestId: row.id }
 		});
-		return { message: 'Dein Änderungswunsch ist bei der IT angekommen.' };
+		return { message: 'Dein Änderungswunsch ist bei der IT angekommen.', sentFor: mappingId };
 	}
 };
