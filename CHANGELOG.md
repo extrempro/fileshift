@@ -10,7 +10,7 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 
 ## 0.69.1 · 07.12.2026 · „Was auf dich wartet“ zeigt Zahlen
 
-- In der Einführung steht unter „Was auf dich wartet“ je Schritt die offene Zahl mit kurzem Text, etwa „6 Ordner prüfen“ oder „5 Personen bestätigen“. Erledigte Schritte haben ein Häkchen. Einträge, die die IT klären muss, zählen nicht mit.
+- In der Einführung steht unter „Was auf dich wartet“ je Schritt die offene Zahl mit kurzem Text, etwa „6 Ordner prüfen“ oder „5 Personen bestätigen“. Bei genau einem steht die Einzahl („1 Eintrag bereinigen“). Erledigte Schritte haben ein Häkchen. Einträge, die die IT klären muss, zählen nicht mit.
 
 ## 0.69.0 · 07.12.2026 · Einführung erklärt Teams und seine Grenzen
 

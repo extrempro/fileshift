@@ -36,7 +36,9 @@ export async function areaChecklist(areaId: string) {
 	const structure = structureProgress(rows);
 	const access = accessProgress(spaces);
 	const blockers = (findings?.blockers ?? 0) + (findings?.unreadable ?? 0);
-	const todo = (count: number, text: string) => (count > 0 ? { count, text } : null);
+	/** Offene Zahl mit kurzem Text, bei genau einem in der Einzahl („1 Eintrag bereinigen“). */
+	const todo = (count: number, many: string, one: string) =>
+		count > 0 ? { count, text: count === 1 ? one : many } : null;
 	const steps: ChecklistStep[] = [
 		{
 			nr: 1,
@@ -46,7 +48,7 @@ export async function areaChecklist(areaId: string) {
 				structure.total === 0
 					? 'Die IT hat noch keine Ordner eingetragen.'
 					: `${structure.agreed} von ${plural(structure.total, 'Ordner', 'Ordnern')} bestätigt`,
-			todo: todo(structure.total - structure.agreed, 'Ordner prüfen')
+			todo: todo(structure.total - structure.agreed, 'Ordner prüfen', 'Ordner prüfen')
 		},
 		{
 			nr: 2,
@@ -68,7 +70,7 @@ export async function areaChecklist(areaId: string) {
 								.filter(Boolean)
 								.join(' · '),
 			// Was nicht geprüft werden konnte, klärt die IT; das zählt hier nicht mit
-			todo: todo(findings?.blockers ?? 0, 'Einträge bereinigen')
+			todo: todo(findings?.blockers ?? 0, 'Einträge bereinigen', 'Eintrag bereinigen')
 		},
 		{
 			nr: 3,
@@ -87,8 +89,8 @@ export async function areaChecklist(areaId: string) {
 				spaces.length === 0
 					? null
 					: access.pending > 0
-						? todo(access.pending, 'Personen bestätigen')
-						: todo(access.withoutOwner, 'Besitzer festlegen')
+						? todo(access.pending, 'Personen bestätigen', 'Person bestätigen')
+						: todo(access.withoutOwner, 'Besitzer festlegen', 'Besitzer festlegen')
 		},
 		{
 			nr: 4,
@@ -104,8 +106,16 @@ export async function areaChecklist(areaId: string) {
 							: `${plural(special.progress.groups, 'Gruppe', 'Gruppen')} entschieden`,
 			todo:
 				special.progress.pendingGroups > 0
-					? todo(special.progress.pendingGroups, 'Sonderfälle entscheiden')
-					: todo(special.progress.pendingRights, 'Personen für die Ablage festlegen')
+					? todo(
+							special.progress.pendingGroups,
+							'Sonderfälle entscheiden',
+							'Sonderfall entscheiden'
+						)
+					: todo(
+							special.progress.pendingRights,
+							'Personen für die Ablage festlegen',
+							'Person für die Ablage festlegen'
+						)
 		}
 	];
 	return { steps, ready: steps.every((s) => s.ok), blockers };
