@@ -463,20 +463,6 @@ export const migrationTasks = pgTable(
 	(t) => [uniqueIndex('migration_task_mapping_idx').on(t.mappingId)]
 );
 
-/** Bereinigungsliste fürs Ziel (Ruhephasen-Verstöße). */
-export const cleanupItems = pgTable('cleanup_item', {
-	id: id(),
-	mappingId: uuid('mapping_id')
-		.notNull()
-		.references(() => mappings.id, { onDelete: 'cascade' }),
-	targetPath: text('target_path').notNull(),
-	/** deleted | renamed | moved */
-	reason: text('reason').notNull(),
-	/** open | confirmed | removed */
-	status: text('status').notNull().default('open'),
-	confirmedBy: uuid('confirmed_by').references(() => accounts.id, { onDelete: 'set null' })
-});
-
 /**
  * Sammelordner (z. B. „Abteilungen“): werden nicht selbst zugeordnet.
  * Vorschläge und „nicht zugeordnet“ gelten für ihre Unterordner.

@@ -406,7 +406,7 @@ Umgesetzt seit 0.68.0 (`src/lib/server/baseline.ts`).
 - **Vergleich:** Mit jedem neueren Scan sieht fileshift nach, was aus der Liste fehlt. Taucht dieselbe Inode unter anderem Pfad auf, gilt der Eintrag als umbenannt oder verschoben, sonst als gelöscht. Von einem fehlenden Ordner zählt nur der oberste. Nicht gemeldet wird, was unter einem Ordner liegt, den der Scan nicht lesen konnte, und ein zugeordneter Ordner, der selbst fehlt (dann ist die Zuordnung kaputt; das zeigt die Zuordnung, nicht die Nacharbeit). Auf einmal gezeigt werden höchstens 20.000 Ordner und 20.000 Dateien; die Seite sagt, wenn es mehr sind.
 - **Bereinigung:** Die Abweichungen stehen als dritte Art in der Nacharbeit am Ziel und werden wie diese über Graph entfernt: erst nach „Am Ziel nachsehen“ und Bestätigung durch die IT-Verwaltung, in den Papierkorb der Site, nie bei Überschneidung mit einem anderen Ziel. Der Vergleich gilt erst nach dem Scan nach dem Schreibschutz als vollständig; die Checkliste führt deshalb erst nach dem letzten Lauf dorthin.
 - **Löschen der Liste:** Sind die alten Ordner gelöscht und geprüft („Aufräumen“), löscht fileshift die Dateiliste des Bereichs.
-- Die ältere, nie befüllte Tabelle `cleanup_item` wird nicht genutzt.
+- Die ältere, nie befüllte Tabelle `cleanup_item` aus der ersten Planung ist entfernt (Migration `0031`).
 
 ### Schreibschutz am Stichtag
 
@@ -563,27 +563,36 @@ Anmeldung der Benutzer: delegiert, nur `openid`, `profile`, `email`, `User.Read`
 
 ## 15. Datenmodell (Übersicht)
 
-| Tabelle                              | Inhalt                                                                                                                                  |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`                             | Quellen (UNC-Pfad, Container-Pfad, Pfad für Nutzer, aktiv)                                                                              |
-| `scan`                               | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                                            |
-| `folder`                             | Ordner je Scan (Pfad, Inode, Umfang, jüngste Änderung, Berechtigungen)                                                                  |
-| `file`                               | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten                    |
-| `finding`                            | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                                   |
-| `principal`                          | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                                                |
-| `area`                               | Bereiche (Name, gemeinsam ja/nein, Freigabestatus, Stand des Umzugs, Tag des Umzugs, Frist mit erster Frist und Grund der Verlängerung) |
-| `area_role`                          | Zuständigkeiten (Bereich, Person, Rolle verantwortlich/Vertretung)                                                                      |
-| `mapping`                            | Mapping-Zeilen (Quelle, Bereich, Team, Kanal, Kanaltyp, Zielordner, Ziel-URL, Status)                                                   |
-| `access_decision`                    | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                                                  |
-| `special_decision`                   | Entscheidungen zu Sonderfällen je Dateigruppe                                                                                           |
-| `share_right`                        | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                                               |
-| `share_move`                         | Verschieben in die Sonderdaten-Freigabe je Bereich: Stand der Schritte, festgehaltenes Skript                                           |
-| `request`                            | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                                   |
-| `migration_report`, `migration_task` | Fehler einzelner Dateien und Stand je Aufgabe aus Migration Manager                                                                     |
-| `cleanup_item`                       | Bereinigungsliste fürs Ziel                                                                                                             |
-| `stat_snapshot`                      | Tagesstand für den Verlauf in der Statistik (Summen über das ganze Projekt, keine Personen)                                             |
-| `audit_log`                          | Verlauf                                                                                                                                 |
-| `setting`                            | Einstellungen und Prüfregeln                                                                                                            |
+| Tabelle                                   | Inhalt                                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`                                  | Quellen (UNC-Pfad, Container-Pfad, Pfad für Nutzer, aktiv)                                                                                        |
+| `scan`                                    | Scan-Läufe (Start, Ende, Status, Kennzahlen)                                                                                                      |
+| `folder`                                  | Ordner je Scan (Pfad, Inode, Umfang, jüngste Änderung, Berechtigungen)                                                                            |
+| `file`                                    | Dateien je Scan (Pfad, Inode, Größe, Änderungsdatum) – nur aktueller und Erstkopie-Stand werden vollständig gehalten                              |
+| `finding`                                 | Funde (Regel, Stufe, Pfad, Bereich, Status, Ausnahme)                                                                                             |
+| `principal`                               | AD-Konten und -Gruppen (SID, Name, Typ, Entra-ID, aktiv)                                                                                          |
+| `area`                                    | Bereiche (Name, gemeinsam ja/nein, Freigabestatus, Stand des Umzugs, Tag des Umzugs, Frist mit erster Frist und Grund der Verlängerung)           |
+| `area_role`                               | Zuständigkeiten (Bereich, Person, Rolle verantwortlich/Vertretung)                                                                                |
+| `mapping`                                 | Mapping-Zeilen (Quelle, Bereich, Team, Kanal, Kanaltyp, Zielordner, Ziel-URL, Status)                                                             |
+| `access_decision`                         | Personen je Team/Kanal (Rolle, Entscheidung, Herkunft)                                                                                            |
+| `special_decision`                        | Entscheidungen zu Sonderfällen je Dateigruppe                                                                                                     |
+| `share_right`                             | Rechte auf der Sonderdaten-Freigabe je Bereich und Person                                                                                         |
+| `share_move`                              | Verschieben in die Sonderdaten-Freigabe je Bereich: Stand der Schritte, festgehaltenes Skript                                                     |
+| `request`                                 | Rückfragen und Änderungswünsche (Bereich, Art, Text, Status, Antwort)                                                                             |
+| `migration_report`, `migration_task`      | Fehler einzelner Dateien und Stand je Aufgabe aus Migration Manager                                                                               |
+| `stat_snapshot`                           | Tagesstand für den Verlauf in der Statistik (Summen über das ganze Projekt, keine Personen)                                                       |
+| `audit_log`                               | Verlauf                                                                                                                                           |
+| `account`                                 | Personen, die sich angemeldet haben oder einem Bereich zugewiesen sind (Entra-ID, Anmeldename, Name, SID und Anmeldename im lokalen AD, gesperrt) |
+| `session`                                 | Sitzungen (SHA-256 des Tokens aus dem Cookie, Konto, App-Rollen bei der Anmeldung, letzte Aktivität, Ablauf)                                      |
+| `job`                                     | Warteschlange des Workers (Art, Nutzdaten, Status, Versuche)                                                                                      |
+| `split_folder`                            | Sammelordner, deren Unterordner zugeordnet werden                                                                                                 |
+| `provisioned_team`, `provisioned_channel` | Von fileshift angelegte Teams und Archive mit ihren Kanälen bzw. Bibliotheken und der Adresse des Dateiordners                                    |
+| `write_lock`                              | Schreibschutz und Löschen der alten Ordner je Bereich: festgehaltene Skripte, Kennungen, eingetragene Ergebnisse                                  |
+| `export_snapshot`                         | Gemerkte Exporte je Bereich (Zeilen, Scan, ganze Liste oder Zusatzliste)                                                                          |
+| `copy_baseline`, `baseline_entry`         | Dateiliste von der ersten Kopie je Bereich (Laufwerk, Pfad, Ordner oder Datei, Inode); gelöscht, wenn die alten Ordner gelöscht sind              |
+| `move_confirmation`                       | Von der IT bestätigte Aufgaben der Umzugs-Checkliste (wer, wann)                                                                                  |
+| `report_check`                            | Gegenprobe je importiertem Bericht von Migration Manager                                                                                          |
+| `setting`                                 | Einstellungen und Prüfregeln                                                                                                                      |
 
 ---
 
