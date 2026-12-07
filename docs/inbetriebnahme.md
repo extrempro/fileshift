@@ -220,23 +220,30 @@ Beginne mit einem einzelnen Testteam.
 
 1. Unter **Quellen** muss der UNC-Pfad jeder Quelle so eingetragen sein, wie ihn der Rechner mit dem Migrations-Agenten sieht (z. B. `\\nas-a\abteilungen`).
 2. Auf der Seite des Bereichs unter **Liste für Migration Manager** den Namen der Bibliothek prüfen: so, wie die Dokumentbibliothek in SharePoint angezeigt wird („Documents“ oder „Dokumente“).
-3. Sind alle Zeilen bereit, die Datei herunterladen und in Migration Manager unter „Massen-Upload“ hochladen.
-4. In den Einstellungen von Migration Manager die Übernahme der Berechtigungen der Dateifreigabe ausschalten und festlegen, dass versteckte Dateien und Systemdateien nicht kopiert werden.
-5. **Zuerst nur eine Zeile testen** (Scan-Lauf in Migration Manager): Microsoft beschreibt nicht, ob Unterordner mit Komma im Namen in Anführungszeichen stehen dürfen und ob fehlende Zielordner angelegt werden.
-6. Die Liste **Nacharbeit am Ziel** herunterladen: Sie nennt, was mitkopiert wird und am Ziel wieder entfernt werden muss, bevor die Mitglieder Zugriff bekommen.
+3. **Vorher scannen (ab Version 0.68.0):** Beim ersten Herunterladen hält fileshift die Dateiliste des Bereichs fest („Dateiliste von der ersten Kopie“). Der letzte Scan darf dafür höchstens einen Tag alt sein, sonst sperrt die Seite den Download und verweist auf den Prüfbericht. Aus dem Vergleich dieser Liste mit dem Scan am Tag des Umzugs entsteht der Teil der Nacharbeit, den der Bereich seit der ersten Kopie gelöscht, umbenannt oder verschoben hat (Abschnitt 6).
+4. Sind alle Zeilen bereit, die Datei herunterladen und in Migration Manager unter „Massen-Upload“ hochladen.
+5. In den Einstellungen von Migration Manager die Übernahme der Berechtigungen der Dateifreigabe ausschalten und festlegen, dass versteckte Dateien und Systemdateien nicht kopiert werden.
+6. **Zuerst nur eine Zeile testen** (Scan-Lauf in Migration Manager): Microsoft beschreibt nicht, ob Unterordner mit Komma im Namen in Anführungszeichen stehen dürfen und ob fehlende Zielordner angelegt werden.
+7. Die Liste **Nacharbeit am Ziel** herunterladen: Sie nennt, was mitkopiert wird und am Ziel wieder entfernt werden muss, bevor die Mitglieder Zugriff bekommen. Ab Version 0.68.0 steht darin auch, was seit der ersten Kopie in der Quelle gelöscht, umbenannt oder verschoben wurde.
 
 ## 6. Nacharbeit am Ziel entfernen (ab Version 0.24.0)
 
 Auf der Export-Seite des Bereichs kann fileshift die Einträge der Liste „Nacharbeit am Ziel“ in
 SharePoint suchen („Am Ziel nachsehen“) und nach deiner Bestätigung entfernen. Entferntes liegt
-danach im Papierkorb der Site.
+danach im Papierkorb der Site. Ab Version 0.68.0 gehört dazu auch, was der Bereich seit der ersten
+Kopie in der Quelle gelöscht, umbenannt oder verschoben hat: Der letzte Lauf bringt den neuen Stand
+nach Teams, die alten Kopien entfernt fileshift. Reihenfolge am Tag des Umzugs: Schreibschutz,
+neuer Scan, letzter Lauf, Nacharbeit entfernen, dann Mitglieder freischalten.
 
 Dafür braucht die App Schreibzugriff auf die betroffenen Sites. Zwei Wege:
 
 1. **`Sites.Selected` (zuerst erproben):** Die App bekommt die Anwendungsberechtigung
    `Sites.Selected` und danach je Site das Recht „Schreiben“. Das Recht je Site vergibt ein
    SharePoint-Administrator, zum Beispiel mit PnP PowerShell
-   (`Grant-PnPAzureADAppSitePermission` mit der App-ID, der Adresse der Site und `-Permissions Write`).
+   (`Grant-PnPEntraIDAppSitePermission` mit der App-ID, der Adresse der Site und `-Permissions Write`;
+   in älteren Versionen von PnP PowerShell heißt der Befehl `Grant-PnPAzureADAppSitePermission`).
+   Das Recht braucht jede Site, die fileshift neu anlegt: jedes Team, jeder private Kanal (er hat
+   eine eigene Site) und jedes Archiv.
    Microsoft nennt `Sites.Selected` in der Beschreibung des Löschens nicht; ob es reicht, zeigt nur
    der Versuch. Teste es an einer Test-Site: „Am Ziel nachsehen“ muss Einträge finden, „Entfernen“
    darf nicht mit „Zugriff abgelehnt“ enden.

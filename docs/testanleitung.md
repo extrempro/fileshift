@@ -1,7 +1,7 @@
 # Testanleitung: was vor dem ersten echten Umzug zu prüfen ist
 
 Diese Anleitung führt durch alle Prüfungen, die bisher nur gegen Nachbauten liefen (Microsoft 365,
-`synoacltool`, kleine Testdaten). Sie gehört zum Stand **Version 0.45.0**. Alle Namen sind Beispiele
+`synoacltool`, kleine Testdaten). Sie gehört zum Stand **Version 0.69.1**. Alle Namen sind Beispiele
 (`FIRMA-A`, `nas-a`, `example.com`).
 
 Die Einrichtung selbst steht in [`inbetriebnahme.md`](inbetriebnahme.md); hier steht nur, **was du
@@ -26,11 +26,12 @@ tust, was herauskommen muss und was du meldest, wenn es anders kommt**.
 | 4   | Speicherwert                         | fileshift          | 5 min      |
 | 5   | Eine Zeile in Migration Manager      | Migration Manager  | 45 min     |
 | 6   | Berichte und Abgleich                | fileshift          | 15 min     |
-| 7   | Schreibschutz der alten Ordner       | NAS, fileshift     | 30 min     |
-| 8   | Neue Ablage                          | NAS, fileshift     | 45 min     |
-| 9   | Mitglieder freischalten              | fileshift, Teams   | 15 min     |
-| 10  | Nacharbeit am Ziel entfernen         | fileshift          | 20 min     |
-| 11  | Schreibschutz aufheben und aufräumen | NAS, Microsoft 365 | 20 min     |
+| 7   | Änderungen nach der ersten Kopie     | NAS                | 10 min     |
+| 8   | Schreibschutz der alten Ordner       | NAS, fileshift     | 30 min     |
+| 9   | Neue Ablage                          | NAS, fileshift     | 45 min     |
+| 10  | Letzter Lauf und Nacharbeit am Ziel  | fileshift, MM      | 40 min     |
+| 11  | Mitglieder freischalten              | fileshift, Teams   | 15 min     |
+| 12  | Schreibschutz aufheben und aufräumen | NAS, Microsoft 365 | 20 min     |
 
 ## 0. Testbereich vorbereiten
 
@@ -39,7 +40,8 @@ Ziel: ein kleiner Bereich, an dem sich alles ausprobieren lässt, ohne dass jema
 Auf der NAS, in einer Freigabe, die fileshift scannt:
 
 - [ ] Ordner `fileshift-test` anlegen, darin:
-  - `Allgemein` mit drei, vier kleinen Dateien (Word, Excel, PDF)
+  - `Allgemein` mit drei, vier kleinen Dateien (Word, Excel, PDF), darunter `Löschen.docx` und
+    `Umbenennen.xlsx` (für Test 7)
   - `Vertraulich` mit einer Datei und **eigenen Rechten**: Vererbung unterbrechen, nur eine
     Testgruppe darf lesen und schreiben
   - `Alt, Ablage` (mit Komma im Namen) mit einer Datei
@@ -56,12 +58,12 @@ In fileshift:
       darunter den Bereich `Test` wählen und „Hinzufügen“.
 - [ ] Auf der Seite des Bereichs dich selbst als verantwortlich eintragen, eine Frist setzen.
 - [ ] In die Bereichsansicht wechseln und die Schritte 1 bis 4 durchgehen. In Schritt 3 mindestens
-      eine weitere Person für das Team und eine für den privaten Kanal eintragen (für Test 9). In
+      eine weitere Person für das Team und eine für den privaten Kanal eintragen (für Test 11). In
       Schritt 5 freigeben.
 
 **Erwartet:** Die Vorschau zeigt ein Team „Test“ mit den Kanälen „Allgemein“ und „Vertraulich“
 (privat), ein Archiv und einen Ordner für die neue Ablage. Der Bereich steht in der Übersicht auf
-„Teams anlegen“.
+„Bereitstellen“.
 
 **Melden:** Was die Vorschau stattdessen zeigt; welcher Schritt der Bereichsansicht sich nicht
 abschließen lässt und mit welcher Meldung.
@@ -124,6 +126,7 @@ kennt die Adresse der Bibliothek oder bittet darum.
 Das ist der wichtigste Test: Hier zeigt sich, ob Migration Manager die Liste von fileshift annimmt.
 
 - [ ] Seite des Bereichs › den Tag des Umzugs eintragen.
+- [ ] **Prüfbericht** › „Scan starten“, falls der letzte Scan älter als einen Tag ist.
 - [ ] **Liste für Migration Manager**: Namen der Bibliothek prüfen, Datei herunterladen.
 - [ ] In Migration Manager die Einstellungen setzen: Berechtigungen der Dateifreigabe **nicht**
       übernehmen; versteckte Dateien und Systemdateien **nicht** kopieren.
@@ -134,6 +137,9 @@ Das ist der wichtigste Test: Hier zeigt sich, ob Migration Manager die Liste von
 
 **Erwartet:**
 
+- Vor dem Scan sperrt die Seite den Download mit „Scan zu alt“, danach nicht mehr.
+- Nach dem Download steht unter „Nacharbeit am Ziel“: „Dateiliste von der ersten Kopie: Scan vom …“
+  mit der Zahl der Ordner und Dateien.
 - Migration Manager nimmt die Datei ohne Fehler an.
 - Die Dateien liegen im richtigen Kanal bzw. im Archiv, mit derselben Ordnerstruktur.
 - Die Zeile mit dem Komma im Ordnernamen funktioniert.
@@ -161,7 +167,20 @@ Einordnung und steht nicht als „unklar“ da.
 **Melden:** Die Spaltenüberschriften der Berichtsdatei, falls fileshift sie nicht lesen kann; den
 Wortlaut jeder Fehlermeldung, die als „unklar“ eingeordnet wird.
 
-## 7. Schreibschutz der alten Ordner
+## 7. Änderungen nach der ersten Kopie
+
+In der Ruhephase arbeitet der Bereich normal weiter. Nur die Ordner aus Schritt 1 (hier
+`Allgemein`, `Vertraulich`, `Alt, Ablage`) darf er nicht umbenennen oder verschieben.
+
+- [ ] Mit einem Konto, das in `Allgemein` schreiben darf, dort `Löschen.docx` löschen.
+- [ ] `Umbenennen.xlsx` in `Umbenannt.xlsx` umbenennen.
+
+**Erwartet:** Beides geht; es gibt noch keinen Schreibschutz. Am Ziel liegen weiter
+`Löschen.docx` und `Umbenennen.xlsx`.
+
+**Melden:** Ob etwas davon nicht ging, mit der Meldung.
+
+## 8. Schreibschutz der alten Ordner
 
 Voraussetzung: In den Einstellungen steht, wem das Schreiben verweigert wird
 (`group:FIRMA-A\Domain Users`).
@@ -191,7 +210,7 @@ Voraussetzung: In den Einstellungen steht, wem das Schreiben verweigert wird
 - Die Ausgabe von `sudo synoacltool -get "<Ordner>"` für einen betroffenen Ordner.
 - Was das Testkonto trotz Schutz noch konnte.
 
-## 8. Neue Ablage
+## 9. Neue Ablage
 
 Voraussetzung: die Freigabe für die neue Ablage und die Einstellungen aus
 [Inbetriebnahme, „Neue Ablage außerhalb von Teams“](inbetriebnahme.md#neue-ablage-außerhalb-von-teams-ab-version-0320),
@@ -231,9 +250,48 @@ einschließlich mindestens eines weiteren Eintrags mit „voll“.
 - Ob während des Verschiebens zusätzlicher Speicherplatz belegt wurde (Speicher-Manager vorher und
   nachher).
 
-## 9. Mitglieder freischalten
+## 10. Letzter Lauf und Nacharbeit am Ziel
 
-Voraussetzung: Der Stand steht auf „Tag des Umzugs“ (Test 7); die Berechtigungen
+Voraussetzung: `Sites.Selected` und das Recht „Schreiben“ auf der Site des Testteams
+([Inbetriebnahme, Abschnitt 6](inbetriebnahme.md#6-nacharbeit-am-ziel-entfernen-ab-version-0240)).
+So läuft es auch am echten Tag des Umzugs: Schreibschutz, neuer Scan, letzter Lauf, Nacharbeit,
+erst dann die Mitglieder.
+
+- [ ] **Prüfbericht** › „Scan starten“ und warten, bis er fertig ist.
+- [ ] Seite des Bereichs › **Liste für Migration Manager** › unter „Seit dem letzten Export“ nachsehen.
+- [ ] In Migration Manager die Zeile für `Allgemein` noch einmal als Kopie starten (letzter Lauf).
+- [ ] Unter **Nacharbeit am Ziel** „Am Ziel nachsehen“.
+- [ ] Die gefundenen Einträge bestätigen und „Entfernen“.
+- [ ] In Teams im Kanal „Allgemein“ und im Papierkorb der Site nachsehen.
+
+**Erwartet:**
+
+- „Seit dem letzten Export“ meldet „Keine Änderungen. Der letzte Lauf braucht keine neue Liste.“
+  Die Zeilen sind gleich geblieben; gelöschte und umbenannte Dateien stehen dort nicht, sondern in
+  der Nacharbeit. Die Warnung, der Scan sei älter als der Schreibschutz, erscheint nicht.
+- Nach dem letzten Lauf liegen am Ziel `Umbenannt.xlsx` und weiter die alten Kopien
+  `Löschen.docx` und `Umbenennen.xlsx`.
+- Die Nacharbeit nennt:
+  - den Ordner `Bleibt`, der in Test 5 mit `Allgemein` nach Teams kopiert wurde, obwohl er in die
+    neue Ablage gehört;
+  - `Löschen.docx` mit „Seit der ersten Kopie gelöscht“;
+  - `Umbenennen.xlsx` mit „Seit der ersten Kopie umbenannt oder verschoben (jetzt: …)“ und dem
+    neuen Pfad.
+- `Bleibt` steht nicht zusätzlich als gelöscht da, obwohl er in Test 9 aus der Quelle verschoben
+  wurde.
+- Nach „Entfernen“ liegen diese drei im Papierkorb der Site; `Umbenannt.xlsx` und die übrigen
+  Dateien bleiben. Es gibt kein „Zugriff abgelehnt“.
+
+**Melden:**
+
+- Ob „Am Ziel nachsehen“ mit `Sites.Selected` funktioniert, „Entfernen“ aber nicht. Dann bleibt nur
+  `Files.ReadWrite.All` für die Zeit der Nacharbeit.
+- Was in der Nacharbeit fehlt oder zu viel ist, mit dem angegebenen Grund.
+- Ob der letzte Lauf etwas entfernt oder überschrieben hat, was er nicht sollte.
+
+## 11. Mitglieder freischalten
+
+Voraussetzung: Der Stand steht auf „Tag des Umzugs“ (Test 8); Test 10 ist erledigt; die Berechtigungen
 `ChannelMember.ReadWrite.All` und, wegen des Archivs, `GroupMember.ReadWrite.All`.
 
 - [ ] **Teams** › beim Team „Test“ „Mitglieder freischalten“.
@@ -243,30 +301,14 @@ jeweils nur dort, wo sie eingetragen wurden. Ein zweiter Klick ändert nichts.
 
 **Melden:** Fehlermeldung im Wortlaut; wer wo fehlt oder zu viel ist (als „Person A“, „Person B“).
 
-## 10. Nacharbeit am Ziel entfernen
-
-Voraussetzung: `Sites.Selected` und das Recht „Schreiben“ auf der Site des Testteams
-([Inbetriebnahme, Abschnitt 6](inbetriebnahme.md#6-nacharbeit-am-ziel-entfernen-ab-version-0240)).
-
-- [ ] Seite des Bereichs › **Liste für Migration Manager** › „Am Ziel nachsehen“.
-- [ ] Die gefundenen Einträge bestätigen und „Entfernen“.
-- [ ] Im Papierkorb der Site nachsehen.
-
-**Erwartet:** Der Ordner `Bleibt` wurde in Test 5 mit `Allgemein` nach Teams kopiert, obwohl er
-in die neue Ablage gehört. fileshift findet ihn am Ziel und entfernt ihn; er liegt danach im
-Papierkorb der Site. Es gibt kein „Zugriff abgelehnt“.
-
-**Melden:** Ob „Am Ziel nachsehen“ mit `Sites.Selected` funktioniert, „Entfernen“ aber nicht. Dann
-bleibt nur `Files.ReadWrite.All` für die Zeit der Nacharbeit.
-
-## 11. Schreibschutz aufheben und aufräumen
+## 12. Schreibschutz aufheben und aufräumen
 
 - [ ] `sudo sh <Schreibschutz-Datei> unlock`, Ergebniszeile auf der Seite „Schreibschutz“ eintragen.
 - [ ] Mit dem Testkonto in `Vertraulich` wieder eine Datei anlegen.
 - [ ] `sudo synoacltool -get "<alter Ordner>"`.
 
 **Erwartet:** Schreiben geht wieder. Der Verweigern-Eintrag ist weg, alle anderen Einträge stehen
-wie vor Test 7. Die Seite steht wieder bei Schritt 2.
+wie vor Test 8. Die Seite steht wieder bei Schritt 2.
 
 **Melden:** Die Ausgabe des Skripts und von `synoacltool -get`, falls der Eintrag noch da ist oder
 ein anderer fehlt.
@@ -281,11 +323,15 @@ Danach aufräumen:
 - [ ] Die zwei Testgruppen im AD löschen, die Schnappschüsse entfernen, die Skripte von der NAS
       löschen.
 - [ ] Berechtigungen, die nur für den Test vergeben wurden, wieder entziehen
-      (`GroupMember.ReadWrite.All`, gegebenenfalls `Files.ReadWrite.All`).
+      (`GroupMember.ReadWrite.All`, gegebenenfalls `Files.ReadWrite.All`; das Recht der App auf
+      die Site des Testteams verschwindet mit der Site).
 
 ## Was diese Anleitung nicht abdeckt
 
 - **Viele Dateien:** Laufzeit von Scan, Verschieben und Kopieren bei einem großen Bereich.
-- **Ruhephase:** Änderungen in der Quelle zwischen erster Kopie und Tag des Umzugs. Die
-  Bereinigungsliste dafür gibt es noch nicht.
+- **Lücke vor der ersten Kopie:** Was zwischen dem Scan für die Dateiliste und dem Start der ersten
+  Kopie neu angelegt und vor dem Tag des Umzugs wieder gelöscht wird, kennt die Dateiliste nicht.
+  Es bleibt am Ziel liegen. Deshalb darf der Scan höchstens einen Tag alt sein.
+- **Viele Abweichungen:** Mehr als 20.000 Einträge in der Nacharbeit zeigt fileshift nicht auf
+  einmal; nach dem Entfernen kommen die übrigen.
 - **Mail:** Einladungen und Erinnerungen verschickt fileshift noch nicht.
