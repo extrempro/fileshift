@@ -8,6 +8,10 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.69.2 · 07.12.2026 · Stand des Umzugs richtig beschrieben
+
+- Auf der Seite des Bereichs für die IT beschreibt „Stand des Umzugs“ die Phasen wieder wie die Einführung: In Vorbereitung und Ruhephase nur die Ordner aus Schritt 1 nicht umbenennen oder verschieben; am Tag des Umzugs neuer Scan, letzter Lauf, Nacharbeit am Ziel, dann Mitglieder freischalten.
+
 ## 0.69.1 · 07.12.2026 · „Was auf dich wartet“ zeigt Zahlen
 
 - In der Einführung steht unter „Was auf dich wartet“ je Schritt die offene Zahl mit kurzem Text, etwa „6 Ordner prüfen“ oder „5 Personen bestätigen“. Bei genau einem steht die Einzahl („1 Eintrag bereinigen“). Erledigte Schritte haben ein Häkchen. Einträge, die die IT klären muss, zählen nicht mit.

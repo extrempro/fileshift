@@ -14,10 +14,11 @@ export const MOVE_PHASE_LABEL: Record<MovePhase, string> = {
 /** Was die Phase für die Arbeit auf dem Laufwerk bedeutet. */
 export const MOVE_PHASE_MEANING: Record<MovePhase, string> = {
 	preparation:
-		'Der Bereich stimmt ab und gibt frei. Auf dem Laufwerk ist Umbenennen und Löschen erlaubt.',
+		'Der Bereich stimmt ab und gibt frei. Auf dem Laufwerk ist alles erlaubt; nur die Ordner aus Schritt 1 nicht umbenennen oder verschieben.',
 	quiet:
-		'Die erste Kopie läuft oder ist fertig. Bearbeiten und neu anlegen ja; umbenennen, verschieben und löschen nicht.',
-	cutover: 'Die Quelle ist schreibgeschützt, der letzte Lauf findet statt.',
+		'Die erste Kopie läuft oder ist fertig. Der Bereich arbeitet normal weiter, nur die Ordner aus Schritt 1 nicht umbenennen oder verschieben; Gelöschtes und Umbenanntes räumt die Nacharbeit am Ziel auf.',
+	cutover:
+		'Die Quelle ist schreibgeschützt. Neuer Scan, letzter Lauf, Nacharbeit am Ziel, dann Mitglieder freischalten.',
 	done: 'Der Umzug des Bereichs ist abgeschlossen.'
 };
 
