@@ -29,6 +29,7 @@ import {
 	type TreeFilter
 } from '#lib/setup.ts';
 
+import { looseFiles } from '#lib/server/loose-files.ts';
 export async function load({ url, locals }) {
 	const chosen = url.searchParams.get('bereich');
 	const zeige = url.searchParams.get('zeige');
@@ -36,13 +37,24 @@ export async function load({ url, locals }) {
 	const query = (url.searchParams.get('suche') ?? '').trim().slice(0, 80);
 	// Ein Treffer der Suche: Der Baum klappt den Weg dorthin auf und zeigt den Ordner rechts
 	const focus = parsePick(url.searchParams.get('ordner'));
-	const [tree, areas, setup, hits] = await Promise.all([
+	const [tree, areas, setup, hits, loose] = await Promise.all([
 		treeRoots(),
 		areaOptions(),
 		isUuid(chosen) ? areaSetup(chosen) : null,
-		query.length >= 2 ? searchFolders(query) : null
+		query.length >= 2 ? searchFolders(query) : null,
+		looseFiles()
 	]);
-	return { tree, areas, setup, show, query, hits, focus, isAdmin: isItAdmin(locals.principal) };
+	return {
+		tree,
+		areas,
+		setup,
+		show,
+		query,
+		hits,
+		focus,
+		loose,
+		isAdmin: isItAdmin(locals.principal)
+	};
 }
 
 const MAX_PICKS = 200;

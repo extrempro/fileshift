@@ -4,18 +4,20 @@ import { scanStatus } from '#lib/server/scan/queue.ts';
 import { loadStorage } from '#lib/server/storage.ts';
 import { sharedTeams } from '#lib/server/mappings.ts';
 import { listMoves } from '#lib/server/move.ts';
+import { looseFiles } from '#lib/server/loose-files.ts';
 import { dueText } from '#lib/move.ts';
 import { isWorkFilter, matchesFilter, WORK_FILTERS } from '#lib/stations.ts';
 import { FORECAST_PHASES, historyPoints } from '#lib/storage.ts';
 
 export async function load({ url }) {
-	const [state, pending, flow, storage, areas, shared] = await Promise.all([
+	const [state, pending, flow, storage, areas, shared, loose] = await Promise.all([
 		scanState(),
 		scanStatus(),
 		flowNumbers(),
 		loadStorage(),
 		listMoves(),
-		sharedTeams()
+		sharedTeams(),
+		looseFiles()
 	]);
 	const planned = areas.filter((a) => FORECAST_PHASES.includes(a.phase));
 	// Arbeitsliste: wer ist dran, was ist überfällig
@@ -35,6 +37,7 @@ export async function load({ url }) {
 			plannedBytes: planned.reduce((n, w) => n + Number(w.forecastBytes), 0),
 			plannedAreas: planned.length
 		},
+		loose,
 		areas: match(filter),
 		filter,
 		filters: WORK_FILTERS.map((f) => ({ ...f, count: match(f.key).length })),

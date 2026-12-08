@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LooseFiles from '#lib/components/LooseFiles.svelte';
 	import { resolve } from '$app/paths';
 	import Chip from '#lib/components/Chip.svelte';
 	import NextStep from '#lib/components/NextStep.svelte';
@@ -132,6 +133,8 @@
 		</a>
 	{/each}
 </section>
+
+<LooseFiles loose={data.loose} compact />
 
 <section class="card storage" aria-label="Speicher in SharePoint">
 	<div class="card-head">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LooseFiles from '#lib/components/LooseFiles.svelte';
 	import PathLabel from '#lib/components/PathLabel.svelte';
 	import { onMount, tick } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -178,6 +179,8 @@
 
 <PageGuide page="einrichten" href={resolve('/it')} />
 
+<LooseFiles loose={data.loose} />
+
 <details class="card guide">
 	<summary>Wann ein Team, wann ein Kanal?</summary>
 	<ul>
@@ -187,8 +190,8 @@
 		</li>
 		<li><strong>Kanal:</strong> ein Thema dieser Gruppe. Alle im Team sehen ihn.</li>
 		<li>
-			<strong>Privater Kanal:</strong> ein Thema für einen Teil der Gruppe, zum Beispiel Löhne. Teams
-			erlaubt je Team höchstens 30 davon.
+			<strong>Privater Kanal:</strong> ein Thema für einen Teil der Gruppe, zum Beispiel Löhne. Er zählt
+			zu den bis zu 1.000 Kanälen eines Teams.
 		</li>
 		<li>
 			<strong>Ordner im Kanal:</strong> ein Unterordner, der nichts Eigenes braucht. Er kommt einfach
@@ -583,10 +586,10 @@
 							</div>
 							<h3>So sieht es in Teams aus</h3>
 							<TeamsPreview preview={setup.preview} limit={6} />
-							{#if setup.preview.privateChannels > 30}
+							{#if setup.preview.teams.some((t) => t.channels.length > 1000)}
 								<p class="note warn">
-									Teams erlaubt je Team höchstens 30 private Kanäle. Mach aus einigen einen
-									gewöhnlichen Kanal oder ein eigenes Team.
+									Teams erlaubt je Team höchstens 1.000 Kanäle, private mitgezählt. Verteil sie auf
+									mehrere Teams.
 								</p>
 							{/if}
 							{#if setup.area.released}
