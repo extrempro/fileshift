@@ -217,6 +217,16 @@ export async function assignRole(
 	return result;
 }
 
+/** Die Rolle einer Person im Bereich; null, wenn sie keine hat. */
+export async function roleOf(areaId: string, accountId: string): Promise<AreaRole | null> {
+	const [row] = await getDb()
+		.select({ role: areaRoles.role })
+		.from(areaRoles)
+		.where(and(eq(areaRoles.areaId, areaId), eq(areaRoles.accountId, accountId)))
+		.limit(1);
+	return (row?.role as AreaRole | undefined) ?? null;
+}
+
 export async function removeRole(areaId: string, accountId: string) {
 	const [row] = await getDb()
 		.delete(areaRoles)

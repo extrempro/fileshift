@@ -12,10 +12,12 @@ import {
 	getArea,
 	listAreas,
 	removeRole,
+	roleOf,
 	updateArea,
 	validateAreaName,
 	type AreaRole
 } from '#lib/server/areas.ts';
+import { auditLateChange, lateAreas, readLateAnswer } from '#lib/server/late-change.ts';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import { listMappings } from '#lib/server/mappings.ts';
@@ -261,7 +263,24 @@ export const actions = {
 			accountId = hits[0].id;
 			name = hits[0].displayName;
 		}
+		// Ab der Ruhephase: Verantwortliche ändern berührt die Freigabe, nur mit Grund
+		const touches = role === 'owner' || (await roleOf(params.id, accountId as string)) === 'owner';
+		const late = touches ? await lateAreas([params.id]) : [];
+		const answer = readLateAnswer(form);
+		if (late.length > 0 && !answer.ok)
+			return fail(400, {
+				lateRole: {
+					action: 'zuweisen' as const,
+					accountId: accountId as string,
+					role,
+					name: name || query,
+					areas: late.map((a) => a.name),
+					reason: answer.reason,
+					error: answer.error
+				}
+			});
 		const result = await assignRole(params.id, accountId as string, role);
+		if (result) await auditLateChange(actor, late, answer.reason, 'Verantwortliche geändert');
 		if (!result)
 			return fail(400, {
 				assignError: 'Dieses Konto gibt es nicht oder es ist deaktiviert.',
@@ -286,10 +305,27 @@ export const actions = {
 
 	entfernen: async ({ request, params, locals }) => {
 		const actor = guard(locals, params.id);
-		const accountId = (await request.formData()).get('accountId');
+		const form = await request.formData();
+		const accountId = form.get('accountId');
 		if (!isUuid(accountId)) error(400, 'Ungültige Person.');
+		const current = await roleOf(params.id, accountId);
+		const late = current === 'owner' ? await lateAreas([params.id]) : [];
+		const answer = readLateAnswer(form);
+		if (late.length > 0 && !answer.ok)
+			return fail(400, {
+				lateRole: {
+					action: 'entfernen' as const,
+					accountId,
+					role: 'owner',
+					name: '',
+					areas: late.map((a) => a.name),
+					reason: answer.reason,
+					error: answer.error
+				}
+			});
 		const row = await removeRole(params.id, accountId);
 		if (!row) error(404, 'Zuweisung nicht gefunden.');
+		await auditLateChange(actor, late, answer.reason, 'Verantwortliche entfernt');
 		await audit({
 			accountId: actor,
 			action: 'zustaendigkeit.entfernt',

@@ -7,10 +7,12 @@ import {
 	findScannedFolder,
 	mappingExists,
 	mappingsOfSource,
-	parseMappingForm
+	parseMappingForm,
+	mappingChangeAreas
 } from '#lib/server/mappings.ts';
 import { loadPattern } from '#lib/server/provision-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
+import { auditLateChange, lateAreas, readLateAnswer } from '#lib/server/late-change.ts';
 import { manualTeamName } from '#lib/server/suggest.ts';
 import { listSources } from '#lib/server/sources.ts';
 
@@ -54,9 +56,19 @@ export const actions = {
 		const t = await target(url);
 		if (!t.folder) error(400, 'Diesen Ordner gibt es im letzten Scan nicht.');
 		if (t.exists) error(409, 'Für diesen Ordner gibt es schon eine Zeile.');
-		const { input, errors } = await parseMappingForm(await request.formData());
+		const form = await request.formData();
+		const { input, errors } = await parseMappingForm(form);
 		if (Object.keys(errors).length > 0) return fail(400, { errors, values: input });
+		// Ab der Ruhephase hebt eine neue Zeile die Freigabe des Bereichs auf: nur mit Grund
+		const late = await lateAreas(await mappingChangeAreas(null, input));
+		const answer = readLateAnswer(form);
+		if (late.length > 0 && !answer.ok)
+			return fail(400, {
+				values: input,
+				late: { areas: late.map((a) => a.name), reason: answer.reason, error: answer.error }
+			});
 		const row = await createMapping(t.source.id, t.path, t.folder.inode, input);
+		await auditLateChange(locals.principal!.accountId, late, answer.reason, 'Zeile angelegt');
 		await audit({
 			accountId: locals.principal!.accountId,
 			action: 'mapping.angelegt',

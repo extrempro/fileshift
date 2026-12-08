@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.71.0 · 08.12.2026 · Späte Änderungen nur mit Grund
+
+- Hat der Umzug eines Bereichs begonnen (ab der Ruhephase), gehen Änderungen, die seine Freigabe berühren, nur noch mit Häkchen und Grund: Verantwortliche zuweisen, ablösen oder entfernen, Ziel oder Bereich einer Zeile ändern, eine Zeile anlegen oder löschen. Der Grund steht im Verlauf. Eine neue Vertretung geht weiter ohne Grund.
+- In „Bereiche einrichten“ sind solche Änderungen für diese Bereiche gesperrt; die Seite verweist auf die Zeile im Mapping.
+
 ## 0.70.1 · 08.12.2026 · Korrekturen aus der Sicherheitsprüfung
 
 - Die Listen für Migration Manager lädt nur noch die IT-Verwaltung herunter, und nur über die Seiten von fileshift: Der Download hält fest, was exportiert wurde. Die Leserolle sieht die Seiten weiter.

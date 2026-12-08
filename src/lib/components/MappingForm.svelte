@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LateReason from '#lib/components/LateReason.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
 	import {
@@ -17,12 +18,14 @@
 		action: string;
 		submitLabel: string;
 		values: MappingTarget & { areaId: string | null };
+		/** Der Umzug betroffener Bereiche hat begonnen: Speichern nur mit Häkchen und Grund */
+		late?: { areas: string[]; reason: string; error: string } | null;
 		errors?: Record<string, string>;
 		areas: { id: string; name: string }[];
 		/** Länge des längsten Pfads unterhalb des Quellordners, null wenn unbekannt */
 		maxRel: number | null;
 	}
-	let { action, submitLabel, values, errors = {}, areas, maxRel }: Props = $props();
+	let { action, submitLabel, values, errors = {}, areas, maxRel, late = null }: Props = $props();
 
 	// Startwerte aus den Props; danach gehören die Felder dem Formular.
 	// svelte-ignore state_referenced_locally
@@ -166,6 +169,14 @@
 		{/if}
 	</label>
 
+	{#if late}
+		<LateReason
+			areas={late.areas}
+			reason={late.reason}
+			error={late.error}
+			label="Trotzdem speichern"
+		/>
+	{/if}
 	<div><button class="btn" type="submit">{submitLabel}</button></div>
 </form>
 

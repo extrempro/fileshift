@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LateReason from '#lib/components/LateReason.svelte';
 	import AreaTabs from '#lib/components/AreaTabs.svelte';
 	import { enhance } from '$app/forms';
 	import { stay } from '#lib/forms.ts';
@@ -263,6 +264,25 @@
 				Eine neue verantwortliche Person löst die bisherige ab. Was im Bereich schon entschieden
 				wurde, bleibt erhalten.
 			</p>
+		{/if}
+
+		{#if form?.lateRole}
+			{@const l = form.lateRole}
+			<form method="POST" action="?/{l.action}" class="pick" use:enhance={stay}>
+				<input type="hidden" name="accountId" value={l.accountId} />
+				<input type="hidden" name="role" value={l.role} />
+				<LateReason
+					areas={l.areas}
+					reason={l.reason}
+					error={l.error}
+					label={l.action === 'entfernen'
+						? 'Trotzdem die verantwortliche Person entfernen'
+						: `Trotzdem ${l.name ? `${l.name} ` : ''}als ${l.role === 'deputy' ? 'Vertretung' : 'verantwortlich'} zuweisen`}
+				/>
+				<button class="btn" type="submit">
+					{l.action === 'entfernen' ? 'Entfernen' : 'Zuweisen'}
+				</button>
+			</form>
 		{/if}
 
 		{#if form?.candidates}

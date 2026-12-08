@@ -202,6 +202,28 @@ export async function createMapping(
 	return row;
 }
 
+/**
+ * Bereiche, deren Freigabe die Änderung aufhöbe: bei einer neuen Zeile ihr Bereich, sonst der alte
+ * und der neue Bereich, wenn sich Ziel oder Bereich ändern. Leer, wenn sich nichts davon ändert.
+ */
+export async function mappingChangeAreas(
+	id: string | null,
+	input: MappingInput
+): Promise<string[]> {
+	const next = targetColumns(input);
+	if (!id) return next.areaId ? [next.areaId] : [];
+	const [before] = await getDb().select().from(mappings).where(eq(mappings.id, id)).limit(1);
+	if (!before) return [];
+	const changed =
+		next.targetKind !== before.targetKind ||
+		next.teamName !== before.teamName ||
+		next.channelName !== before.channelName ||
+		next.channelType !== before.channelType ||
+		next.targetFolder !== before.targetFolder ||
+		next.areaId !== before.areaId;
+	return changed ? [...new Set([before.areaId, next.areaId])].filter((a): a is string => !!a) : [];
+}
+
 export async function updateMapping(id: string, input: MappingInput) {
 	const db = getDb();
 	const [before] = await db.select().from(mappings).where(eq(mappings.id, id)).limit(1);

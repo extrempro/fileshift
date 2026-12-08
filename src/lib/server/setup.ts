@@ -38,6 +38,7 @@ import {
 	toTarget,
 	updateMapping
 } from './mappings.ts';
+import { lateAreas, lateRefusal } from './late-change.ts';
 import { loadPattern } from './provision-plan.ts';
 import type { FolderAcl } from './scan/acl.ts';
 import { EVERYONE, channelNameFrom, isAdminSid, isDomainUsers, teamNameFrom } from './suggest.ts';
@@ -563,6 +564,8 @@ export async function addFoldersToArea(
 	const [area] = await getDb().select().from(areas).where(eq(areas.id, areaId)).limit(1);
 	if (!area) return fail('Diesen Bereich gibt es nicht (mehr).');
 	if (picks.length === 0) return fail('Bitte wähle mindestens einen Ordner aus dem Baum.');
+	const late = await lateAreas([area.id]);
+	if (late.length > 0) return fail(lateRefusal(late));
 	return addFolders(area.id, area.name, picks, mode);
 }
 
@@ -616,6 +619,8 @@ export async function setFolderRole(
 		.limit(1);
 	if (!row) return { ok: false, error: 'Diese Zuordnung gibt es nicht (mehr).' };
 	const before = toTarget(row);
+	const late = await lateAreas([areaId]);
+	if (late.length > 0) return { ok: false, error: lateRefusal(late) };
 	if (['provisioned', 'migrated', 'done'].includes(row.status))
 		return {
 			ok: false,
@@ -653,6 +658,8 @@ export async function removeFolder(
 > {
 	const [row] = await getDb().select().from(mappings).where(eq(mappings.id, mappingId)).limit(1);
 	if (!row) return { ok: false, error: 'Diese Zuordnung gibt es nicht (mehr).' };
+	const late = await lateAreas([row.areaId]);
+	if (late.length > 0) return { ok: false, error: lateRefusal(late) };
 	if (LOCKED.includes(row.status))
 		return {
 			ok: false,

@@ -49,6 +49,7 @@
 			errors={form?.errors}
 			areas={data.areas}
 			maxRel={data.folder.maxRel}
+			late={form?.late ?? null}
 		/>
 	</section>
 {/if}

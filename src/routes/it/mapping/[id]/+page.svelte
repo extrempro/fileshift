@@ -4,6 +4,7 @@
 	import { stay } from '#lib/forms.ts';
 	import { resolve } from '$app/paths';
 	import MappingForm from '#lib/components/MappingForm.svelte';
+	import LateReason from '#lib/components/LateReason.svelte';
 	import { formatBytes, formatNumber } from '#lib/findings.ts';
 	import { MAPPING_STATUS_LABEL, describeTarget } from '#lib/mapping.ts';
 	let { data, form } = $props();
@@ -45,6 +46,7 @@
 				errors={form?.errors}
 				areas={data.areas}
 				maxRel={m.maxRel}
+				late={form?.late ?? null}
 			/>
 		{/key}
 		<p class="muted small">
@@ -63,6 +65,14 @@
 				<input type="checkbox" name="sicher" value="1" />
 				Ja, diese Zuordnung löschen
 			</label>
+			{#if form?.deleteLate}
+				<LateReason
+					areas={form.deleteLate.areas}
+					reason={form.deleteLate.reason}
+					error={form.deleteLate.error}
+					label="Trotzdem löschen"
+				/>
+			{/if}
 			<button class="btn btn-secondary" type="submit">Löschen</button>
 		</form>
 		{#if form?.deleteError}<p class="err" role="alert">{form.deleteError}</p>{/if}
