@@ -6,17 +6,25 @@
 	import Chip from '#lib/components/Chip.svelte';
 	import { resolve } from '$app/paths';
 	import { formatNumber } from '#lib/findings.ts';
+	import { MAX_ACCEPT_REASON } from '#lib/migration-reports.ts';
 	let { data, form } = $props();
 	const v = $derived(data.view);
 	const id = $derived(v.area.id);
 
 	const verdictLabel = {
 		ok: 'umgezogen',
+		accepted: 'hingenommen',
 		failed: 'mit Fehlern',
 		running: 'läuft noch',
 		missing: 'kein Bericht'
 	} as const;
-	const verdictChip = { ok: 'done', failed: 'stop', running: 'work', missing: 'open' } as const;
+	const verdictChip = {
+		ok: 'done',
+		accepted: 'done',
+		failed: 'stop',
+		running: 'work',
+		missing: 'open'
+	} as const;
 	const kindLabel = {
 		permanent: 'dauerhaft',
 		unknown: 'unklar',
@@ -205,7 +213,9 @@
 	<div class="card-head">
 		<h2>Abgleich je Ordner</h2>
 		<span class="muted small">
-			{v.summary.ok} umgezogen · {v.summary.failed} mit Fehlern · {v.summary.running} laufen ·
+			{v.summary.ok} umgezogen ·
+			{#if v.summary.accepted > 0}{v.summary.accepted} hingenommen ·{/if}
+			{v.summary.failed} mit Fehlern · {v.summary.running} laufen ·
 			{v.summary.missing} ohne Bericht
 		</span>
 	</div>
@@ -254,6 +264,51 @@
 								<div class="muted small">Bericht vom {when(r.task.importedAt)}</div>
 								{#if r.task.failureReason}<div class="small">{r.task.failureReason}</div>{/if}
 							{/if}
+							{#if r.accepted && r.verdict === 'accepted'}
+								<div class="small">
+									{r.accepted.notMigrated} hingenommen{r.accepted.by ? ` von ${r.accepted.by}` : ''}
+									am {when(r.accepted.at)}: {r.accepted.reason}
+								</div>
+							{:else if r.accepted}
+								<div class="small bad">
+									Hingenommen waren {r.accepted.notMigrated}; der Bericht meldet jetzt mehr.
+								</div>
+							{/if}
+							{#if data.isAdmin && r.accepted}
+								<form method="POST" action="?/zuruecknehmen" use:enhance={stay}>
+									<input type="hidden" name="aufgabe" value={r.mappingId} />
+									<button class="linkbtn small" type="submit">Hinnahme zurücknehmen</button>
+								</form>
+							{/if}
+							{#if data.isAdmin && r.canAccept && r.verdict === 'failed'}
+								<details class="accept" open={form?.acceptFor === r.mappingId}>
+									<summary class="small">Nicht Umgezogenes hinnehmen</summary>
+									<form method="POST" action="?/hinnehmen" use:enhance={stay}>
+										<input type="hidden" name="aufgabe" value={r.mappingId} />
+										<p class="muted small">
+											Zum Beispiel, wenn sich Dateien nicht kopieren lassen und niemand sie braucht.
+											Gilt für {r.task?.notMigrated} Dateien; meldet ein späterer Bericht mehr, ist es
+											wieder offen. Steht mit Grund im Verlauf.
+										</p>
+										<label class="reason">
+											Grund
+											<input
+												type="text"
+												name="grund"
+												maxlength={MAX_ACCEPT_REASON}
+												value={form?.acceptFor === r.mappingId ? (form?.acceptReason ?? '') : ''}
+												aria-invalid={form?.acceptFor === r.mappingId && form?.acceptError
+													? 'true'
+													: undefined}
+											/>
+										</label>
+										{#if form?.acceptFor === r.mappingId && form?.acceptError}
+											<p class="err" role="alert">{form.acceptError}</p>
+										{/if}
+										<button class="btn btn-secondary" type="submit">Hinnehmen</button>
+									</form>
+								</details>
+							{/if}
 						</td>
 					</tr>
 				{:else}
@@ -264,8 +319,9 @@
 	</div>
 	<p class="muted small">
 		„Umgezogen“ heißt: Migration Manager meldet die Aufgabe als erfolgreich und nichts als nicht
-		umgezogen. Die Zahl aus dem Scan steht zum Vergleich daneben; sie kann abweichen, weil Migration
-		Manager anders zählen und filtern kann.
+		umgezogen. „Hingenommen“ heißt: Es fehlen Dateien, die IT-Verwaltung nimmt das mit Grund hin;
+		beides zählt für den Abschluss des Bereichs. Die Zahl aus dem Scan steht zum Vergleich daneben;
+		sie kann abweichen, weil Migration Manager anders zählen und filtern kann.
 	</p>
 </section>
 
@@ -310,6 +366,25 @@
 </section>
 
 <style>
+	.accept {
+		margin-top: 6px;
+	}
+	.accept form {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		align-items: flex-start;
+		margin-top: 6px;
+	}
+	.accept .reason {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		width: min(100%, 320px);
+	}
+	.accept .reason input {
+		width: 100%;
+	}
 	.uploads {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

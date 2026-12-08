@@ -162,6 +162,17 @@ export async function cutoverWait(
 	return task && !task.done && task.blocked ? task.blocked : null;
 }
 
+/** Was vom Umzugstag und vom Abschließen noch offen ist, bevor der Bereich „abgeschlossen“ wird. */
+export async function openBeforeDone(areaId: string): Promise<string[]> {
+	const list = await moveChecklist(areaId);
+	if (!list) return [];
+	return list.phases
+		.filter((p) => p.key === 'cutover' || p.key === 'close')
+		.flatMap((p) => p.tasks)
+		.filter((t) => !t.done && t.kind !== 'phase')
+		.map((t) => t.title);
+}
+
 /** Die IT bestätigt eine Aufgabe außerhalb von fileshift (wiederholbar). */
 export async function confirmTask(areaId: string, task: ConfirmKey, actor: string) {
 	await getDb()

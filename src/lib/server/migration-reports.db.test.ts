@@ -101,8 +101,36 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 			['ok', 120, 0],
 			['failed', 17, 3]
 		]);
-		expect(v.summary).toEqual({ ok: 1, failed: 1, running: 0, missing: 0 });
+		expect(v.summary).toEqual({ ok: 1, accepted: 0, failed: 1, running: 0, missing: 0 });
 		expect(v.rows[1].task?.failureReason).toBe('Some items failed');
+		expect(v.complete).toBe(false);
+
+		// Die IT-Verwaltung nimmt die 3 fehlenden Dateien hin: zählt für den Abschluss
+		const { acceptTask, withdrawAcceptance } = await import('./migration-reports.ts');
+		const okRow = v.rows[0].mappingId;
+		const badRow = v.rows[1].mappingId;
+		expect(await acceptTask(ids.area, okRow, 'Grund', ids.actor)).toMatchObject({
+			error: expect.stringContaining('nur, wenn')
+		});
+		expect(
+			await acceptTask(ids.area, '00000000-0000-4000-8000-00000000ffff', 'Grund', ids.actor)
+		).toMatchObject({ error: expect.stringContaining('nicht zu diesem Bereich') });
+		expect(await acceptTask(ids.area, badRow, ' Alte Sicherungen ', ids.actor)).toEqual({
+			notMigrated: 3
+		});
+		let a = (await areaReconciliation(ids.area))!;
+		expect(a.rows[1]).toMatchObject({
+			verdict: 'accepted',
+			accepted: { notMigrated: 3, reason: 'Alte Sicherungen' }
+		});
+		expect(a.complete).toBe(true);
+		expect(await statuses()).toEqual(['migrated', 'migrated']);
+		expect(await withdrawAcceptance(ids.area, badRow)).toBe(true);
+		expect(await withdrawAcceptance(ids.area, badRow)).toBe(false);
+		a = (await areaReconciliation(ids.area))!;
+		expect(a.rows[1].verdict).toBe('failed');
+		expect(await statuses()).toEqual(['migrated', 'provisioned']);
+		await acceptTask(ids.area, badRow, 'Alte Sicherungen', ids.actor);
 
 		// Ein späterer Bericht mit Fehlern nimmt „migriert“ zurück, ein guter setzt es
 		const next = [
@@ -112,6 +140,15 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 		].join('\n');
 		await importSummary(ids.area, next, ids.actor);
 		expect(await statuses()).toEqual(['provisioned', 'migrated']);
+		// Meldet ein Bericht mehr Fehlendes als hingenommen, ist es wieder offen
+		const worse = [
+			HEAD,
+			`Finanzen,Success,${UNC}\\Finanzen,x,125,120,120,0,1,0,1,0,pc-1,3,t1,,Standard`,
+			`Berichte,Failure,${UNC}\\Finanzen\\Berichte,x,20,20,15,5,1,0,1,0,pc-1,1,t2,,Standard`
+		].join('\n');
+		await importSummary(ids.area, worse, ids.actor);
+		expect(await statuses()).toEqual(['migrated', 'provisioned']);
+		expect((await areaReconciliation(ids.area))!.rows[1].verdict).toBe('failed');
 	});
 
 	it('übernimmt Fehler, ordnet sie dem tiefsten Ordner zu und ersetzt ältere', async () => {

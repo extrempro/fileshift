@@ -170,6 +170,16 @@ describe('Wechsel des Stands', () => {
 	const fresh = { released: false, targets: 3, targetsReady: 1, writeLocked: false };
 	const free = { hard: [], skippable: [] };
 
+	it('nennt beim Abschließen, was vom Umzugstag noch offen ist (überspringbar)', () => {
+		const open = { ...ready, openTasks: ['Berichte hochladen und Abgleich prüfen'] };
+		expect(phaseCheck('cutover', 'done', open)).toEqual({
+			hard: [],
+			skippable: ['Noch offen: Berichte hochladen und Abgleich prüfen.']
+		});
+		// Gilt nur für „abgeschlossen“
+		expect(phaseCheck('quiet', 'cutover', open)).toEqual(free);
+	});
+
 	it('lässt jeden Schritt zu, wenn die Voraussetzungen stimmen', () => {
 		expect(phaseCheck('preparation', 'quiet', ready)).toEqual(free);
 		expect(phaseCheck('quiet', 'cutover', ready)).toEqual(free);

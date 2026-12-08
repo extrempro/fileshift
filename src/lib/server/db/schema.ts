@@ -464,6 +464,20 @@ export const migrationTasks = pgTable(
 );
 
 /**
+ * Nicht Umgezogenes einer Aufgabe, das die IT-Verwaltung bewusst hinnimmt (mit Grund). Gilt,
+ * solange der jüngste Bericht nicht mehr als `notMigrated` Dateien als nicht umgezogen meldet.
+ */
+export const migrationAcceptances = pgTable('migration_acceptance', {
+	mappingId: uuid('mapping_id')
+		.primaryKey()
+		.references(() => mappings.id, { onDelete: 'cascade' }),
+	notMigrated: integer('not_migrated').notNull(),
+	reason: text('reason').notNull(),
+	acceptedBy: uuid('accepted_by').references(() => accounts.id, { onDelete: 'set null' }),
+	acceptedAt: timestamp('accepted_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/**
  * Sammelordner (z. B. „Abteilungen“): werden nicht selbst zugeordnet.
  * Vorschläge und „nicht zugeordnet“ gelten für ihre Unterordner.
  */

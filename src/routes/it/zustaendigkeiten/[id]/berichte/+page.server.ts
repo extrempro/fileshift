@@ -1,7 +1,10 @@
 import { error, fail } from '@sveltejs/kit';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
+import { MAX_ACCEPT_REASON, validateAcceptReason } from '#lib/migration-reports.ts';
 import {
+	acceptTask,
+	withdrawAcceptance,
 	importFailures,
 	importSummary,
 	areaFailures,
@@ -83,5 +86,48 @@ export const actions = {
 			after: { kind: 'failures', matched: result.matched, unmatched: result.unmatchedCount }
 		});
 		return { failureResult: result };
+	},
+
+	/** Nicht Umgezogenes einer Aufgabe bewusst hinnehmen (mit Grund, im Verlauf). */
+	hinnehmen: async ({ request, params, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
+		const form = await request.formData();
+		const mappingId = form.get('aufgabe');
+		if (!isUuid(mappingId)) error(400, 'Ungültige Aufgabe.');
+		const reason = String(form.get('grund') ?? '');
+		const back = { acceptFor: mappingId, acceptReason: reason.slice(0, MAX_ACCEPT_REASON) };
+		const problem = validateAcceptReason(reason);
+		if (problem) return fail(400, { ...back, acceptError: problem });
+		const result = await acceptTask(params.id, mappingId, reason, locals.principal!.accountId);
+		if (!result) error(404, 'Diesen Bereich gibt es nicht.');
+		if ('error' in result) return fail(400, { ...back, acceptError: result.error });
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'bereich.fehler_hingenommen',
+			objectType: 'mapping',
+			objectId: mappingId,
+			after: { area: params.id, notMigrated: result.notMigrated, reason: reason.trim() }
+		});
+		return {
+			message: `Hingenommen: ${result.notMigrated} ${result.notMigrated === 1 ? 'Datei' : 'Dateien'} nicht umgezogen.`
+		};
+	},
+
+	zuruecknehmen: async ({ request, params, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
+		const mappingId = (await request.formData()).get('aufgabe');
+		if (!isUuid(mappingId)) error(400, 'Ungültige Aufgabe.');
+		if (!(await withdrawAcceptance(params.id, mappingId)))
+			return fail(400, { error: 'Hier war nichts hingenommen.' });
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'bereich.fehler_hinnahme_zurueckgenommen',
+			objectType: 'mapping',
+			objectId: mappingId,
+			after: { area: params.id }
+		});
+		return { message: 'Zurückgenommen: Die Aufgabe gilt wieder als „mit Fehlern“.' };
 	}
 };

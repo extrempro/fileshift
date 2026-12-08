@@ -5,6 +5,8 @@
  */
 import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import {
+	canAccept,
+	isSettled,
 	parseFailureReport,
 	parseSummaryReport,
 	sourceKey,
@@ -21,8 +23,10 @@ import {
 	type ReportCheck
 } from '../report-check.ts';
 import {
+	accounts,
 	folders,
 	mappings,
+	migrationAcceptances,
 	migrationReports,
 	migrationTasks,
 	reportChecks,
@@ -66,6 +70,7 @@ export async function importSummary(
 	if (!parsed.ok) return parsed;
 	const db = getDb();
 	const byKey = new Map(rows.map((r) => [r.key, r]));
+	const accepted = await acceptancesOf(rows.map((r) => r.mappingId));
 	const unmatched: string[] = [];
 	let matched = 0;
 	for (const t of parsed.rows) {
@@ -90,7 +95,7 @@ export async function importSummary(
 			.values({ mappingId: row.mappingId, ...values })
 			.onConflictDoUpdate({ target: migrationTasks.mappingId, set: values });
 		// Vollständig umgezogen → „migriert“; ein späterer Bericht mit Fehlern nimmt das zurück
-		const done = taskVerdict(t) === 'ok';
+		const done = isSettled(taskVerdict(t, accepted.get(row.mappingId) ?? null));
 		await db
 			.update(mappings)
 			.set({ status: done ? 'migrated' : 'provisioned' })
@@ -232,6 +237,28 @@ export interface ReconcileRow {
 	} | null;
 	verdict: TaskVerdict;
 	failures: Record<FailureKind, number>;
+	/** Von der IT-Verwaltung hingenommen (gilt nur, solange nicht mehr fehlt) */
+	accepted: { notMigrated: number; reason: string; at: Date; by: string | null } | null;
+	/** Lässt sich hinnehmen: Der Bericht nennt, wie viele Dateien fehlen */
+	canAccept: boolean;
+}
+
+/** Hinnahmen je Mapping-Zeile. */
+async function acceptancesOf(ids: string[]) {
+	const rows = ids.length
+		? await getDb()
+				.select({
+					mappingId: migrationAcceptances.mappingId,
+					notMigrated: migrationAcceptances.notMigrated,
+					reason: migrationAcceptances.reason,
+					at: migrationAcceptances.acceptedAt,
+					by: accounts.displayName
+				})
+				.from(migrationAcceptances)
+				.leftJoin(accounts, eq(accounts.id, migrationAcceptances.acceptedBy))
+				.where(inArray(migrationAcceptances.mappingId, ids))
+		: [];
+	return new Map(rows.map((r) => [r.mappingId, { ...r, by: r.by ?? null }]));
 }
 
 /** Abgleich je zugeordnetem Ordner des Bereichs: Plan, Scan und Bericht nebeneinander. */
@@ -241,7 +268,7 @@ export async function areaReconciliation(areaId: string) {
 	const db = getDb();
 	const ids = plan.rows.map((r) => r.mappingId);
 	const scanId = await latestScanId();
-	const [tasks, counts, sizes] = await Promise.all([
+	const [tasks, counts, sizes, acceptances] = await Promise.all([
 		ids.length
 			? db.select().from(migrationTasks).where(inArray(migrationTasks.mappingId, ids))
 			: [],
@@ -269,7 +296,8 @@ export async function areaReconciliation(areaId: string) {
 						)
 					)
 					.where(inArray(mappings.id, ids))
-			: []
+			: [],
+		acceptancesOf(ids)
 	]);
 	const rows: ReconcileRow[] = plan.rows.map((r) => {
 		const task = tasks.find((t) => t.mappingId === r.mappingId) ?? null;
@@ -294,8 +322,10 @@ export async function areaReconciliation(areaId: string) {
 				failureReason: task.failureReason,
 				importedAt: task.importedAt
 			},
-			verdict: taskVerdict(task),
-			failures
+			verdict: taskVerdict(task, acceptances.get(r.mappingId) ?? null),
+			failures,
+			accepted: acceptances.get(r.mappingId) ?? null,
+			canAccept: canAccept(task)
 		};
 	});
 	const count = (v: TaskVerdict) => rows.filter((r) => r.verdict === v).length;
@@ -304,13 +334,70 @@ export async function areaReconciliation(areaId: string) {
 		rows,
 		summary: {
 			ok: count('ok'),
+			accepted: count('accepted'),
 			failed: count('failed'),
 			running: count('running'),
 			missing: count('missing')
 		},
 		/** Alles umgezogen: Der Bereich kann abgeschlossen werden */
-		complete: rows.length > 0 && rows.every((r) => r.verdict === 'ok')
+		complete: rows.length > 0 && rows.every((r) => isSettled(r.verdict))
 	};
+}
+
+/**
+ * Die IT-Verwaltung nimmt hin, was in einer Aufgabe nicht umgezogen ist (mit Grund). Gilt für
+ * die Zahl aus dem jüngsten Bericht; meldet ein späterer Bericht mehr, ist es wieder offen.
+ * Gibt die hingenommene Zahl zurück oder einen Fehler.
+ */
+export async function acceptTask(
+	areaId: string,
+	mappingId: string,
+	reason: string,
+	actor: string
+): Promise<{ notMigrated: number } | { error: string } | null> {
+	const plan = await areaExport(areaId);
+	if (!plan) return null;
+	if (!plan.rows.some((r) => r.mappingId === mappingId))
+		return { error: 'Diese Aufgabe gehört nicht zu diesem Bereich.' };
+	const db = getDb();
+	const [task] = await db
+		.select()
+		.from(migrationTasks)
+		.where(eq(migrationTasks.mappingId, mappingId))
+		.limit(1);
+	if (!canAccept(task ?? null))
+		return {
+			error: 'Hinnehmen geht nur, wenn der Bericht nennt, wie viele Dateien nicht umgezogen sind.'
+		};
+	const notMigrated = task.notMigrated!;
+	const values = { notMigrated, reason: reason.trim(), acceptedBy: actor, acceptedAt: new Date() };
+	await db
+		.insert(migrationAcceptances)
+		.values({ mappingId, ...values })
+		.onConflictDoUpdate({ target: migrationAcceptances.mappingId, set: values });
+	await db
+		.update(mappings)
+		.set({ status: 'migrated' })
+		.where(and(eq(mappings.id, mappingId), eq(mappings.status, 'provisioned')));
+	return { notMigrated };
+}
+
+/** Nimmt eine Hinnahme zurück; die Aufgabe gilt wieder als „mit Fehlern“. */
+export async function withdrawAcceptance(areaId: string, mappingId: string): Promise<boolean> {
+	const plan = await areaExport(areaId);
+	if (!plan?.rows.some((r) => r.mappingId === mappingId)) return false;
+	const db = getDb();
+	const gone = await db
+		.delete(migrationAcceptances)
+		.where(eq(migrationAcceptances.mappingId, mappingId))
+		.returning();
+	if (gone.length > 0) {
+		await db
+			.update(mappings)
+			.set({ status: 'provisioned' })
+			.where(and(eq(mappings.id, mappingId), eq(mappings.status, 'migrated')));
+	}
+	return gone.length > 0;
 }
 
 /** Fehler einzelner Dateien des Bereichs, dauerhafte zuerst. */

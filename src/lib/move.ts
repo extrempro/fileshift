@@ -36,6 +36,8 @@ export interface PhaseFacts {
 	writeLocked: boolean;
 	/** Die alten Ordner sind schon gelöscht */
 	purged?: boolean;
+	/** Offene Aufgaben der Checkliste vom Umzugstag und vom Abschließen (für „abgeschlossen“) */
+	openTasks?: string[];
 }
 
 export interface PhaseCheck {
@@ -56,7 +58,9 @@ export const NO_WRITE_LOCK =
  * - Ruhephase: Der Bereich ist freigegeben und seine Teams, Kanäle und Archive sind angelegt.
  * - Tag des Umzugs: Der Schreibschutz ist gesetzt und geprüft. Das lässt sich nicht überspringen,
  *   wenn genau dieser Stand gesetzt wird: Er sagt aus, dass niemand mehr in die alten Ordner schreibt.
- * - abgeschlossen: nur vom Tag des Umzugs aus.
+ * - abgeschlossen: Die Aufgaben vom Umzugstag und vom Abschließen sind erledigt (mit Grund
+ *   überspringbar, etwa wenn eine Datei sich nicht kopieren lässt). Damit beginnen die sechs Monate
+ *   bis zum Löschen der alten Ordner.
  */
 export function phaseCheck(from: MovePhase, to: MovePhase, facts: PhaseFacts): PhaseCheck {
 	const start = MOVE_PHASES.indexOf(from);
@@ -87,6 +91,9 @@ export function phaseCheck(from: MovePhase, to: MovePhase, facts: PhaseFacts): P
 	if (crossed.includes('cutover') && !facts.writeLocked) {
 		if (to === 'cutover') check.hard.push(NO_WRITE_LOCK);
 		else check.skippable.push('Der Schreibschutz der alten Ordner ist nicht gesetzt und geprüft.');
+	}
+	if (crossed.includes('done')) {
+		for (const t of facts.openTasks ?? []) check.skippable.push(`Noch offen: ${t}.`);
 	}
 	return check;
 }

@@ -39,7 +39,7 @@ import {
 } from '#lib/move.ts';
 import { moveLight } from '#lib/storage.ts';
 import { isUuid } from '#lib/server/report.ts';
-import { moveChecklist } from '#lib/server/move-checklist.ts';
+import { moveChecklist, openBeforeDone } from '#lib/server/move-checklist.ts';
 import { areaBar } from '#lib/area-bar.ts';
 
 export async function load({ params, locals }) {
@@ -143,6 +143,8 @@ export const actions = {
 		if (!isMovePhase(phase)) error(400, 'Ungültige Angabe.');
 		const now = await phaseFacts(params.id);
 		if (!now) error(404, 'Bereich nicht gefunden.');
+		if (phase === 'done' && now.phase !== 'done')
+			now.facts.openTasks = await openBeforeDone(params.id);
 		const check = phaseCheck(now.phase, phase, now.facts);
 		if (check.hard.length > 0) {
 			return fail(400, { moveError: check.hard.join(' '), phaseValue: phase });

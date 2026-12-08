@@ -127,12 +127,43 @@ export function parseFailureReport(csv: string): ParseResult<ItemFailure> {
 	};
 }
 
-export type TaskVerdict = 'ok' | 'failed' | 'running' | 'missing';
+/** accepted: nicht alles umgezogen, aber von der IT-Verwaltung mit Grund hingenommen */
+export type TaskVerdict = 'ok' | 'accepted' | 'failed' | 'running' | 'missing';
 
-/** Urteil über eine Aufgabe aus der Zusammenfassung. */
-export function taskVerdict(t: Pick<TaskSummary, 'status' | 'notMigrated'> | null): TaskVerdict {
+/** Zählt als umgezogen: Der Bereich kann abgeschlossen werden. */
+export const isSettled = (v: TaskVerdict) => v === 'ok' || v === 'accepted';
+
+/**
+ * Lässt sich das nicht Umgezogene hinnehmen? Nur, wenn der Bericht sagt, wie viele Dateien
+ * fehlen: Eine Aufgabe, die als Ganzes gescheitert ist, nimmt niemand hin.
+ */
+export function canAccept(t: Pick<TaskSummary, 'status' | 'notMigrated'> | null): boolean {
+	return taskVerdict(t) === 'failed' && (t?.notMigrated ?? 0) > 0;
+}
+
+/**
+ * Urteil über eine Aufgabe aus der Zusammenfassung. Eine Hinnahme gilt nur, solange der Bericht
+ * nicht mehr Dateien als nicht umgezogen meldet als damals.
+ */
+export function taskVerdict(
+	t: Pick<TaskSummary, 'status' | 'notMigrated'> | null,
+	accepted: { notMigrated: number } | null = null
+): TaskVerdict {
 	if (!t) return 'missing';
 	if (t.status === 'in progress' || t.status === 'not started') return 'running';
 	if (t.status === 'success' && (t.notMigrated ?? 0) === 0) return 'ok';
+	if (accepted && (t.notMigrated ?? 0) > 0 && (t.notMigrated ?? 0) <= accepted.notMigrated)
+		return 'accepted';
 	return 'failed';
+}
+
+export const MAX_ACCEPT_REASON = 300;
+
+/** Grund für das Hinnehmen: Pflicht, höchstens 300 Zeichen, nur Text. */
+export function validateAcceptReason(text: string): string | null {
+	const t = text.trim();
+	if (t.length < 3) return 'Bitte schreib kurz, warum du das hinnimmst.';
+	if (t.length > MAX_ACCEPT_REASON)
+		return `Der Grund darf höchstens ${MAX_ACCEPT_REASON} Zeichen lang sein.`;
+	return null;
 }

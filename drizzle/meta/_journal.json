@@ -225,6 +225,13 @@
       "when": 1796675733605,
       "tag": "0031_bereinigungsliste_entfernen",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796714927270,
+      "tag": "0032_fehler_hinnehmen",
+      "breakpoints": true
     }
   ]
 }

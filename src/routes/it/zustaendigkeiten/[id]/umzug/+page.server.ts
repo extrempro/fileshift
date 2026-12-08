@@ -3,7 +3,12 @@ import { isConfirmKey } from '#lib/move-checklist.ts';
 import { isMovePhase, parseCutoverForm, phaseCheck } from '#lib/move.ts';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
-import { confirmTask, moveChecklist, withdrawTask } from '#lib/server/move-checklist.ts';
+import {
+	confirmTask,
+	moveChecklist,
+	openBeforeDone,
+	withdrawTask
+} from '#lib/server/move-checklist.ts';
 import { phaseFacts, setAreaPhase, setCutoverDate, statusOfArea } from '#lib/server/move.ts';
 import { areaBar } from '#lib/area-bar.ts';
 import { isUuid } from '#lib/server/report.ts';
@@ -110,6 +115,8 @@ export const actions = {
 			});
 		const now = await phaseFacts(params.id);
 		if (!now) error(404, 'Bereich nicht gefunden.');
+		if (phase === 'done' && now.phase !== 'done')
+			now.facts.openTasks = await openBeforeDone(params.id);
 		const check = phaseCheck(now.phase, phase, now.facts);
 		if (check.hard.length > 0)
 			return fail(400, { taskError: check.hard.join(' '), taskFor: t.key });

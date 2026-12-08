@@ -5,7 +5,10 @@ import {
 	parseFailureReport,
 	parseSummaryReport,
 	sourceKey,
-	taskVerdict
+	taskVerdict,
+	canAccept,
+	isSettled,
+	validateAcceptReason
 } from './migration-reports.ts';
 
 describe('CSV', () => {
@@ -98,6 +101,27 @@ describe('Zusammenfassung', () => {
 		expect(taskVerdict({ status: 'success', notMigrated: 2 })).toBe('failed');
 		expect(taskVerdict({ status: 'failure', notMigrated: null })).toBe('failed');
 		expect(taskVerdict({ status: 'in progress', notMigrated: null })).toBe('running');
+	});
+
+	it('nimmt Fehlendes nur hin, solange nicht mehr fehlt', () => {
+		const t = { status: 'failure', notMigrated: 3 };
+		expect(taskVerdict(t, { notMigrated: 3 })).toBe('accepted');
+		expect(taskVerdict({ ...t, notMigrated: 2 }, { notMigrated: 3 })).toBe('accepted');
+		expect(taskVerdict({ ...t, notMigrated: 4 }, { notMigrated: 3 })).toBe('failed');
+		expect(taskVerdict({ status: 'success', notMigrated: 0 }, { notMigrated: 3 })).toBe('ok');
+		expect(taskVerdict({ status: 'in progress', notMigrated: 3 }, { notMigrated: 3 })).toBe(
+			'running'
+		);
+		expect(isSettled('accepted') && isSettled('ok') && !isSettled('failed')).toBe(true);
+		expect(canAccept(t)).toBe(true);
+		// Ganz gescheitert oder ohne Zahl: nicht hinnehmbar
+		expect(canAccept({ status: 'failure', notMigrated: null })).toBe(false);
+		expect(canAccept({ status: 'failure', notMigrated: 0 })).toBe(false);
+		expect(canAccept({ status: 'success', notMigrated: 0 })).toBe(false);
+		expect(canAccept(null)).toBe(false);
+		expect(validateAcceptReason('  ')).toContain('warum');
+		expect(validateAcceptReason('x'.repeat(301))).toContain('300');
+		expect(validateAcceptReason('Alte Sicherungen, niemand braucht sie')).toBeNull();
 	});
 });
 
