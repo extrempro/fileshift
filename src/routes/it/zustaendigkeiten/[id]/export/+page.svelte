@@ -337,8 +337,10 @@
 		{#if data.baseline}
 			Dateiliste von der ersten Kopie: Scan vom {when(
 				data.baseline.scannedAt ?? data.baseline.createdAt
-			)},
-			{data.baseline.entries.toLocaleString('de-DE')} Ordner und Dateien.
+			)}{#if data.baseline.lastScannedAt && data.baseline.lastScanId !== data.baseline.scanId},
+				zuletzt ergänzt mit dem Scan vom {when(data.baseline.lastScannedAt)}{/if},
+			{data.baseline.entries.toLocaleString('de-DE')} Ordner und Dateien. Jeder weitere Export ergänzt
+			sie aus dem letzten Scan.
 		{:else}
 			Die Dateiliste von der ersten Kopie hält fileshift beim ersten Herunterladen der Liste fest.
 		{/if}
@@ -347,6 +349,14 @@
 			nächsten.
 		{/if}
 	</p>
+	{#if data.baselineGap}<p class="note warn small">{data.baselineGap}</p>{/if}
+	{#if data.isAdmin && data.canExtend}
+		<form method="POST" action="?/dateiliste" use:enhance={stay}>
+			<button class="btn btn-secondary" type="submit">
+				Dateiliste mit dem letzten Scan ergänzen
+			</button>
+		</form>
+	{/if}
 	{#if data.leftoverCount > 0}
 		<p class="muted small">
 			{data.leftoverFolders}

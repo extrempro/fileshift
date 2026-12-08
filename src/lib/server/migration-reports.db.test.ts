@@ -92,6 +92,9 @@ describe.skipIf(!testDbUrl)('Berichte von Migration Manager', () => {
 		expect(r.check?.unknown).toEqual([`${UNC}\\Einkauf`]);
 		expect(r.check?.missing).toEqual([]);
 		const { latestReportCheck } = await import('./migration-reports.ts');
+		const { firstReportAt } = await import('./migration-reports.ts');
+		expect(await firstReportAt(ids.area)).toBeInstanceOf(Date);
+		expect(await firstReportAt('00000000-0000-4000-8000-00000000ffff')).toBeNull();
 		const saved = (await latestReportCheck(ids.area))!;
 		expect(saved).toMatchObject({ clean: false, tasks: 3 });
 		expect(saved.result?.unknown).toEqual([`${UNC}\\Einkauf`]);

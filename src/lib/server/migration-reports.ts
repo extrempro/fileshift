@@ -424,3 +424,14 @@ export async function areaFailures(areaId: string, limit = 200) {
 		errorCode: r.errorCode ?? ''
 	}));
 }
+
+/** Wann der erste Bericht aus Migration Manager für den Bereich hochgeladen wurde; null, wenn nie. */
+export async function firstReportAt(areaId: string): Promise<Date | null> {
+	const [row] = await getDb()
+		.select({ at: reportChecks.createdAt })
+		.from(reportChecks)
+		.where(eq(reportChecks.areaId, areaId))
+		.orderBy(reportChecks.createdAt)
+		.limit(1);
+	return row?.at ?? null;
+}

@@ -7,7 +7,14 @@ import { cutoverWait } from '#lib/server/move-checklist.ts';
 import { exportChanges, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { saveLibraryName, areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
-import { baselineOf, freshScanProblem, lastDoneScan } from '#lib/server/baseline.ts';
+import {
+	baselineGap,
+	baselineOf,
+	extendBaseline,
+	freshScanProblem,
+	lastDoneScan
+} from '#lib/server/baseline.ts';
+import { firstReportAt } from '#lib/server/migration-reports.ts';
 
 /** So viele Einträge der Nacharbeit zeigt die Seite; alle stehen in der Liste. */
 const SHOWN = 25;
@@ -16,18 +23,33 @@ export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const plan = await areaExport(params.id);
 	if (!plan) error(404, 'Diesen Bereich gibt es nicht.');
-	const [changes, baseline, scan, cleanWait] = await Promise.all([
+	const [changes, baseline, scan, cleanWait, firstReport] = await Promise.all([
 		exportChanges(params.id, plan),
 		baselineOf(params.id),
 		lastDoneScan(),
-		plan.leftovers.length > 0 ? cutoverWait(params.id, 'cleanup') : null
+		plan.leftovers.length > 0 ? cutoverWait(params.id, 'cleanup') : null,
+		firstReportAt(params.id)
 	]);
 	return {
 		changes,
 		/** Dateiliste von der ersten Kopie: Grundlage für „seit der ersten Kopie gelöscht“ */
 		baseline: baseline
-			? { scannedAt: baseline.scannedAt, entries: baseline.entries, createdAt: baseline.createdAt }
+			? {
+					scanId: baseline.scanId,
+					scannedAt: baseline.scannedAt,
+					lastScanId: baseline.lastScanId,
+					lastScannedAt: baseline.lastScannedAt,
+					entries: baseline.entries,
+					createdAt: baseline.createdAt
+				}
 			: null,
+		baselineGap: baselineGap(baseline, firstReport),
+		/** Ein neuerer Scan ist da, als die Liste kennt */
+		canExtend:
+			!!baseline &&
+			!!scan &&
+			scan.id !== (baseline.lastScanId ?? baseline.scanId) &&
+			plan.area.phase !== 'done',
 		staleScan: freshScanProblem(baseline, scan),
 		plan: { ...plan, leftovers: plan.leftovers.slice(0, SHOWN) },
 		leftoverCount: plan.leftovers.length,
@@ -93,6 +115,25 @@ export const actions = {
 			after: { removed: changes.diff.removed.map((r) => r.source) }
 		});
 		return { message: 'Vermerkt: Die Aufgaben sind in Migration Manager gelöscht.' };
+	},
+
+	/** Dateiliste von der ersten Kopie aus dem letzten Scan ergänzen (von Hand, etwa vor der Kopie). */
+	dateiliste: async ({ params, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
+		const b = await extendBaseline(params.id);
+		if (!b)
+			return fail(400, { error: 'Es gibt keinen neueren Scan, mit dem sich ergänzen lässt.' });
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'bereich.dateiliste_ergaenzt',
+			objectType: 'area',
+			objectId: params.id,
+			after: { scanId: b.lastScanId, entries: b.entries }
+		});
+		return {
+			message: `Dateiliste ergänzt: ${b.entries.toLocaleString('de-DE')} Ordner und Dateien.`
+		};
 	},
 
 	nachsehen: ({ params, locals }) => cleanup(params, locals, 'check'),

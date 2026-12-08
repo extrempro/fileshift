@@ -81,7 +81,7 @@ describe.skipIf(!testDbUrl)('Dateiliste von der ersten Kopie', () => {
 		return sc.id;
 	}
 
-	it('hält beim ersten Mal alles unter den Zeilen des Bereichs fest, danach nicht mehr', async () => {
+	it('hält beim ersten Mal alles unter den Zeilen des Bereichs fest und ergänzt danach nur', async () => {
 		ids.first = await scan(
 			[
 				['Marketing', 1],
@@ -104,9 +104,9 @@ describe.skipIf(!testDbUrl)('Dateiliste von der ersten Kopie', () => {
 		const { takeBaseline, baselineOf } = await import('./baseline.ts');
 		const b = await takeBaseline(ids.area);
 		expect(b).toMatchObject({ scanId: ids.first, entries: 11 });
-		// Ein zweiter Export ändert die Liste nicht
-		await scan([['Marketing', 1]], []);
-		expect((await takeBaseline(ids.area))!.scanId).toBe(ids.first);
+		// Ein zweiter Export ergänzt aus dem neuen Scan; was fehlt, bleibt in der Liste
+		const second = await scan([['Marketing', 1]], []);
+		expect(await takeBaseline(ids.area)).toMatchObject({ scanId: ids.first, lastScanId: second });
 		expect((await baselineOf(ids.area))!.entries).toBe(11);
 	});
 
@@ -187,6 +187,28 @@ describe.skipIf(!testDbUrl)('Dateiliste von der ersten Kopie', () => {
 		expect(await cleanupPossible(fresh)).toBe(false);
 	});
 
+	it('ergänzt Neues aus späteren Scans und meldet es, wenn es wieder fehlt', async () => {
+		const { extendBaseline, baselineOf, baselineChanges } = await import('./baseline.ts');
+		const before = (await baselineOf(ids.area))!.entries;
+		const withNew = await scan(
+			[['Marketing', 1]],
+			[
+				['Marketing/Plan.docx', 10],
+				['Marketing/Neu.docx', 20]
+			]
+		);
+		expect(await extendBaseline(ids.area)).toMatchObject({
+			lastScanId: withNew,
+			entries: before + 1
+		});
+		// Derselbe Scan noch einmal: nichts zu tun
+		expect(await extendBaseline(ids.area)).toBeNull();
+		const gone = await scan([['Marketing', 1]], [['Marketing/Plan.docx', 10]]);
+		const { changes } = await baselineChanges(ids.area, gone);
+		expect(changes.some((c) => c.path === 'Marketing/Neu.docx' && c.nowAt === null)).toBe(true);
+		expect(await extendBaseline('00000000-0000-4000-8000-00000000ffff')).toBeNull();
+	});
+
 	it('vergisst die Liste, wenn die alten Ordner gelöscht sind', async () => {
 		const { baselineOf, dropBaseline } = await import('./baseline.ts');
 		await dropBaseline(ids.area);
@@ -197,7 +219,7 @@ describe.skipIf(!testDbUrl)('Dateiliste von der ersten Kopie', () => {
 // Nach den Datenbanktests: Der Import setzt sonst die Verbindung ohne Adresse auf
 describe('freshScanProblem', () => {
 	it('verlangt beim ersten Export einen Scan von höchstens einem Tag', async () => {
-		const { freshScanProblem } = await import('./baseline.ts');
+		const { freshScanProblem, baselineGap } = await import('./baseline.ts');
 		const now = new Date('2027-01-05T12:00:00Z');
 		expect(freshScanProblem(null, null, now)).toContain('noch keinen fertigen Scan');
 		expect(
@@ -211,9 +233,22 @@ describe('freshScanProblem', () => {
 			areaId: 'x',
 			scanId: null,
 			scannedAt: null,
+			lastScanId: null,
+			lastScannedAt: null,
 			entries: 0,
 			createdAt: now
 		};
 		expect(freshScanProblem(baseline, null, now)).toBeNull();
+		// Hinweis bei großem Abstand zwischen Scan der Liste und erstem Bericht
+		const day = 24 * 60 * 60 * 1000;
+		const listed = { ...baseline, scannedAt: new Date(now.getTime() - 5 * day) };
+		expect(baselineGap(listed, null)).toBeNull();
+		expect(baselineGap(null, now)).toBeNull();
+		expect(baselineGap(listed, now)).toContain('5 Tage');
+		expect(baselineGap(listed, new Date(now.getTime() - 3.5 * day))).toBeNull();
+		// Später ergänzt: zählt der jüngste Scan
+		expect(
+			baselineGap({ ...listed, lastScannedAt: new Date(now.getTime() - day) }, now)
+		).toBeNull();
 	});
 });

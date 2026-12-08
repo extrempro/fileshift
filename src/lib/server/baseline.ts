@@ -27,6 +27,8 @@ export interface Baseline {
 	areaId: string;
 	scanId: string | null;
 	scannedAt: Date | null;
+	lastScanId: string | null;
+	lastScannedAt: Date | null;
 	entries: number;
 	createdAt: Date;
 }
@@ -67,22 +69,27 @@ export function freshScanProblem(
 	return `Der letzte Scan ist vom ${new Date(scan.finishedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}. Für den ersten Export darf er höchstens einen Tag alt sein, damit fileshift die Dateiliste von der ersten Kopie festhalten kann. Starte vorher einen Scan im Prüfbericht.`;
 }
 
-/**
- * Hält die Dateiliste fest, wenn es noch keine gibt: alle Ordner und Dateien unter den Zeilen
- * des Bereichs, die umziehen, aus dem letzten Scan. In der Datenbank kopiert, nicht über die
- * Anwendung, weil es Millionen Zeilen sein können.
- */
-export async function takeBaseline(areaId: string): Promise<Baseline | null> {
-	const existing = await baselineOf(areaId);
-	if (existing) return existing;
-	const scan = await lastDoneScan();
-	if (!scan) return null;
-	const db = getDb();
-	const own = await db
+/** Zeilen des Bereichs, die nach Teams oder ins Archiv kopiert werden. */
+async function copiedRows(areaId: string) {
+	return getDb()
 		.select({ sourceId: mappings.sourceId, sourcePath: mappings.sourcePath })
 		.from(mappings)
 		.where(and(eq(mappings.areaId, areaId), ne(mappings.targetKind, 'nas')));
-	if (own.length === 0) return null;
+}
+
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
+
+/**
+ * Übernimmt alle Ordner und Dateien unter den Zeilen aus einem Scan in die Liste (was schon drin
+ * ist, bleibt) und zählt neu. In der Datenbank kopiert, nicht über die Anwendung, weil es
+ * Millionen Zeilen sein können.
+ */
+async function mergeScan(
+	tx: Tx,
+	areaId: string,
+	scan: { id: string; finishedAt: Date | null },
+	own: { sourceId: string; sourcePath: string }[]
+) {
 	const scope = (table: 'folder' | 'file') =>
 		sql.join(
 			own.map(
@@ -91,7 +98,40 @@ export async function takeBaseline(areaId: string): Promise<Baseline | null> {
 			),
 			sql` or `
 		);
-	return db.transaction(async (tx) => {
+	await tx.execute(sql`
+		insert into baseline_entry (area_id, source_id, path, is_folder, inode)
+		select ${areaId}, "folder"."source_id", "folder"."path", true, "folder"."inode"
+		from "folder" where "folder"."scan_id" = ${scan.id} and (${scope('folder')})
+		on conflict do nothing`);
+	await tx.execute(sql`
+		insert into baseline_entry (area_id, source_id, path, is_folder, inode)
+		select ${areaId}, "file"."source_id", "file"."path", false, "file"."inode"
+		from "file" where "file"."scan_id" = ${scan.id} and (${scope('file')})
+		on conflict do nothing`);
+	const [n] = await tx
+		.select({ n: sql<number>`count(*)::int` })
+		.from(baselineEntries)
+		.where(eq(baselineEntries.areaId, areaId));
+	const [row] = await tx
+		.update(copyBaselines)
+		.set({ entries: n?.n ?? 0, lastScanId: scan.id, lastScannedAt: scan.finishedAt })
+		.where(eq(copyBaselines.areaId, areaId))
+		.returning();
+	return row ?? null;
+}
+
+/**
+ * Hält die Dateiliste fest, wenn es noch keine gibt: alle Ordner und Dateien unter den Zeilen
+ * des Bereichs, die umziehen, aus dem letzten Scan. Gibt es schon eine, wird sie ergänzt.
+ */
+export async function takeBaseline(areaId: string): Promise<Baseline | null> {
+	const existing = await baselineOf(areaId);
+	if (existing) return (await extendBaseline(areaId)) ?? existing;
+	const scan = await lastDoneScan();
+	if (!scan) return null;
+	const own = await copiedRows(areaId);
+	if (own.length === 0) return null;
+	return getDb().transaction(async (tx) => {
 		// Zwei gleichzeitige Exporte: Nur der erste hält fest
 		const [made] = await tx
 			.insert(copyBaselines)
@@ -99,27 +139,38 @@ export async function takeBaseline(areaId: string): Promise<Baseline | null> {
 			.onConflictDoNothing()
 			.returning();
 		if (!made) return null;
-		await tx.execute(sql`
-			insert into baseline_entry (area_id, source_id, path, is_folder, inode)
-			select ${areaId}, "folder"."source_id", "folder"."path", true, "folder"."inode"
-			from "folder" where "folder"."scan_id" = ${scan.id} and (${scope('folder')})
-			on conflict do nothing`);
-		await tx.execute(sql`
-			insert into baseline_entry (area_id, source_id, path, is_folder, inode)
-			select ${areaId}, "file"."source_id", "file"."path", false, "file"."inode"
-			from "file" where "file"."scan_id" = ${scan.id} and (${scope('file')})
-			on conflict do nothing`);
-		const [n] = await tx
-			.select({ n: sql<number>`count(*)::int` })
-			.from(baselineEntries)
-			.where(eq(baselineEntries.areaId, areaId));
-		const [row] = await tx
-			.update(copyBaselines)
-			.set({ entries: n?.n ?? 0 })
-			.where(eq(copyBaselines.areaId, areaId))
-			.returning();
-		return row ?? null;
+		return mergeScan(tx, areaId, scan, own);
 	});
+}
+
+/**
+ * Ergänzt die Dateiliste um alles, was der letzte Scan unter den Zeilen des Bereichs kennt: neue
+ * Zeilen (Zusatzliste) und Dateien, die seitdem entstanden sind und von weiteren Läufen kopiert
+ * werden. Was einmal in der Liste stand, bleibt drin; fehlt es später in der Quelle, prüft die
+ * Nacharbeit, ob es am Ziel liegt. null, wenn es keine Liste gibt oder nichts Neueres zu holen ist.
+ */
+export async function extendBaseline(areaId: string): Promise<Baseline | null> {
+	const [existing, scan] = await Promise.all([baselineOf(areaId), lastDoneScan()]);
+	if (!existing || !scan || scan.id === (existing.lastScanId ?? existing.scanId)) return null;
+	const own = await copiedRows(areaId);
+	if (own.length === 0) return null;
+	return getDb().transaction((tx) => mergeScan(tx, areaId, scan, own));
+}
+
+/**
+ * Hinweis, wenn zwischen dem Scan der Dateiliste und dem ersten Bericht aus Migration Manager
+ * mehr als zwei Tage liegen: Was dazwischen entstand und vor dem nächsten Ergänzen wieder
+ * verschwand, kennt die Liste nicht. null, wenn alles passt.
+ */
+export const BASELINE_GAP_MS = 2 * 24 * 60 * 60 * 1000;
+export function baselineGap(baseline: Baseline | null, firstReportAt: Date | null): string | null {
+	if (!baseline || !firstReportAt) return null;
+	const last = baseline.lastScannedAt ?? baseline.scannedAt;
+	if (!last) return null;
+	const gap = new Date(firstReportAt).getTime() - new Date(last).getTime();
+	if (gap <= BASELINE_GAP_MS) return null;
+	const days = Math.floor(gap / (24 * 60 * 60 * 1000));
+	return `Zwischen dem Scan der Dateiliste und dem ersten Bericht aus Migration Manager liegen ${days} Tage. Was in dieser Zeit entstand und danach gelöscht oder umbenannt wurde, kennt die Liste nicht und bleibt am Ziel liegen. Ergänze die Liste mit einem neuen Scan, damit wenigstens Späteres erfasst ist.`;
 }
 
 export interface BaselineChange {

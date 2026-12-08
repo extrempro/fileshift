@@ -10,6 +10,7 @@ import {
 	snapshotRowsOf
 } from '#lib/server/export-diff.ts';
 import { areaExport } from '#lib/server/export-plan.ts';
+import { extendBaseline } from '#lib/server/baseline.ts';
 import { isUuid } from '#lib/server/report.ts';
 
 /**
@@ -38,6 +39,8 @@ export async function GET({ params, locals }) {
 	});
 	const n = (await exportCount(plan.area.id)) + 1;
 	await rememberExport(plan.area.id, snapshotRowsOf(plan), 'delta', locals.principal!.accountId);
+	// Neue Zeilen kommen in die Dateiliste von der ersten Kopie
+	await extendBaseline(plan.area.id);
 	return new Response(deltaCsv(changes.diff), {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',

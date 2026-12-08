@@ -649,6 +649,9 @@ export const copyBaselines = pgTable('copy_baseline', {
 	scanId: uuid('scan_id').references(() => scans.id, { onDelete: 'set null' }),
 	/** Ende des Scans, auf dem die Liste beruht */
 	scannedAt: timestamp('scanned_at', { withTimezone: true }),
+	/** Jüngster Scan, mit dem die Liste ergänzt wurde (bei jedem weiteren Export und von Hand) */
+	lastScanId: uuid('last_scan_id').references(() => scans.id, { onDelete: 'set null' }),
+	lastScannedAt: timestamp('last_scanned_at', { withTimezone: true }),
 	entries: integer('entries').notNull().default(0),
 	createdAt: createdAt()
 });
