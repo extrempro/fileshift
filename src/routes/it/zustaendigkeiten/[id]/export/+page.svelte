@@ -393,7 +393,7 @@
 				<form method="POST" action="?/nachsehen" use:enhance={stay}>
 					<button class="btn btn-secondary" type="submit">Am Ziel nachsehen</button>
 				</form>
-				{#if data.canClean}
+				{#if !data.cleanWait}
 					<form method="POST" action="?/entfernen" class="buttons" use:enhance={stay}>
 						<label class="check">
 							<input type="checkbox" name="sicher" value="1" />
@@ -402,9 +402,7 @@
 						<button class="btn btn-danger" type="submit">Entfernen</button>
 					</form>
 				{:else}
-					<span class="muted small">
-						Entfernen geht nach der Erstkopie: ab der Ruhephase des Bereichs.
-					</span>
+					<span class="muted small">{data.cleanWait}</span>
 				{/if}
 			</div>
 			{#if form?.cleanupConfirm}<p class="err" role="alert">{form.cleanupConfirm}</p>{/if}

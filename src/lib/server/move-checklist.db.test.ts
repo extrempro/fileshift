@@ -90,4 +90,23 @@ describe.skipIf(!testDbUrl)('Umzugs-Checkliste', () => {
 			.values({ status: 'done', startedAt: new Date(), finishedAt: new Date() });
 		expect((await scanTask()).done).toBe(true);
 	});
+
+	it('sagt Entfernen und Freischalten, worauf sie warten', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { eq } = await import('drizzle-orm');
+		const m = await import('./move-checklist.ts');
+		const db = getDb();
+		await db.update(s.areas).set({ phase: 'quiet' }).where(eq(s.areas.id, ids.fin));
+		expect(await m.cutoverWait(ids.fin, 'cleanup')).toContain('erst am Tag des Umzugs');
+		expect(await m.cutoverWait(ids.fin, 'members')).toContain('erst am Tag des Umzugs');
+		// Am Tag des Umzugs ohne Nacharbeit: Nichts steht im Weg
+		await db.update(s.areas).set({ phase: 'cutover' }).where(eq(s.areas.id, ids.fin));
+		expect(await m.cutoverWait(ids.fin, 'members')).toBeNull();
+		await db.update(s.areas).set({ phase: 'done' }).where(eq(s.areas.id, ids.fin));
+		expect(await m.cutoverWait(ids.fin, 'cleanup')).toBeNull();
+		expect(await m.cutoverWait('00000000-0000-4000-8000-000000000000', 'cleanup')).toContain(
+			'nicht mehr'
+		);
+	});
 });

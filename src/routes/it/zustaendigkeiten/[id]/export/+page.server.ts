@@ -2,7 +2,8 @@ import { error, fail } from '@sveltejs/kit';
 import { validateLibraryName } from '#lib/migration-csv.ts';
 import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
-import { CLEANUP_PHASES, cleanupArea } from '#lib/server/cleanup.ts';
+import { cleanupArea } from '#lib/server/cleanup.ts';
+import { cutoverWait } from '#lib/server/move-checklist.ts';
 import { exportChanges, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { saveLibraryName, areaExport } from '#lib/server/export-plan.ts';
 import { isUuid } from '#lib/server/report.ts';
@@ -15,10 +16,11 @@ export async function load({ params, locals }) {
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const plan = await areaExport(params.id);
 	if (!plan) error(404, 'Diesen Bereich gibt es nicht.');
-	const [changes, baseline, scan] = await Promise.all([
+	const [changes, baseline, scan, cleanWait] = await Promise.all([
 		exportChanges(params.id, plan),
 		baselineOf(params.id),
-		lastDoneScan()
+		lastDoneScan(),
+		plan.leftovers.length > 0 ? cutoverWait(params.id, 'cleanup') : null
 	]);
 	return {
 		changes,
@@ -31,7 +33,8 @@ export async function load({ params, locals }) {
 		leftoverCount: plan.leftovers.length,
 		leftoverFolders: plan.leftovers.filter((l) => l.kind === 'folder').length,
 		leftoverConflicts: plan.leftovers.filter((l) => l.conflict).length,
-		canClean: CLEANUP_PHASES.includes(plan.area.phase),
+		/** Warum Entfernen noch warten muss (dieselbe Reihenfolge wie in der Checkliste) */
+		cleanWait,
 		isAdmin: isItAdmin(locals.principal)
 	};
 }
@@ -98,6 +101,9 @@ export const actions = {
 		if ((await request.formData()).get('sicher') !== '1') {
 			return fail(400, { cleanupConfirm: 'Bitte bestätige das Entfernen mit dem Häkchen.' });
 		}
+		if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
+		const wait = await cutoverWait(params.id, 'cleanup');
+		if (wait) return fail(400, { cleanupConfirm: wait });
 		return cleanup(params, locals, 'delete');
 	},
 

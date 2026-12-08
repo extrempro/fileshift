@@ -163,4 +163,62 @@ describe('Umzugs-Checkliste', () => {
 		expect(isConfirmKey('lock')).toBe(false);
 		expect(isConfirmKey('constructor')).toBe(false);
 	});
+
+	it('hält am Umzugstag die Reihenfolge: letzter Lauf und Ablage, Nacharbeit, Mitglieder', () => {
+		const lockedAt = new Date('2027-01-15T06:00:00Z');
+		const f: ChecklistFacts = {
+			...base,
+			phase: 'cutover',
+			targetsReady: 3,
+			cutoverDate: new Date('2027-01-15T00:00:00Z'),
+			exported: true,
+			writeLocked: true,
+			lockedAt,
+			scanAfterLock: true,
+			compareClean: true,
+			ablageItems: 1,
+			leftovers: 4,
+			membersPending: 7
+		};
+		expect(task(f, 'cleanup')).toMatchObject({ actionable: false });
+		expect(task(f, 'cleanup').blocked).toContain('letzten Lauf');
+		expect(task(f, 'members').blocked).toContain('Nacharbeit');
+		const ran = { ...f, reportCheck: { at: new Date('2027-01-15T12:00:00Z'), clean: true } };
+		// Der Bericht allein reicht nicht, die Ablage fehlt noch
+		expect(task(ran, 'cleanup').actionable).toBe(false);
+		const moved = { ...ran, ablageDone: true };
+		expect(task(moved, 'cleanup')).toMatchObject({ actionable: true, blocked: '' });
+		expect(task(moved, 'members').actionable).toBe(false);
+		const cleaned = { ...moved, confirmed: { cleanup: { at: at, by: 'Ina Beispiel' } } };
+		expect(task(cleaned, 'members')).toMatchObject({ actionable: true, blocked: '' });
+		// Nichts zu entfernen: Die Mitglieder warten nicht
+		expect(task({ ...moved, leftovers: 0 }, 'members').blocked).toBe('');
+	});
+
+	it('braucht ohne Ziel in Teams weder Export noch Läufe noch Abgleich', () => {
+		const f: ChecklistFacts = {
+			...base,
+			targets: 0,
+			cutoverDate: new Date('2027-01-15T00:00:00Z'),
+			ablageItems: 2
+		};
+		for (const key of [
+			'export',
+			'mm_scan',
+			'first_copy',
+			'delta_runs',
+			'compare',
+			'last_run',
+			'reports'
+		])
+			expect(task(f, key)).toMatchObject({
+				done: true,
+				doneNote: 'Nicht nötig: Nichts zieht nach Teams um.'
+			});
+		expect(states(f)).toEqual(['done', 'now', 'later', 'later', 'later']);
+		expect(task(f, 'quiet').actionable).toBe(true);
+		expect(task(f, 'ablage').done).toBe(false);
+		// Vor der Freigabe steht es noch nicht fest
+		expect(task({ ...f, released: false }, 'export').done).toBe(false);
+	});
 });

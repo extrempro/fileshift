@@ -10,6 +10,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { accounts, provisionedChannels, provisionedTeams } from './db/schema.ts';
 import { GraphError, graphClient, type GraphClient } from './graph.ts';
+import { cutoverWait } from './move-checklist.ts';
 import {
 	ACTIVATION_PHASES,
 	computePlan,
@@ -30,6 +31,20 @@ export interface ActivateResult {
 	skipped: number;
 	total: number;
 	error: string | null;
+	/** Die Reihenfolge am Umzugstag ist noch nicht eingehalten: der Grund (dann ist nichts passiert) */
+	waiting?: string;
+}
+
+/**
+ * Warum die Mitglieder eines Teams oder Archivs noch warten sollten: Die Nacharbeit am Ziel ist in
+ * einem der Bereiche nicht erledigt. null, wenn nichts dagegen spricht.
+ */
+export async function activationWait(areaIds: string[]): Promise<string | null> {
+	for (const id of areaIds) {
+		const wait = await cutoverWait(id, 'members');
+		if (wait) return wait;
+	}
+	return null;
 }
 
 const PERMISSION: Record<string, string> = {
@@ -56,7 +71,9 @@ function alreadyThere(err: unknown): boolean {
 export async function activateMembers(
 	name: string,
 	kind: 'team' | 'archive',
-	client: GraphClient = graphClient
+	client: GraphClient = graphClient,
+	/** Die IT-Verwaltung übergeht die Reihenfolge am Umzugstag bewusst (mit Grund im Verlauf) */
+	opts: { skipOrder?: boolean } = {}
 ): Promise<ActivateResult> {
 	const db = getDb();
 	const result: ActivateResult = {
@@ -88,6 +105,11 @@ export async function activateMembers(
 		return fail(
 			'Mitglieder werden erst am Tag des Umzugs freigeschaltet. Setz den Stand des Bereichs auf „Tag des Umzugs“.'
 		);
+	}
+
+	if (!opts.skipOrder) {
+		const wait = await activationWait(team.areaIds);
+		if (wait) return { ...fail(wait), waiting: wait };
 	}
 
 	const targets = memberTargets(team);

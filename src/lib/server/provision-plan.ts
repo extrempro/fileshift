@@ -110,6 +110,8 @@ export interface PlanTeam {
 	name: string;
 	kind: 'team' | 'archive';
 	areas: string[];
+	/** IDs der beteiligten Bereiche */
+	areaIds: string[];
 	/** Konto-IDs der künftigen Besitzer */
 	owners: string[];
 	later: number;
@@ -271,6 +273,7 @@ export function buildPlan(input: {
 				name: g.name,
 				kind: g.kind,
 				areas: ownAreas.map((a) => a.name).sort((a, b) => a.localeCompare(b, 'de')),
+				areaIds,
 				owners: [...owners],
 				later: later.size,
 				laterIds: [...later],

@@ -93,9 +93,23 @@ export interface ChecklistPhase {
 	tasks: ChecklistTask[];
 }
 
+/** Aufgaben, die es nur gibt, wenn etwas nach Teams oder ins Archiv kopiert wird */
+const NO_COPY_TASKS = [
+	'export',
+	'mm_scan',
+	'first_copy',
+	'delta_runs',
+	'compare',
+	'last_run',
+	'reports'
+];
+
 const RANK: Record<MovePhase, number> = { preparation: 0, quiet: 1, cutover: 2, done: 3 };
 
-type Draft = Omit<ChecklistTask, 'blocked' | 'actionable' | 'prepared'>;
+type Draft = Omit<ChecklistTask, 'blocked' | 'actionable' | 'prepared'> & {
+	/** Aufgaben derselben Phase, die vorher erledigt sein müssen, mit dem Grund dafür */
+	after?: { keys: string[]; why: string };
+};
 
 const when = (d: Date) =>
 	`${formatDay(d)}, ${new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}`;
@@ -295,6 +309,12 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 								: 'Steht nach der Freigabe fest.',
 					kind: f.leftovers > 0 ? 'confirm' : 'auto',
 					link: f.leftovers > 0 ? 'cleanup' : null,
+					// Vorher fehlt in der Liste, was seit der ersten Kopie gelöscht wurde, und der letzte Lauf
+					// kopiert Entferntes wieder mit, etwa Ordner für die Ablage
+					after: {
+						keys: ['scan', 'last_run', 'ablage'],
+						why: 'Erst nach dem Scan nach dem Schreibschutz, dem letzten Lauf und der neuen Ablage: Vorher ist die Liste nicht vollständig, und der letzte Lauf kopiert Entferntes wieder mit.'
+					},
 					confirmKey: f.leftovers > 0 ? 'cleanup' : null,
 					...(f.leftovers > 0 ? confirmed('cleanup', rank >= 3) : auto(started, 'Nicht nötig'))
 				}),
@@ -309,6 +329,10 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 								: 'Erst jetzt sehen die Leute ihre Teams.',
 					kind: 'auto',
 					link: 'teams',
+					after: {
+						keys: ['cleanup'],
+						why: 'Erst nach der Nacharbeit am Ziel: Sonst sehen die Leute, was dort nicht hingehört.'
+					},
 					...auto(f.membersPending === 0 || rank >= 3)
 				})
 			]
@@ -355,6 +379,17 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 		}
 	];
 
+	// Zieht nichts nach Teams um (nur neue Ablage), gibt es nichts zu kopieren und abzugleichen
+	if (started && f.targets === 0) {
+		for (const p of drafts) {
+			p.tasks = p.tasks.map((t) =>
+				NO_COPY_TASKS.includes(t.key) && !t.done
+					? { ...t, done: true, doneNote: 'Nicht nötig: Nichts zieht nach Teams um.' }
+					: t
+			);
+		}
+	}
+
 	// Vor der Freigabe ist keine Phase dran
 	let previousDone = started;
 	return drafts.map((p) => {
@@ -375,9 +410,13 @@ export function buildChecklist(f: ChecklistFacts, now = new Date()): ChecklistPh
 						blocked = 'Erst die Aufgaben darüber erledigen.';
 				} else if (phaseAt >= 0 && i > phaseAt && !p.tasks[phaseAt].done) {
 					blocked = 'Erst den Stand weiterschalten.';
+				} else if (t.after?.keys.some((k) => !p.tasks.find((o) => o.key === k)?.done)) {
+					blocked = t.after.why;
 				}
 			}
-			return { ...t, blocked, actionable: open && !t.done && !blocked, prepared };
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			const { after, ...rest } = t;
+			return { ...rest, blocked, actionable: open && !t.done && !blocked, prepared };
 		});
 		const allDone = tasks.every((t) => t.done);
 		const state: ChecklistPhase['state'] = allDone ? 'done' : open ? 'now' : 'later';

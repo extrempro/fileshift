@@ -317,12 +317,15 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		// Für den Konflikt wird Graph gar nicht gefragt
 		expect(calls.some((c) => c.includes('General/Sicherung'))).toBe(false);
 
-		// Vor der Erstkopie wird nichts entfernt
+		// Vor dem Tag des Umzugs wird nichts entfernt, auch nicht in der Ruhephase: Weitere Läufe
+		// kopierten es wieder mit
 		const early = await cleanupArea(ids.fin, 'delete', client);
 		expect(early).toMatchObject({ ok: false, items: [] });
-		expect(early!.error).toContain('erst nach der Erstkopie');
-
+		expect(early!.error).toContain('erst am Tag des Umzugs');
 		await db.update(s.areas).set({ phase: 'quiet' }).where(eq(s.areas.id, ids.fin));
+		expect((await cleanupArea(ids.fin, 'delete', client))!.ok).toBe(false);
+
+		await db.update(s.areas).set({ phase: 'cutover' }).where(eq(s.areas.id, ids.fin));
 		// Eine Site, die fileshift nicht (mehr) kennt, bleibt unberührt
 		await db.delete(s.provisionedChannels).where(eq(s.provisionedChannels.nameKey, 'controlling'));
 		calls.length = 0;

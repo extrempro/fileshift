@@ -14,8 +14,8 @@ import { provisionedChannels } from './db/schema.ts';
 import { areaExport, type Leftover } from './export-plan.ts';
 import { GraphError, graphClient, type GraphClient } from './graph.ts';
 
-/** In diesen Phasen ist schon kopiert worden. */
-export const CLEANUP_PHASES = ['quiet', 'cutover', 'done'];
+/** Erst ab dem Tag des Umzugs: Vorher kopieren weitere Läufe Entferntes wieder mit. */
+export const CLEANUP_PHASES = ['cutover', 'done'];
 /** So viele Einträge bearbeitet ein Durchgang; der nächste macht weiter. */
 export const CLEANUP_BATCH = 200;
 
@@ -80,8 +80,7 @@ export async function cleanupArea(
 		return {
 			...result,
 			ok: false,
-			error:
-				'Entfernt wird erst nach der Erstkopie: Der Bereich muss in der Ruhephase oder am Tag des Umzugs sein.'
+			error: 'Entfernt wird erst am Tag des Umzugs, nach dem letzten Lauf und der neuen Ablage.'
 		};
 	}
 

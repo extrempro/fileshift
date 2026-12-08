@@ -140,6 +140,28 @@ export async function moveChecklist(areaId: string, now = new Date()) {
 	};
 }
 
+/**
+ * Warum die Aufgabe `key` am Umzugstag noch warten muss; null, wenn sie dran ist, erledigt ist
+ * oder der Bereich schon abgeschlossen ist. Für Aktionen außerhalb der Checkliste (Nacharbeit
+ * entfernen, Mitglieder freischalten), damit dort dieselbe Reihenfolge gilt.
+ */
+export async function cutoverWait(
+	areaId: string,
+	key: 'cleanup' | 'members',
+	now = new Date()
+): Promise<string | null> {
+	const list = await moveChecklist(areaId, now);
+	if (!list) return 'Den Bereich gibt es nicht mehr.';
+	if (list.area.phase === 'done') return null;
+	if (list.area.phase !== 'cutover') {
+		return key === 'cleanup'
+			? 'Entfernt wird erst am Tag des Umzugs, nach dem letzten Lauf und der neuen Ablage.'
+			: 'Mitglieder werden erst am Tag des Umzugs freigeschaltet.';
+	}
+	const task = list.phases.flatMap((p) => p.tasks).find((t) => t.key === key);
+	return task && !task.done && task.blocked ? task.blocked : null;
+}
+
 /** Die IT bestätigt eine Aufgabe außerhalb von fileshift (wiederholbar). */
 export async function confirmTask(areaId: string, task: ConfirmKey, actor: string) {
 	await getDb()

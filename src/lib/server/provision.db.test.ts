@@ -481,6 +481,15 @@ describe.skipIf(!testDbUrl)('Teams-Anlage', () => {
 		expect(view.activation).toEqual({ total: 5, done: 0, allowed: false, atCutover: false });
 		await db.update(s.areas).set({ phase: 'cutover' }).where(eq(s.areas.id, ids.area));
 
+		// Am Tag des Umzugs erst nach der Nacharbeit am Ziel; die IT-Verwaltung kann das übergehen
+		const postsBefore = graph.state.posts.length;
+		const waiting = await activateMembers(NAME, 'team', graph.client);
+		expect(waiting).toMatchObject({ ok: false, added: 0 });
+		expect(waiting.waiting).toContain('Nacharbeit');
+		expect(graph.state.posts.length).toBe(postsBefore);
+		const { confirmTask } = await import('./move-checklist.ts');
+		await confirmTask(ids.area, 'cleanup', tom);
+
 		// Fehlende Berechtigung: nichts gemerkt, verständliche Meldung
 		graph.state.memberAnswer = 'denied';
 		const denied = await activateMembers(NAME, 'team', graph.client);

@@ -6,6 +6,7 @@
 	import { teamActionChip } from '#lib/chips.ts';
 	import { resolve } from '$app/paths';
 	import { NAME_PLACEHOLDER } from '#lib/naming.ts';
+	import { MAX_SKIP_REASON } from '#lib/move.ts';
 	let { data, form } = $props();
 	const checkLink = $derived(resolve('/it/teams') + '?pruefen=1');
 	const actionLabel = {
@@ -202,10 +203,33 @@
 						</span>
 					{/if}
 				</div>
+				{#if t.activation.waiting}
+					<p class="note warn small">{t.activation.waiting}</p>
+				{/if}
 				{#if data.isAdmin && t.activation.allowed && t.activation.done < t.activation.total}
 					<form method="POST" action="?/freischalten" class="go" use:enhance={stay}>
 						<input type="hidden" name="name" value={t.name} />
 						<input type="hidden" name="art" value={t.kind} />
+						{#if t.activation.waiting}
+							<label class="check">
+								<input type="checkbox" name="ueberspringen" value="1" />
+								Trotzdem jetzt freischalten (steht mit Grund im Verlauf)
+							</label>
+							<label class="reason">
+								Grund
+								<input
+									type="text"
+									name="grund"
+									maxlength={MAX_SKIP_REASON}
+									value={form?.team === t.name && form && 'reason' in form
+										? (form.reason ?? '')
+										: ''}
+									aria-invalid={form?.team === t.name && form && 'reasonError' in form
+										? 'true'
+										: undefined}
+								/>
+							</label>
+						{/if}
 						<label class="check">
 							<input type="checkbox" name="sicher" value="1" />
 							Ja, die Mitglieder von „{t.name}“ jetzt freischalten
@@ -269,6 +293,15 @@
 		gap: 10px 14px;
 		align-items: center;
 		margin-top: 12px;
+	}
+	.go .reason {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		width: min(100%, 520px);
+	}
+	.go .reason input {
+		width: 100%;
 	}
 	.activation {
 		border-top: 1px solid var(--border);

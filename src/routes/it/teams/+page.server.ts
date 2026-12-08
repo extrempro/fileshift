@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { isItAdmin } from '#lib/server/auth/access.ts';
-import { activateMembers } from '#lib/server/activate.ts';
+import { activateMembers, activationWait } from '#lib/server/activate.ts';
+import { MAX_SKIP_REASON, validateSkipReason } from '#lib/move.ts';
 import { audit } from '#lib/server/audit.ts';
 
 import { loadPlan, savePattern } from '#lib/server/provision-plan.ts';
@@ -19,7 +20,20 @@ export async function load({ locals, url }) {
 			after: { teams: plan.teams.length, ok: plan.checked }
 		});
 	}
-	return { plan, isAdmin: isItAdmin(locals.principal) };
+	// Am Umzugstag: Warten die Mitglieder noch auf die Nacharbeit am Ziel?
+	const teams = await Promise.all(
+		plan.teams.map(async (t) => ({
+			...t,
+			activation: {
+				...t.activation,
+				waiting:
+					t.activation.allowed && t.activation.done < t.activation.total
+						? await activationWait(t.areaIds)
+						: null
+			}
+		}))
+	);
+	return { plan: { ...plan, teams }, isAdmin: isItAdmin(locals.principal) };
 }
 
 export const actions = {
@@ -61,7 +75,20 @@ export const actions = {
 				teamError: 'Bitte bestätige das Freischalten mit dem Häkchen.'
 			});
 		}
-		const result = await activateMembers(name, kind);
+		const skipOrder = form.get('ueberspringen') === '1';
+		const reason = String(form.get('grund') ?? '').trim();
+		if (skipOrder) {
+			const problem = validateSkipReason(reason);
+			if (problem)
+				return fail(400, {
+					team: name,
+					teamError: problem,
+					reasonError: problem,
+					reason: reason.slice(0, MAX_SKIP_REASON)
+				});
+		}
+		const result = await activateMembers(name, kind, undefined, { skipOrder });
+		if (result.waiting) return fail(400, { team: name, teamError: result.waiting });
 		await audit({
 			accountId: locals.principal!.accountId,
 			action: result.ok ? 'teams.mitglieder_freigeschaltet' : 'teams.freischalten_fehlgeschlagen',
@@ -72,7 +99,8 @@ export const actions = {
 				already: result.already,
 				skipped: result.skipped,
 				total: result.total,
-				error: result.error
+				error: result.error,
+				...(skipOrder ? { orderSkipped: true, reason } : {})
 			}
 		});
 		const steps = [
