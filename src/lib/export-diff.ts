@@ -4,7 +4,7 @@
  * sich das Ziel einer Quelle, braucht es eine neue Aufgabe, und die alte muss weg.
  * Hier steht alles ohne Datenbank.
  */
-import { toMigrationCsv } from './migration-csv.ts';
+import { isUnder, toMigrationCsv } from './migration-csv.ts';
 
 /** Eine Zeile der Datei, wie sie gemerkt wird */
 export interface SnapshotRow {
@@ -80,4 +80,59 @@ export function parseSnapshotRows(value: unknown): SnapshotRow[] {
 			sourcePath: str(r.sourcePath)
 		}))
 		.filter((r) => r.source !== '');
+}
+
+/** Ein früheres Ziel, das heute keine Zeile mehr hat: Die Kopie dort gehört nicht mehr hin. */
+export interface StaleTarget {
+	sourceName: string;
+	sourcePath: string;
+	site: string;
+	folder: string;
+	/** Das heutige Ziel derselben Quelle in Worten; null, wenn die Quelle nicht mehr umzieht */
+	now: string | null;
+	/**
+	 * Darf nicht automatisch entfernt werden: Dort oder darin oder darüber liegt ein heutiges Ziel,
+	 * oder es ist der Ordner eines Kanals oder eine ganze Bibliothek.
+	 */
+	conflict: boolean;
+}
+
+const targetKey = (site: string, folder: string) =>
+	`${site.toLowerCase()}\n${folder.toLowerCase()}`;
+
+/**
+ * Ziele aus allen früheren Exporten, die heute keine Zeile mehr haben (anderes Ziel oder die Quelle
+ * zieht nicht mehr um). `roots`: Ordner von Kanälen je Site (`site` und `folder`), die nie selbst
+ * entfernt werden; eine leere Angabe steht für die ganze Bibliothek.
+ */
+export function staleTargets(
+	exported: SnapshotRow[][],
+	current: { source: string; site: string; folder: string; target: string }[],
+	roots: { site: string; folder: string }[]
+): StaleTarget[] {
+	const now = new Set(current.map((r) => targetKey(r.site, r.folder)));
+	const rootKeys = new Set(roots.map((r) => targetKey(r.site, r.folder)));
+	const seen = new Set<string>();
+	const out: StaleTarget[] = [];
+	for (const row of exported.flat()) {
+		const k = targetKey(row.site, row.folder);
+		if (now.has(k) || seen.has(k)) continue;
+		seen.add(k);
+		const today = current.find((r) => r.source.toLowerCase() === row.source.toLowerCase());
+		const overlaps = current.some(
+			(r) =>
+				r.site.toLowerCase() === row.site.toLowerCase() &&
+				(isUnder(r.folder.toLowerCase(), row.folder.toLowerCase()) ||
+					isUnder(row.folder.toLowerCase(), r.folder.toLowerCase()))
+		);
+		out.push({
+			sourceName: row.sourceName,
+			sourcePath: row.sourcePath,
+			site: row.site,
+			folder: row.folder,
+			now: today?.target ?? null,
+			conflict: overlaps || row.folder === '' || rootKeys.has(k)
+		});
+	}
+	return out;
 }

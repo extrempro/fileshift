@@ -4,6 +4,7 @@ import {
 	diffExport,
 	hasChanges,
 	parseSnapshotRows,
+	staleTargets,
 	type SnapshotRow
 } from './export-diff.ts';
 
@@ -59,6 +60,65 @@ describe('Vergleich mit dem Export', () => {
 		expect(parseSnapshotRows(null)).toEqual([]);
 		expect(parseSnapshotRows([{ source: 'x' }, { site: 'y' }, 3])).toEqual([
 			{ source: 'x', site: '', library: '', folder: '', sourceName: '', sourcePath: '' }
+		]);
+	});
+});
+
+describe('Frühere Ziele', () => {
+	const site = 'https://example.sharepoint.com/sites/Finanzen';
+	const row = (sourcePath: string, folder: string, at = site): SnapshotRow => ({
+		source: `\\\\nas-a\\abt\\${sourcePath}`,
+		site: at,
+		library: 'Freigegebene Dokumente',
+		folder,
+		sourceName: 'Abteilungen',
+		sourcePath
+	});
+	const cur = (r: SnapshotRow, target = 'Team Finanzen, Kanal Löhne') => ({ ...r, target });
+
+	it('findet Ziele, die heute keine Zeile mehr haben, einmal je Ziel', () => {
+		const first = [row('Finanzen/Löhne', 'General/Löhne'), row('Finanzen/Alt', 'General/Alt')];
+		const second = [row('Finanzen/Löhne', 'General/Löhne'), row('Finanzen/Alt', 'General/Alt')];
+		const today = [cur(row('Finanzen/Löhne', 'Löhne/Löhne'), 'Privater Kanal Löhne')];
+		const stale = staleTargets([first, second], today, []);
+		expect(stale).toEqual([
+			{
+				sourceName: 'Abteilungen',
+				sourcePath: 'Finanzen/Löhne',
+				site,
+				folder: 'General/Löhne',
+				now: 'Privater Kanal Löhne',
+				conflict: false
+			},
+			{
+				sourceName: 'Abteilungen',
+				sourcePath: 'Finanzen/Alt',
+				site,
+				folder: 'General/Alt',
+				now: null,
+				conflict: false
+			}
+		]);
+		// Gleiches Ziel wie heute: nichts zu tun (auch in anderer Schreibweise)
+		expect(
+			staleTargets([first], [cur(row('Finanzen/Löhne', 'general/löhne')), cur(first[1])], [])
+		).toEqual([]);
+	});
+
+	it('entfernt nie Kanalordner, ganze Bibliotheken oder was ein heutiges Ziel berührt', () => {
+		const old = [
+			row('A', 'General'),
+			row('B', ''),
+			row('C', 'General/Sammel'),
+			row('D', 'X', `${site}2`)
+		];
+		const today = [cur(row('C2', 'General/Sammel/Neu'))];
+		const stale = staleTargets([old], today, [{ site, folder: 'General' }]);
+		expect(stale.map((t) => [t.sourcePath, t.conflict])).toEqual([
+			['A', true],
+			['B', true],
+			['C', true],
+			['D', false]
 		]);
 	});
 });

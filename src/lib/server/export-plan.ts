@@ -29,7 +29,16 @@ import { baselineChanges } from './baseline.ts';
 import { areaFindingGroups } from './area-view.ts';
 import { within } from './db/paths.ts';
 import { getDb } from './db/index.ts';
-import { areas, findings, mappings, sources, specialDecisions } from './db/schema.ts';
+import {
+	areas,
+	exportSnapshots,
+	findings,
+	mappings,
+	provisionedChannels,
+	sources,
+	specialDecisions
+} from './db/schema.ts';
+import { parseSnapshotRows, staleTargets } from '../export-diff.ts';
 import { latestScanId, toTarget } from './mappings.ts';
 import { csvCell } from './report.ts';
 import { getSetting, setSetting } from './settings.ts';
@@ -296,6 +305,40 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 			);
 		}
 	}
+	// Nacharbeit 4: Ziele aus früheren Exporten, die heute keine Zeile mehr haben. Die Kopie dort
+	// bliebe sonst liegen, auch wenn der Ordner jetzt woanders hingehört (etwa in einen privaten Kanal)
+	const [snapshots, channelRows] = await Promise.all([
+		db
+			.select({ rows: exportSnapshots.rows })
+			.from(exportSnapshots)
+			.where(eq(exportSnapshots.areaId, area.id)),
+		db.select({ folderUrl: provisionedChannels.folderUrl }).from(provisionedChannels)
+	]);
+	if (snapshots.length > 0) {
+		const roots = channelRows.flatMap((c) => {
+			const a = c.folderUrl ? splitFolderUrl(c.folderUrl) : null;
+			return a ? [{ site: a.site, folder: a.folder }] : [];
+		});
+		for (const t of staleTargets(
+			snapshots.map((x) => parseSnapshotRows(x.rows)),
+			rows,
+			roots
+		)) {
+			leftovers.push({
+				areaName: area.name,
+				sourceName: t.sourceName,
+				path: t.sourcePath,
+				kind: 'folder',
+				reason: t.now
+					? `Ziel seit einem früheren Export geändert (jetzt: ${t.now})`
+					: 'Zieht nicht mehr um, stand aber schon in einem Export',
+				site: t.site,
+				targetPath: t.folder,
+				conflict: t.conflict
+			});
+		}
+	}
+
 	// Was in einem Ordner liegt, der schon auf der Liste steht, nicht noch einmal nennen
 	const folders = leftovers.filter((l) => l.kind === 'folder');
 	const unique = leftovers.filter(
