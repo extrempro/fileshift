@@ -22,9 +22,14 @@
 		{#if loose.files > 0}
 			<h2>Dateien ohne Ziel</h2>
 			<p>
-				{files(loose.files)} liegen direkt in der obersten Ebene eines Laufwerks, in einem Sammelordner
-				oder in einem Ordner über den Zuordnungen. Sie gehören zu keinem Bereich: Sie ziehen nicht um,
-				bekommen keinen Schreibschutz und werden nicht gelöscht.
+				{files(loose.files)}
+				{loose.files === 1 ? 'liegt' : 'liegen'} direkt in der obersten Ebene eines Laufwerks, in einem
+				Sammelordner oder in einem Ordner über den Zuordnungen. {loose.files === 1
+					? 'Sie gehört'
+					: 'Sie gehören'} zu keinem Bereich: {loose.files === 1 ? 'Sie zieht' : 'Sie ziehen'} nicht um,
+				{loose.files === 1 ? 'bekommt' : 'bekommen'} keinen Schreibschutz und {loose.files === 1
+					? 'wird'
+					: 'werden'} nicht gelöscht.
 			</p>
 			{#if compact}
 				<p>

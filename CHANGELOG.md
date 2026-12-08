@@ -8,6 +8,16 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.70.0 · 08.12.2026 · Logik des Umzugs geschärft
+
+- **Reihenfolge am Umzugstag:** Die Nacharbeit am Ziel lässt sich erst bestätigen und entfernen, wenn Scan nach dem Schreibschutz, letzter Lauf und neue Ablage erledigt sind; vorher kopierte der letzte Lauf Entferntes wieder mit. Entfernen geht nicht mehr in der Ruhephase. Mitglieder lassen sich erst nach der Nacharbeit freischalten; die IT-Verwaltung kann das mit Grund übergehen.
+- **Kopien an früheren Zielen:** Ändert sich das Ziel einer Zeile nach einem Export oder zieht sie nicht mehr um, nennt die Nacharbeit die Kopie am alten Ziel. Kanalordner, ganze Bibliotheken und alles, was ein heutiges Ziel berührt, entfernt fileshift nie selbst.
+- **Dateiliste:** Jeder weitere Export, jede Zusatzliste und ein Knopf ergänzen die Dateiliste von der ersten Kopie aus dem letzten Scan. Liegen zwischen Scan und erstem Bericht mehr als zwei Tage, gibt es einen Hinweis.
+- **Hinnehmen:** Nicht umgezogene Dateien einer Aufgabe lassen sich mit Grund hinnehmen; das zählt für den Abschluss, solange kein Bericht mehr Fehlendes meldet. „abgeschlossen“ von Hand nennt offene Aufgaben und geht dann nur mit Grund.
+- **Dateien ohne Ziel:** Dateien direkt in der obersten Ebene, in Sammelordnern und über den Zuordnungen stehen in „Bereiche einrichten“ und in der Übersicht. Sind alle Bereiche eines Laufwerks umgezogen, erinnert fileshift daran, auch die oberste Ebene zu sperren.
+- Bereiche, die nur Ordner für die neue Ablage haben, bleiben in der Checkliste nicht mehr hängen.
+- Die Warnung zu privaten Kanälen folgt der Grenze von 1.000 Kanälen je Team.
+
 ## 0.69.2 · 07.12.2026 · Stand des Umzugs richtig beschrieben
 
 - Auf der Seite des Bereichs für die IT beschreibt „Stand des Umzugs“ die Phasen wieder wie die Einführung: In Vorbereitung und Ruhephase nur die Ordner aus Schritt 1 nicht umbenennen oder verschieben; am Tag des Umzugs neuer Scan, letzter Lauf, Nacharbeit am Ziel, dann Mitglieder freischalten.

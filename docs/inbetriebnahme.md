@@ -205,6 +205,8 @@ des Kanalordners).
 `GroupMember.ReadWrite.All`. `GroupMember.ReadWrite.All` erlaubt das Ändern der Mitglieder aller
 Gruppen; du kannst sie erst kurz vor dem Stichtag vergeben und danach wieder entziehen. Der Knopf
 „Mitglieder freischalten“ erscheint je Team, sobald der Stand des Bereichs auf „Tag des Umzugs“ steht.
+Ab Version 0.70.0 wartet es außerdem auf die Nacharbeit am Ziel; die Seite nennt den Grund. Muss es
+schneller gehen, kann die IT-Verwaltung das mit Häkchen und Grund übergehen (steht im Verlauf).
 
 Ablauf:
 
@@ -220,11 +222,11 @@ Beginne mit einem einzelnen Testteam.
 
 1. Unter **Quellen** muss der UNC-Pfad jeder Quelle so eingetragen sein, wie ihn der Rechner mit dem Migrations-Agenten sieht (z. B. `\\nas-a\abteilungen`).
 2. Auf der Seite des Bereichs unter **Liste für Migration Manager** den Namen der Bibliothek prüfen: so, wie die Dokumentbibliothek in SharePoint angezeigt wird („Documents“ oder „Dokumente“).
-3. **Vorher scannen (ab Version 0.68.0):** Beim ersten Herunterladen hält fileshift die Dateiliste des Bereichs fest („Dateiliste von der ersten Kopie“). Der letzte Scan darf dafür höchstens einen Tag alt sein, sonst sperrt die Seite den Download und verweist auf den Prüfbericht. Aus dem Vergleich dieser Liste mit dem Scan am Tag des Umzugs entsteht der Teil der Nacharbeit, den der Bereich seit der ersten Kopie gelöscht, umbenannt oder verschoben hat (Abschnitt 6).
+3. **Vorher scannen (ab Version 0.68.0):** Beim ersten Herunterladen hält fileshift die Dateiliste des Bereichs fest („Dateiliste von der ersten Kopie“). Der letzte Scan darf dafür höchstens einen Tag alt sein, sonst sperrt die Seite den Download und verweist auf den Prüfbericht. Aus dem Vergleich dieser Liste mit dem Scan am Tag des Umzugs entsteht der Teil der Nacharbeit, den der Bereich seit der ersten Kopie gelöscht, umbenannt oder verschoben hat (Abschnitt 6). Ab Version 0.70.0 ergänzt jeder weitere Export die Liste aus dem letzten Scan; mit „Dateiliste mit dem letzten Scan ergänzen“ geht das auch von Hand. Am besten unmittelbar vor dem Start der ersten Kopie scannen und ergänzen: Liegen zwischen Scan und erstem Bericht mehr als zwei Tage, weist die Seite darauf hin.
 4. Sind alle Zeilen bereit, die Datei herunterladen und in Migration Manager unter „Massen-Upload“ hochladen.
 5. In den Einstellungen von Migration Manager die Übernahme der Berechtigungen der Dateifreigabe ausschalten und festlegen, dass versteckte Dateien und Systemdateien nicht kopiert werden.
 6. **Zuerst nur eine Zeile testen** (Scan-Lauf in Migration Manager): Microsoft beschreibt nicht, ob Unterordner mit Komma im Namen in Anführungszeichen stehen dürfen und ob fehlende Zielordner angelegt werden.
-7. Die Liste **Nacharbeit am Ziel** herunterladen: Sie nennt, was mitkopiert wird und am Ziel wieder entfernt werden muss, bevor die Mitglieder Zugriff bekommen. Ab Version 0.68.0 steht darin auch, was seit der ersten Kopie in der Quelle gelöscht, umbenannt oder verschoben wurde.
+7. Die Liste **Nacharbeit am Ziel** herunterladen: Sie nennt, was mitkopiert wird und am Ziel wieder entfernt werden muss, bevor die Mitglieder Zugriff bekommen. Ab Version 0.68.0 steht darin auch, was seit der ersten Kopie in der Quelle gelöscht, umbenannt oder verschoben wurde, ab Version 0.70.0 außerdem Kopien an früheren Zielen, wenn sich das Ziel einer Zeile nach einem Export geändert hat.
 
 ## 6. Nacharbeit am Ziel entfernen (ab Version 0.24.0)
 
@@ -251,8 +253,10 @@ Dafür braucht die App Schreibzugriff auf die betroffenen Sites. Zwei Wege:
    allen Sites zu ändern und zu löschen. Vergib die Berechtigung dann nur für die Zeit der
    Nacharbeit und entzieh sie danach wieder.
 
-fileshift entfernt nur in Sites, die es selbst angelegt hat, erst ab der Ruhephase des Bereichs, und
-nie dort, wo auch das Ziel einer anderen Zeile liegt.
+fileshift entfernt nur in Sites, die es selbst angelegt hat, und nie dort, wo auch das Ziel einer
+anderen Zeile liegt. Ab Version 0.70.0 erst am Tag des Umzugs, wenn Scan nach dem Schreibschutz,
+letzter Lauf und neue Ablage erledigt sind (vorher ab der Ruhephase). Für einen reinen Test der
+Berechtigung an einer Test-Site muss der Testbereich deshalb so weit sein.
 
 ## 7. Speicher in SharePoint (ab Version 0.25.0)
 

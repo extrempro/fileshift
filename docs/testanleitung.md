@@ -1,7 +1,7 @@
 # Testanleitung: was vor dem ersten echten Umzug zu prüfen ist
 
 Diese Anleitung führt durch alle Prüfungen, die bisher nur gegen Nachbauten liefen (Microsoft 365,
-`synoacltool`, kleine Testdaten). Sie gehört zum Stand **Version 0.69.1**. Alle Namen sind Beispiele
+`synoacltool`, kleine Testdaten). Sie gehört zum Stand **Version 0.70.0**. Alle Namen sind Beispiele
 (`FIRMA-A`, `nas-a`, `example.com`).
 
 Die Einrichtung selbst steht in [`inbetriebnahme.md`](inbetriebnahme.md); hier steht nur, **was du
@@ -46,6 +46,7 @@ Auf der NAS, in einer Freigabe, die fileshift scannt:
     Testgruppe darf lesen und schreiben
   - `Alt, Ablage` (mit Komma im Namen) mit einer Datei
   - `Allgemein/Bleibt` (ein Unterordner von `Allgemein`) mit einer Datei, die nicht nach Teams soll
+  - direkt in `fileshift-test` eine Datei `lose.txt` (gehört zu keinem Ordner, für Test 1)
 - [ ] Ein normales Testkonto bereithalten, das in `Vertraulich` schreiben darf (kein Administrator).
 
 In fileshift:
@@ -73,7 +74,8 @@ abschließen lässt und mit welcher Meldung.
 - [ ] Nach dem Scan aus Abschnitt 0 unter **Bereiche einrichten** den Ordnerbaum durchsehen.
 
 **Erwartet:** `DfsrPrivate`, `System Volume Information`, `$RECYCLE.BIN`, `#recycle`, `#snapshot`
-und `@eaDir` tauchen nirgends auf, auch nicht im Prüfbericht.
+und `@eaDir` tauchen nirgends auf, auch nicht im Prüfbericht. Oben auf der Seite steht unter
+„Dateien ohne Ziel“ der Ordner `fileshift-test` mit 1 Datei (`lose.txt`), in der Übersicht die Summe.
 
 **Melden:** Den Namen jedes Systemordners, der noch erscheint.
 
@@ -259,13 +261,17 @@ erst dann die Mitglieder.
 
 - [ ] **Prüfbericht** › „Scan starten“ und warten, bis er fertig ist.
 - [ ] Seite des Bereichs › **Liste für Migration Manager** › unter „Seit dem letzten Export“ nachsehen.
+- [ ] Unter **Nacharbeit am Ziel** nachsehen, ob „Entfernen“ schon geht.
 - [ ] In Migration Manager die Zeile für `Allgemein` noch einmal als Kopie starten (letzter Lauf).
+- [ ] Die Zusammenfassung des letzten Laufs auf der Seite **Berichte** hochladen.
 - [ ] Unter **Nacharbeit am Ziel** „Am Ziel nachsehen“.
 - [ ] Die gefundenen Einträge bestätigen und „Entfernen“.
 - [ ] In Teams im Kanal „Allgemein“ und im Papierkorb der Site nachsehen.
 
 **Erwartet:**
 
+- Vor dem Bericht des letzten Laufs gibt es kein „Entfernen“; statt des Knopfs steht, worauf es
+  wartet (Scan nach dem Schreibschutz, letzter Lauf, neue Ablage).
 - „Seit dem letzten Export“ meldet „Keine Änderungen. Der letzte Lauf braucht keine neue Liste.“
   Die Zeilen sind gleich geblieben; gelöschte und umbenannte Dateien stehen dort nicht, sondern in
   der Nacharbeit. Die Warnung, der Scan sei älter als der Schreibschutz, erscheint nicht.
@@ -288,6 +294,8 @@ erst dann die Mitglieder.
   `Files.ReadWrite.All` für die Zeit der Nacharbeit.
 - Was in der Nacharbeit fehlt oder zu viel ist, mit dem angegebenen Grund.
 - Ob der letzte Lauf etwas entfernt oder überschrieben hat, was er nicht sollte.
+- Meldet der Bericht nicht umgezogene Dateien: ob „Nicht Umgezogenes hinnehmen“ mit Grund klappt
+  und die Zeile danach „hingenommen“ zeigt.
 
 ## 11. Mitglieder freischalten
 
@@ -295,6 +303,8 @@ Voraussetzung: Der Stand steht auf „Tag des Umzugs“ (Test 8); Test 10 ist er
 `ChannelMember.ReadWrite.All` und, wegen des Archivs, `GroupMember.ReadWrite.All`.
 
 - [ ] **Teams** › beim Team „Test“ „Mitglieder freischalten“.
+- [ ] Wer Test 11 vor Test 10 ausprobiert: Die Seite nennt, dass erst die Nacharbeit erledigt sein
+      muss, und bietet „Trotzdem jetzt freischalten“ mit Grund an.
 
 **Erwartet:** Die eingetragenen Personen sind Mitglied im Team, im privaten Kanal und im Archiv,
 jeweils nur dort, wo sie eingetragen wurden. Ein zweiter Klick ändert nichts.
@@ -329,9 +339,9 @@ Danach aufräumen:
 ## Was diese Anleitung nicht abdeckt
 
 - **Viele Dateien:** Laufzeit von Scan, Verschieben und Kopieren bei einem großen Bereich.
-- **Lücke vor der ersten Kopie:** Was zwischen dem Scan für die Dateiliste und dem Start der ersten
-  Kopie neu angelegt und vor dem Tag des Umzugs wieder gelöscht wird, kennt die Dateiliste nicht.
-  Es bleibt am Ziel liegen. Deshalb darf der Scan höchstens einen Tag alt sein.
+- **Lücke zwischen zwei Scans:** Was zwischen zwei Scans neu angelegt, kopiert und wieder gelöscht
+  wird, kennt die Dateiliste nicht. Es bleibt am Ziel liegen. Deshalb darf der Scan beim ersten
+  Export höchstens einen Tag alt sein, und jeder weitere Export ergänzt die Liste.
 - **Viele Abweichungen:** Mehr als 20.000 Einträge in der Nacharbeit zeigt fileshift nicht auf
   einmal; nach dem Entfernen kommen die übrigen.
 - **Mail:** Einladungen und Erinnerungen verschickt fileshift noch nicht.
