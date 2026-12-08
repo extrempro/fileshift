@@ -21,6 +21,21 @@ export function isForeignOrigin(method: string, origin: string | null, own: stri
 }
 
 /**
+ * Kommt ein Abruf (GET) von woanders als von einer Seite der Anwendung selbst? Für die wenigen
+ * Downloads, die dabei etwas festhalten (Export für Migration Manager): Ein Link auf einer fremden
+ * Seite oder in einer E-Mail darf sie nicht auslösen, das Sitzungs-Cookie (`SameSite=Lax`) käme
+ * dabei mit. Maßgeblich ist `Sec-Fetch-Site`; fehlt es (alte Browser), zählt der `Referer`.
+ */
+export function isForeignNavigation(
+	secFetchSite: string | null,
+	referer: string | null,
+	own: string
+): boolean {
+	if (secFetchSite) return secFetchSite !== 'same-origin';
+	return !referer || !(referer === own || referer.startsWith(`${own}/`));
+}
+
+/**
  * Steht im Pfad ein Zeichen kodiert, das nie kodiert werden muss (Buchstabe, Ziffer, `-._~`)?
  * Kein Browser schreibt `/%69t` statt `/it`; so eine Adresse dient nur dazu, Prüfungen zu umgehen,
  * die auf den geschriebenen Pfad schauen.

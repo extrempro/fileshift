@@ -163,9 +163,19 @@ describe.skipIf(!testDbUrl)('Schreibschutz – Schritt für Schritt', () => {
 			(await m.submitLockResult(ids.fin, 'unlock', `ERGEBNIS unlock ${t} 1 0 1`, ids.ina)).ok
 		).toBe(false);
 		expect(await m.isWriteLocked(ids.fin)).toBe(true);
+		// Am Tag des Umzugs aufgehoben: Der Stand geht zurück, er sagt sonst etwas Falsches aus
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { eq } = await import('drizzle-orm');
+		await getDb().update(s.areas).set({ phase: 'cutover' }).where(eq(s.areas.id, ids.fin));
 		expect(
 			await m.submitLockResult(ids.fin, 'unlock', `ERGEBNIS unlock ${t} 2 0 0`, ids.ina)
-		).toEqual({ ok: true });
+		).toEqual({ ok: true, phaseBack: true });
+		const [area] = await getDb()
+			.select({ phase: s.areas.phase })
+			.from(s.areas)
+			.where(eq(s.areas.id, ids.fin));
+		expect(area.phase).toBe('quiet');
 		expect(await m.isWriteLocked(ids.fin)).toBe(false);
 		expect((await areaWork()).get(ids.fin)!.writeLocked).toBe(false);
 		const view = (await m.lockView(ids.fin))!;

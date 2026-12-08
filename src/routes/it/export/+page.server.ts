@@ -1,9 +1,10 @@
 import { areaExport } from '#lib/server/export-plan.ts';
+import { isItAdmin } from '#lib/server/auth/access.ts';
 import { listAreas } from '#lib/server/areas.ts';
 import { lastExports } from '#lib/server/export-diff.ts';
 
 /** Alle Bereiche mit dem Stand ihres Exports: für eine gemeinsame Datei für Migration Manager. */
-export async function load() {
+export async function load({ locals }) {
 	const areas = await listAreas();
 	const exported = await lastExports(areas.map((a) => a.id));
 	const rows = [];
@@ -26,5 +27,5 @@ export async function load() {
 					: (plan.storageProblem ?? plan.rows.find((r) => r.problems.length > 0)?.problems[0] ?? '')
 		});
 	}
-	return { rows };
+	return { rows, isAdmin: isItAdmin(locals.principal) };
 }

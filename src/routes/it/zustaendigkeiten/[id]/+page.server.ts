@@ -8,6 +8,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import {
 	assignRole,
 	deleteArea,
+	areaDeleteProblem,
 	getArea,
 	listAreas,
 	removeRole,
@@ -304,6 +305,8 @@ export const actions = {
 		if ((await request.formData()).get('sicher') !== '1') {
 			return fail(400, { deleteError: 'Bitte bestätige das Löschen mit dem Häkchen.' });
 		}
+		const problem = await areaDeleteProblem(params.id);
+		if (problem) return fail(400, { deleteError: problem });
 		const row = await deleteArea(params.id);
 		if (!row) error(404, 'Bereich nicht gefunden.');
 		await audit({

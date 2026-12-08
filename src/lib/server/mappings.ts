@@ -233,6 +233,22 @@ export async function updateMapping(id: string, input: MappingInput) {
 	return { before, after };
 }
 
+/**
+ * Warum sich die Zeile nicht mehr löschen lässt; null, wenn es geht. Ist das Ziel in Microsoft 365
+ * angelegt, bliebe es ohne Zeile zurück, und fileshift wüsste nicht mehr, was dort liegt. Soll der
+ * Ordner nicht mehr umziehen, bekommt die Zeile ein anderes Ziel (etwa die neue Ablage).
+ */
+export async function mappingDeleteProblem(id: string): Promise<string | null> {
+	const [row] = await getDb()
+		.select({ status: mappings.status })
+		.from(mappings)
+		.where(eq(mappings.id, id))
+		.limit(1);
+	return row && ['provisioned', 'migrated', 'done'].includes(row.status)
+		? 'Für diesen Ordner ist das Ziel in Microsoft 365 schon angelegt. Die Zeile lässt sich nicht mehr löschen; gib ihr stattdessen ein anderes Ziel.'
+		: null;
+}
+
 export async function deleteMapping(id: string) {
 	const [row] = await getDb().delete(mappings).where(eq(mappings.id, id)).returning();
 	return row ?? null;

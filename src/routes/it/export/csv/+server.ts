@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { canSeeIt } from '#lib/server/auth/access.ts';
+import { isItAdmin } from '#lib/server/auth/access.ts';
+import { isForeignNavigation } from '#lib/server/request-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import { lastExports, rememberExport, snapshotRowsOf } from '#lib/server/export-diff.ts';
 import { areaExport, migrationCsvOf, type AreaExport } from '#lib/server/export-plan.ts';
@@ -9,8 +10,17 @@ import { baselineOf, freshScanProblem, lastDoneScan, takeBaseline } from '#lib/s
 const MAX_AREAS = 50;
 
 /** Eine Datei für den Massen-Upload mit den Ordnern mehrerer Bereiche; nur Bereiche, die bereit sind. */
-export async function GET({ url, locals }) {
-	if (!canSeeIt(locals.principal)) error(403, 'Kein Zugriff.');
+export async function GET({ url, locals, request }) {
+	// Der Download hält fest, was exportiert wurde: nur IT-Verwaltung, nur aus der Anwendung heraus
+	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+	if (
+		isForeignNavigation(
+			request.headers.get('sec-fetch-site'),
+			request.headers.get('referer'),
+			url.origin
+		)
+	)
+		error(403, 'Bitte lade die Liste über die Export-Seite herunter.');
 	const ids = [...new Set(url.searchParams.getAll('bereich'))];
 	if (ids.length === 0) error(400, 'Bitte wähle mindestens einen Bereich.');
 	if (ids.length > MAX_AREAS || !ids.every(isUuid)) error(400, 'Ungültige Auswahl.');

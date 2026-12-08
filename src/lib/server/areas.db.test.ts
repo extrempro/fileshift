@@ -228,6 +228,27 @@ describe.skipIf(!testDbUrl)('Bereiche und Mapping', () => {
 			areaId: ids.area
 		});
 		expect((await a.getArea(ids.area))!.mappings).toBe(1);
+		// Löschen geht nicht mehr, sobald etwas angelegt ist, der Umzug läuft oder der Schutz steht
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { eq } = await import('drizzle-orm');
+		const db = getDb();
+		expect(await a.areaDeleteProblem(ids.area)).toBeNull();
+		expect(await m.mappingDeleteProblem(ids.mapping)).toBeNull();
+		await db
+			.update(s.mappings)
+			.set({ status: 'provisioned' })
+			.where(eq(s.mappings.id, ids.mapping));
+		expect(await a.areaDeleteProblem(ids.area)).toContain('schon etwas angelegt');
+		expect(await m.mappingDeleteProblem(ids.mapping)).toContain('schon angelegt');
+		await db.update(s.mappings).set({ status: 'agreed' }).where(eq(s.mappings.id, ids.mapping));
+		await db.update(s.areas).set({ phase: 'quiet' }).where(eq(s.areas.id, ids.area));
+		expect(await a.areaDeleteProblem(ids.area)).toContain('schon begonnen');
+		await db.update(s.areas).set({ phase: 'preparation' }).where(eq(s.areas.id, ids.area));
+		await db.insert(s.writeLocks).values({ areaId: ids.area, lockedAt: new Date() });
+		expect(await a.areaDeleteProblem(ids.area)).toContain('schreibgeschützt');
+		await db.delete(s.writeLocks).where(eq(s.writeLocks.areaId, ids.area));
+		expect(await a.areaDeleteProblem(ids.area)).toBeNull();
 		expect(await a.deleteArea(ids.area)).not.toBeNull();
 		expect((await m.getMapping(ids.mapping))!.areaId).toBeNull();
 		expect(await m.deleteMapping(ids.mapping)).not.toBeNull();

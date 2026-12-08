@@ -68,7 +68,8 @@ export const actions = {
 		const actor = guard(locals, params.id);
 		const key = (await request.formData()).get('task');
 		if (!isConfirmKey(key)) error(400, 'Unbekannte Aufgabe.');
-		await withdrawTask(params.id, key);
+		if (!(await withdrawTask(params.id, key)))
+			return fail(400, { taskError: 'Hier war nichts bestätigt.', taskFor: key });
 		await audit({
 			accountId: actor,
 			action: 'bereich.umzug_zurueckgenommen',

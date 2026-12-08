@@ -10,6 +10,7 @@ import {
 	parseCutoverForm,
 	parseDay,
 	parseDueForm,
+	NO_WRITE_LOCK,
 	phaseCheck,
 	validateSkipReason
 } from './move.ts';
@@ -170,6 +171,15 @@ describe('Wechsel des Stands', () => {
 	const fresh = { released: false, targets: 3, targetsReady: 1, writeLocked: false };
 	const free = { hard: [], skippable: [] };
 
+	it('lässt „Tag des Umzugs“ auch auf dem Rückweg nur mit Schreibschutz zu', () => {
+		expect(phaseCheck('done', 'cutover', { ...ready, writeLocked: false })).toEqual({
+			hard: [NO_WRITE_LOCK],
+			skippable: []
+		});
+		expect(phaseCheck('done', 'cutover', ready)).toEqual(free);
+		expect(phaseCheck('done', 'quiet', { ...ready, writeLocked: false })).toEqual(free);
+	});
+
 	it('nennt beim Abschließen, was vom Umzugstag noch offen ist (überspringbar)', () => {
 		const open = { ...ready, openTasks: ['Berichte hochladen und Abgleich prüfen'] };
 		expect(phaseCheck('cutover', 'done', open)).toEqual({
@@ -190,10 +200,11 @@ describe('Wechsel des Stands', () => {
 		);
 	});
 
-	it('lässt zurück und auf denselben Stand immer zu', () => {
+	it('lässt zurück und auf denselben Stand zu (zurück auf „Tag des Umzugs“ nur mit Schreibschutz)', () => {
 		for (const from of MOVE_PHASES)
 			for (const to of MOVE_PHASES.slice(0, MOVE_PHASES.indexOf(from) + 1))
-				expect(phaseCheck(from, to, fresh), `${from} → ${to}`).toEqual(free);
+				if (!(from === 'done' && to === 'cutover'))
+					expect(phaseCheck(from, to, fresh), `${from} → ${to}`).toEqual(free);
 	});
 
 	it('verlangt für die Ruhephase Freigabe und angelegte Ziele (überspringbar)', () => {

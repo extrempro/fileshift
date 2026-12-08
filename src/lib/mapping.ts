@@ -84,6 +84,13 @@ const INVALID = /["*:<>?/\\|]/;
 const CHANNEL_INVALID = /[~#%&*{}+/\\:<>?|'"]/;
 
 /** Prüft die Zielangaben; gibt Meldungen je Feld zurück. */
+/**
+ * Kanalname und Zielordner stehen am Anfang einer Zelle der Datei für Migration Manager. Die Datei
+ * ist ein Maschinenformat und kann Zellen nicht entschärfen; Excel läse solche Werte als Formel.
+ */
+const FORMULA_START = /^[=+\-@]/;
+const FORMULA_WHY = 'Excel läse den Wert in der Liste für Migration Manager sonst als Formel.';
+
 export function validateTarget(t: MappingTarget): Record<string, string> {
 	const errors: Record<string, string> = {};
 	if (t.targetKind === 'nas') return errors;
@@ -106,6 +113,8 @@ export function validateTarget(t: MappingTarget): Record<string, string> {
 				'Der Name des Kanals enthält unzulässige Zeichen (z. B. # % & * : / ? " \').';
 		} else if (t.channelType !== 'standard' && !c.trim()) {
 			errors.channelName = 'Private und geteilte Kanäle brauchen einen Namen.';
+		} else if (FORMULA_START.test(c)) {
+			errors.channelName = `Der Name des Kanals darf nicht mit = + - oder @ beginnen. ${FORMULA_WHY}`;
 		}
 	}
 	for (const segment of t.targetFolder.split('/').filter(Boolean)) {
@@ -114,6 +123,8 @@ export function validateTarget(t: MappingTarget): Record<string, string> {
 		}
 	}
 	if (t.targetFolder.length > 300) errors.targetFolder = 'Der Zielordner ist zu lang.';
+	if (FORMULA_START.test(t.targetFolder.split('/').filter(Boolean)[0] ?? ''))
+		errors.targetFolder = `Der Zielordner darf nicht mit = + - oder @ beginnen. ${FORMULA_WHY}`;
 	return errors;
 }
 

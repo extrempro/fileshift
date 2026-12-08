@@ -45,7 +45,9 @@
 		</p>
 	</div>
 	<div class="actions">
-		{#if p.ready && data.staleScan}
+		{#if !data.isAdmin}
+			<Chip kind="wait" label="Herunterladen: nur IT-Verwaltung" />
+		{:else if p.ready && data.staleScan}
 			<Chip kind="stop" label="Scan zu alt" />
 		{:else if p.ready && !data.changes?.snapshot}
 			<a
@@ -199,7 +201,7 @@
 			{/if}
 			{#if form?.diffError}<p class="err" role="alert">{form.diffError}</p>{/if}
 			<div class="row-actions">
-				{#if c.deltaReady}
+				{#if c.deltaReady && data.isAdmin}
 					<a
 						class="btn"
 						href={resolve('/it/zustaendigkeiten/[id]/export/zusatz', { id })}

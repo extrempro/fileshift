@@ -105,6 +105,21 @@ describe('Frühere Ziele', () => {
 		).toEqual([]);
 	});
 
+	it('entfernt nie, was das heutige Ziel eines anderen Bereichs berührt', () => {
+		// Der Ordner gehört jetzt einem anderen Bereich und behält dort sein Ziel
+		const old = [row('Finanzen/Löhne', 'General/Löhne'), row('Finanzen/Alt', 'General/Alt')];
+		const stale = staleTargets(
+			[old],
+			[],
+			[],
+			[{ site: site.toUpperCase(), folder: 'general/löhne' }]
+		);
+		expect(stale.map((t) => [t.sourcePath, t.conflict])).toEqual([
+			['Finanzen/Löhne', true],
+			['Finanzen/Alt', false]
+		]);
+	});
+
 	it('entfernt nie Kanalordner, ganze Bibliotheken oder was ein heutiges Ziel berührt', () => {
 		const old = [
 			row('A', 'General'),

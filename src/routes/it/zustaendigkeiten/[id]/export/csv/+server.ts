@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { canSeeIt } from '#lib/server/auth/access.ts';
+import { isItAdmin } from '#lib/server/auth/access.ts';
+import { isForeignNavigation } from '#lib/server/request-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import {
 	exportCount,
@@ -13,8 +14,17 @@ import { isUuid } from '#lib/server/report.ts';
 import { baselineOf, freshScanProblem, lastDoneScan, takeBaseline } from '#lib/server/baseline.ts';
 
 /** Datei für den Massen-Upload in Migration Manager; gesperrt, solange etwas offen ist. */
-export async function GET({ params, locals, url }) {
-	if (!canSeeIt(locals.principal)) error(403, 'Kein Zugriff.');
+export async function GET({ params, locals, url, request }) {
+	// Der Download hält fest, was exportiert wurde: nur IT-Verwaltung, nur aus der Anwendung heraus
+	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+	if (
+		isForeignNavigation(
+			request.headers.get('sec-fetch-site'),
+			request.headers.get('referer'),
+			url.origin
+		)
+	)
+		error(403, 'Bitte lade die Liste über die Export-Seite herunter.');
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const plan = await areaExport(params.id);
 	if (!plan) error(404, 'Diesen Bereich gibt es nicht.');

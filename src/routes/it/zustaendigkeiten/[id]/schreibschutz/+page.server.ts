@@ -91,6 +91,19 @@ export const actions = {
 			objectId: params.id,
 			after: { mode }
 		});
+		if (result.phaseBack) {
+			await audit({
+				accountId: actor,
+				action: 'bereich.phase',
+				objectType: 'area',
+				objectId: params.id,
+				before: { phase: 'cutover' },
+				after: { phase: 'quiet', reason: 'Schreibschutz aufgehoben' }
+			});
+			return {
+				message: `${MESSAGE[mode]} Der Stand steht wieder auf „Ruhephase“.`
+			};
+		}
 		return { message: MESSAGE[mode] };
 	}
 };

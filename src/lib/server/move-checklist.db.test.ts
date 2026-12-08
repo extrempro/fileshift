@@ -58,7 +58,8 @@ describe.skipIf(!testDbUrl)('Umzugs-Checkliste', () => {
 		await m.confirmTask(ids.fin, 'mm_scan', ids.ina);
 		list = (await m.moveChecklist(ids.fin))!;
 		expect(find('mm_scan').doneNote).toMatch(/^Bestätigt von Ina Beispiel am /);
-		await m.withdrawTask(ids.fin, 'mm_scan');
+		expect(await m.withdrawTask(ids.fin, 'mm_scan')).toBe(true);
+		expect(await m.withdrawTask(ids.fin, 'mm_scan')).toBe(false);
 		list = (await m.moveChecklist(ids.fin))!;
 		expect(find('mm_scan').done).toBe(false);
 	});

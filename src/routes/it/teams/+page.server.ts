@@ -78,7 +78,10 @@ export const actions = {
 		const skipOrder = form.get('ueberspringen') === '1';
 		const reason = String(form.get('grund') ?? '').trim();
 		if (skipOrder) {
-			const problem = validateSkipReason(reason);
+			const problem = validateSkipReason(reason)?.replace(
+				'warum du den Stand trotzdem setzt',
+				'warum du trotzdem freischaltest'
+			);
 			if (problem)
 				return fail(400, {
 					team: name,

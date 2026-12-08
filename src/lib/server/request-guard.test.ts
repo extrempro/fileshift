@@ -4,6 +4,7 @@ import {
 	formHasNul,
 	formProblem,
 	hasEncodedPlain,
+	isForeignNavigation,
 	isForeignOrigin,
 	isUnsupportedBody,
 	pageNumber,
@@ -171,5 +172,20 @@ describe('Prüfungen für jede Anfrage', () => {
 		expect(pageNumber('-5')).toBe(1);
 		expect(pageNumber('99999999999999999999')).toBe(1_000_000);
 		expect(pageNumber('Infinity')).toBe(1);
+	});
+});
+
+describe('Downloads, die etwas festhalten', () => {
+	const OWN_URL = 'https://fileshift.example.com';
+	it('gehen nur aus der Anwendung heraus', () => {
+		expect(isForeignNavigation('same-origin', null, OWN_URL)).toBe(false);
+		// Link auf fremder Seite, in einer E-Mail, getippte Adresse
+		expect(isForeignNavigation('cross-site', `${OWN_URL}/it`, OWN_URL)).toBe(true);
+		expect(isForeignNavigation('same-site', null, OWN_URL)).toBe(true);
+		expect(isForeignNavigation('none', null, OWN_URL)).toBe(true);
+		// Ohne Sec-Fetch-Site zählt der Referer
+		expect(isForeignNavigation(null, `${OWN_URL}/it/export`, OWN_URL)).toBe(false);
+		expect(isForeignNavigation(null, null, OWN_URL)).toBe(true);
+		expect(isForeignNavigation(null, `${OWN_URL}.evil.example/x`, OWN_URL)).toBe(true);
 	});
 });

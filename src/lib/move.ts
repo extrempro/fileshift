@@ -72,6 +72,9 @@ export function phaseCheck(from: MovePhase, to: MovePhase, facts: PhaseFacts): P
 		);
 		return check;
 	}
+	// „Tag des Umzugs“ sagt aus, dass niemand mehr in die alten Ordner schreibt: Das gilt auch auf
+	// dem Rückweg von „abgeschlossen“
+	if (end < start && to === 'cutover' && !facts.writeLocked) check.hard.push(NO_WRITE_LOCK);
 	if (end <= start) return check;
 	if (end > start + 1) {
 		const between = MOVE_PHASES.slice(start + 1, end).map((p) => `„${MOVE_PHASE_LABEL[p]}“`);

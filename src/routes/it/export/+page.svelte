@@ -87,9 +87,15 @@
 				für Änderungen gibt es je Bereich die Zusatzliste)
 			</label>
 		{/if}
-		<button class="btn" type="submit" disabled={ready.length === 0}>
-			Datei für die ausgewählten Bereiche herunterladen
-		</button>
+		{#if data.isAdmin}
+			<button class="btn" type="submit" disabled={ready.length === 0}>
+				Datei für die ausgewählten Bereiche herunterladen
+			</button>
+		{:else}
+			<p class="muted small">
+				Herunterladen kann nur die IT-Verwaltung: Dabei hält fileshift fest, was exportiert wurde.
+			</p>
+		{/if}
 		{#if ready.length === 0}
 			<span class="muted small">Noch ist kein Bereich bereit für den Export.</span>
 		{/if}

@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { deltaCsv } from '#lib/export-diff.ts';
-import { canSeeIt } from '#lib/server/auth/access.ts';
+import { isItAdmin } from '#lib/server/auth/access.ts';
+import { isForeignNavigation } from '#lib/server/request-guard.ts';
 import { audit } from '#lib/server/audit.ts';
 import {
 	exportChanges,
@@ -17,8 +18,17 @@ import { isUuid } from '#lib/server/report.ts';
  * Zusatzliste für Migration Manager: nur die Zeilen, die seit dem letzten Export neu sind oder ein
  * anderes Ziel haben. Danach gilt der Stand von heute als exportiert.
  */
-export async function GET({ params, locals }) {
-	if (!canSeeIt(locals.principal)) error(403, 'Kein Zugriff.');
+export async function GET({ params, locals, url, request }) {
+	// Der Download hält fest, was exportiert wurde: nur IT-Verwaltung, nur aus der Anwendung heraus
+	if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+	if (
+		isForeignNavigation(
+			request.headers.get('sec-fetch-site'),
+			request.headers.get('referer'),
+			url.origin
+		)
+	)
+		error(403, 'Bitte lade die Liste über die Export-Seite herunter.');
 	if (!isUuid(params.id)) error(404, 'Diesen Bereich gibt es nicht.');
 	const plan = await areaExport(params.id);
 	if (!plan) error(404, 'Diesen Bereich gibt es nicht.');

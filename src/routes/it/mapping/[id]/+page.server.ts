@@ -4,6 +4,7 @@ import { isItAdmin } from '#lib/server/auth/access.ts';
 import { audit } from '#lib/server/audit.ts';
 import {
 	deleteMapping,
+	mappingDeleteProblem,
 	getMapping,
 	parseMappingForm,
 	updateMapping
@@ -52,6 +53,8 @@ export const actions = {
 		if (form.get('sicher') !== '1') {
 			return fail(400, { deleteError: 'Bitte bestätige das Löschen mit dem Häkchen.' });
 		}
+		const problem = await mappingDeleteProblem(params.id);
+		if (problem) return fail(400, { deleteError: problem });
 		const row = await deleteMapping(params.id);
 		if (!row) error(404, 'Zeile nicht gefunden.');
 		await audit({

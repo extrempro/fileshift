@@ -1,7 +1,7 @@
 /** Bereiche und Zuständigkeiten (docs/spec.md, Abschnitte 2, 3 und 9). */
 import { and, eq, ilike, or, sql } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
-import { accounts, areaRoles, areas, mappings } from './db/schema.ts';
+import { accounts, areaRoles, areas, mappings, writeLocks } from './db/schema.ts';
 import { recomputeRelease } from './release-state.ts';
 
 export type AreaRole = 'owner' | 'deputy';
@@ -102,6 +102,35 @@ export async function updateArea(id: string, name: string, shared: boolean) {
 		.where(eq(areas.id, id))
 		.returning();
 	return { before, after };
+}
+
+/** Stände einer Zeile, ab denen ihr Ziel in Microsoft 365 angelegt ist */
+export const PROVISIONED_STATUSES = ['provisioned', 'migrated', 'done'];
+
+/**
+ * Warum sich der Bereich nicht mehr löschen lässt; null, wenn es geht. Mit dem Bereich gingen
+ * Exporte, Dateiliste, Berichte und der Stand des Schreibschutzes verloren, während Teams, Kopien
+ * am Ziel und der Schutz auf der NAS stehen blieben.
+ */
+export async function areaDeleteProblem(id: string): Promise<string | null> {
+	const db = getDb();
+	const [[area], rows, [lock]] = await Promise.all([
+		db.select({ phase: areas.phase }).from(areas).where(eq(areas.id, id)).limit(1),
+		db.select({ status: mappings.status }).from(mappings).where(eq(mappings.areaId, id)),
+		db
+			.select({ lockedAt: writeLocks.lockedAt })
+			.from(writeLocks)
+			.where(eq(writeLocks.areaId, id))
+			.limit(1)
+	]);
+	if (!area) return null;
+	if (rows.some((m) => PROVISIONED_STATUSES.includes(m.status)))
+		return 'Für diesen Bereich ist in Microsoft 365 schon etwas angelegt. Er lässt sich nicht mehr löschen.';
+	if (area.phase !== 'preparation')
+		return 'Der Umzug dieses Bereichs hat schon begonnen. Setz den Stand erst auf „Vorbereitung“ zurück.';
+	if (lock?.lockedAt)
+		return 'Die alten Ordner dieses Bereichs sind schreibgeschützt. Heb den Schreibschutz erst auf.';
+	return null;
 }
 
 /** Löscht den Bereich. Mapping-Zeilen bleiben erhalten und verlieren nur die Zuordnung. */

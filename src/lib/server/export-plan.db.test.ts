@@ -351,4 +351,41 @@ describe.skipIf(!testDbUrl)('Export für Migration Manager', () => {
 		expect(refused!.error).toContain('Schreibzugriff');
 		expect(await cleanupArea('00000000-0000-4000-8000-00000000ffff', 'check', client)).toBeNull();
 	});
+
+	it('nennt Kopien an früheren Zielen und schont, was jetzt einem anderen Bereich gehört', async () => {
+		const { getDb } = await import('./db/index.ts');
+		const s = await import('./db/schema.ts');
+		const { eq } = await import('drizzle-orm');
+		const { areaExport } = await import('./export-plan.ts');
+		const db = getDb();
+		const site = 'https://example.sharepoint.com/sites/Umzug';
+		await db.insert(s.exportSnapshots).values({
+			areaId: ids.fin,
+			kind: 'full',
+			rows: [
+				{
+					source: '\\\\nas-a\\abt\\Finanzen\\Umzug',
+					site,
+					library: 'Dokumente',
+					folder: 'General/Umzug',
+					sourceName: 'Abteilungen',
+					sourcePath: 'Finanzen/Umzug'
+				}
+			]
+		});
+		const stale = async () =>
+			(await areaExport(ids.fin))!.leftovers.find((l) => l.targetPath === 'General/Umzug');
+		expect(await stale()).toMatchObject({
+			site,
+			kind: 'folder',
+			conflict: false,
+			reason: 'Zieht nicht mehr um, stand aber schon in einem Export'
+		});
+		// Der Ordner gehört inzwischen einem anderen Bereich und hat dort dasselbe Ziel
+		await db
+			.update(s.mappings)
+			.set({ targetSiteUrl: `${site}/Shared%20Documents/General/Umzug` })
+			.where(eq(s.mappings.areaId, ids.eink));
+		expect((await stale())!.conflict).toBe(true);
+	});
 });

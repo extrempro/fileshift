@@ -70,6 +70,12 @@ describe('validateTarget', () => {
 	it('verlangt einen Namen und prüft Kanal und Zielordner', () => {
 		expect(validateTarget(team())).toEqual({});
 		expect(validateTarget(team({ teamName: ' ' }))).toHaveProperty('teamName');
+		// Formelzeichen am Anfang: stünden ungeschützt in der Datei für Migration Manager
+		for (const c of ['=cmd', '+1', '-2', '@SUM(1)'])
+			expect(validateTarget(team({ channelName: c }))).toHaveProperty('channelName');
+		expect(validateTarget(team({ targetFolder: '@SUM(1)/x' }))).toHaveProperty('targetFolder');
+		expect(validateTarget(team({ targetFolder: 'Alt/-2026' }))).toEqual({});
+		expect(validateTarget(team({ channelName: 'Plan-B' }))).toEqual({});
 		expect(validateTarget(team({ teamName: '§§' }))).toHaveProperty('teamName');
 		expect(validateTarget(team({ channelName: 'A/B' }))).toHaveProperty('channelName');
 		expect(validateTarget(team({ channelType: 'private' }))).toHaveProperty('channelName');

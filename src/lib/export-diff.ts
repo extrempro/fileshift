@@ -103,12 +103,15 @@ const targetKey = (site: string, folder: string) =>
 /**
  * Ziele aus allen früheren Exporten, die heute keine Zeile mehr haben (anderes Ziel oder die Quelle
  * zieht nicht mehr um). `roots`: Ordner von Kanälen je Site (`site` und `folder`), die nie selbst
- * entfernt werden; eine leere Angabe steht für die ganze Bibliothek.
+ * entfernt werden; eine leere Angabe steht für die ganze Bibliothek. `others`: heutige Ziele der
+ * Zeilen anderer Bereiche; was sie berührt, wird ebenfalls nie selbst entfernt (etwa wenn ein
+ * Ordner nach dem Export einem anderen Bereich zugeordnet wurde und dort dasselbe Ziel behält).
  */
 export function staleTargets(
 	exported: SnapshotRow[][],
 	current: { source: string; site: string; folder: string; target: string }[],
-	roots: { site: string; folder: string }[]
+	roots: { site: string; folder: string }[],
+	others: { site: string; folder: string }[] = []
 ): StaleTarget[] {
 	const now = new Set(current.map((r) => targetKey(r.site, r.folder)));
 	const rootKeys = new Set(roots.map((r) => targetKey(r.site, r.folder)));
@@ -119,7 +122,7 @@ export function staleTargets(
 		if (now.has(k) || seen.has(k)) continue;
 		seen.add(k);
 		const today = current.find((r) => r.source.toLowerCase() === row.source.toLowerCase());
-		const overlaps = current.some(
+		const overlaps = [...current, ...others].some(
 			(r) =>
 				r.site.toLowerCase() === row.site.toLowerCase() &&
 				(isUnder(r.folder.toLowerCase(), row.folder.toLowerCase()) ||

@@ -8,6 +8,15 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.70.1 · 08.12.2026 · Korrekturen aus der Sicherheitsprüfung
+
+- Die Listen für Migration Manager lädt nur noch die IT-Verwaltung herunter, und nur über die Seiten von fileshift: Der Download hält fest, was exportiert wurde. Die Leserolle sieht die Seiten weiter.
+- „Tag des Umzugs“ gibt es nur mit Schreibschutz, auch auf dem Rückweg von „abgeschlossen“. Wird der Schutz am Tag des Umzugs aufgehoben, geht der Stand auf „Ruhephase“ zurück.
+- Ein Bereich lässt sich nicht mehr löschen, sobald etwas angelegt ist, der Umzug begonnen hat oder der Schreibschutz steht; eine Zeile nicht mehr, sobald ihr Ziel angelegt ist.
+- Die Nacharbeit entfernt nie selbst, was das heutige Ziel eines anderen Bereichs berührt.
+- Kanalname und Zielordner dürfen nicht mit = + - oder @ beginnen.
+- „Bestätigung zurücknehmen“ meldet, wenn nichts bestätigt war.
+
 ## 0.70.0 · 08.12.2026 · Logik des Umzugs geschärft
 
 - **Reihenfolge am Umzugstag:** Die Nacharbeit am Ziel lässt sich erst bestätigen und entfernen, wenn Scan nach dem Schreibschutz, letzter Lauf und neue Ablage erledigt sind; vorher kopierte der letzte Lauf Entferntes wieder mit. Entfernen geht nicht mehr in der Ruhephase. Mitglieder lassen sich erst nach der Nacharbeit freischalten; die IT-Verwaltung kann das mit Grund übergehen.

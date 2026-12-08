@@ -180,7 +180,13 @@ const upsert = async (
 		.onConflictDoUpdate({ target: writeLocks.areaId, set });
 };
 
-export type LockActionResult = { ok: true } | { ok: false; error: string; problems?: string[] };
+export type LockActionResult =
+	| {
+			ok: true;
+			/** Der Schutz wurde am Tag des Umzugs aufgehoben: Der Stand steht wieder auf „Ruhephase“ */
+			phaseBack?: boolean;
+	  }
+	| { ok: false; error: string; problems?: string[] };
 const no = (error: string, problems: string[] = []): LockActionResult => ({
 	ok: false,
 	error,
@@ -268,5 +274,11 @@ export async function submitLockResult(
 			},
 			actor
 		);
+	// „Tag des Umzugs“ sagt aus, dass niemand mehr in die alten Ordner schreibt. Ohne Schutz stimmt
+	// das nicht mehr: Der Stand geht zurück auf „Ruhephase“
+	if (mode === 'unlock' && view.plan.area.phase === 'cutover') {
+		await getDb().update(areas).set({ phase: 'quiet', updatedAt: now }).where(eq(areas.id, areaId));
+		return { ok: true, phaseBack: true };
+	}
 	return { ok: true };
 }

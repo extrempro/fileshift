@@ -6,7 +6,7 @@
  * gehört (Unterordner mit eigenem Ziel, Dateien, die laut Schritt 4 nicht umziehen),
  * steht deshalb in einer zweiten Liste: der Nacharbeit am Ziel.
  */
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import {
 	formatBytes,
 	SPECIAL_DECISIONS,
@@ -207,6 +207,30 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 		exported.set(m.id, row);
 	}
 
+	// Heutige Ziele der Zeilen anderer Bereiche (alle Laufwerke): Was sie berührt, entfernt
+	// fileshift nie selbst, auch wenn es aus Sicht dieses Bereichs nicht ans Ziel gehört
+	const ownIds = new Set(own.map((m) => m.id));
+	const otherTargets = (
+		await db
+			.select({
+				id: mappings.id,
+				targetSiteUrl: mappings.targetSiteUrl,
+				targetFolder: mappings.targetFolder
+			})
+			.from(mappings)
+			.where(isNotNull(mappings.targetSiteUrl))
+	).flatMap((m) => {
+		const a = !ownIds.has(m.id) && m.targetSiteUrl ? splitFolderUrl(m.targetSiteUrl) : null;
+		return a ? [{ site: a.site, folder: joinFolders(a.folder, m.targetFolder ?? '') }] : [];
+	});
+	const touchesOther = (site: string, targetPath: string) =>
+		otherTargets.some(
+			(o) =>
+				o.site.toLowerCase() === site.toLowerCase() &&
+				(isUnder(o.folder.toLowerCase(), targetPath.toLowerCase()) ||
+					isUnder(targetPath.toLowerCase(), o.folder.toLowerCase()))
+		);
+
 	// Nacharbeit 1: Ordner mit eigener Zeile, die in einem exportierten Ordner liegen
 	const leftovers: Leftover[] = [];
 	const add = (
@@ -218,12 +242,13 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 		const row = exported.get(parent.id);
 		if (!row) return;
 		const targetPath = joinFolders(row.folder, path.slice(parent.sourcePath.length));
-		const conflict = rows.some(
-			(r) =>
-				r !== row &&
-				r.site === row.site &&
-				(isUnder(r.folder, targetPath) || isUnder(targetPath, r.folder))
-		);
+		const conflict =
+			rows.some(
+				(r) =>
+					r !== row &&
+					r.site === row.site &&
+					(isUnder(r.folder, targetPath) || isUnder(targetPath, r.folder))
+			) || touchesOther(row.site, targetPath);
 		leftovers.push({
 			areaName: row.areaName,
 			sourceName: row.sourceName,
@@ -322,7 +347,8 @@ export async function areaExport(areaId: string): Promise<AreaExport | null> {
 		for (const t of staleTargets(
 			snapshots.map((x) => parseSnapshotRows(x.rows)),
 			rows,
-			roots
+			roots,
+			otherTargets
 		)) {
 			leftovers.push({
 				areaName: area.name,

@@ -181,9 +181,11 @@ export async function confirmTask(areaId: string, task: ConfirmKey, actor: strin
 		.onConflictDoNothing();
 }
 
-/** Nimmt eine Bestätigung zurück. */
-export async function withdrawTask(areaId: string, task: ConfirmKey) {
-	await getDb()
+/** Nimmt eine Bestätigung zurück; false, wenn es keine gab. */
+export async function withdrawTask(areaId: string, task: ConfirmKey): Promise<boolean> {
+	const gone = await getDb()
 		.delete(moveConfirmations)
-		.where(and(eq(moveConfirmations.areaId, areaId), eq(moveConfirmations.task, task)));
+		.where(and(eq(moveConfirmations.areaId, areaId), eq(moveConfirmations.task, task)))
+		.returning({ task: moveConfirmations.task });
+	return gone.length > 0;
 }
