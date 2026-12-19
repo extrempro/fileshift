@@ -1,5 +1,5 @@
 # --- Bauen ---
-FROM node:26-alpine AS build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev
 
 # --- Laufen (Anwendung und Worker aus demselben Image) ---
-FROM node:26-alpine
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 LABEL org.opencontainers.image.source=https://github.com/extrempro/fileshift \
 	org.opencontainers.image.description="fileshift" \
 	org.opencontainers.image.licenses=MIT

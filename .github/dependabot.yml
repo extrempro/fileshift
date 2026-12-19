@@ -1,0 +1,12 @@
+# Hält das Basis-Image im Dockerfile aktuell: Es ist auf Version und Prüfsumme festgelegt und
+# bekäme Sicherheitsupdates von Node.js sonst nicht mehr von selbst. Dependabot hebt nur die
+# FROM-Zeilen an; `engines.node` in package.json und `node-version` in den Workflows ziehen von
+# Hand nach.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: chore

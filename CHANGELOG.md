@@ -8,6 +8,11 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.71.1 · 19.12.2026 · Sicherheitsupdate für Node.js
+
+- fileshift läuft jetzt mit Node.js 26.15.1. Die Version behebt eine kritische Lücke in Node.js 26 bis 26.15.0 (CVE-2026-143945). Bitte das neue Image einspielen und die Container neu starten.
+- Das Image baut auf einem fest benannten Stand von Node.js auf (Version und Prüfsumme), nicht mehr auf dem jeweils neuesten Node.js 26.
+
 ## 0.71.0 · 08.12.2026 · Späte Änderungen nur mit Grund
 
 - Hat der Umzug eines Bereichs begonnen (ab der Ruhephase), gehen Änderungen, die seine Freigabe berühren, nur noch mit Häkchen und Grund: Verantwortliche zuweisen, ablösen oder entfernen, Ziel oder Bereich einer Zeile ändern, eine Zeile anlegen oder löschen. Der Grund steht im Verlauf. Eine neue Vertretung geht weiter ohne Grund.
