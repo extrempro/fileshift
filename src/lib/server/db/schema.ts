@@ -507,6 +507,11 @@ export const provisionedTeams = pgTable(
 		groupId: text('group_id').notNull(),
 		/** creating (wird in Microsoft 365 eingerichtet) | created | ready */
 		status: text('status').notNull().default('creating'),
+		/**
+		 * Vorhandenes Team, das fileshift nur übernommen hat: Besitzer, Mitglieder und Kanäle fasst
+		 * fileshift dort nicht an, und am Ziel wird nur innerhalb der Zielordner entfernt.
+		 */
+		adopted: boolean('adopted').notNull().default(false),
 		/** Konto-IDs der schon eingetragenen Besitzer */
 		ownersAdded: text('owners_added')
 			.array()

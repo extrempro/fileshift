@@ -218,6 +218,23 @@ Ablauf:
 
 Beginne mit einem einzelnen Testteam.
 
+### Ordner in ein vorhandenes Team (ab Version 0.72.0)
+
+Soll ein Ordner in ein Team ziehen, das es schon gibt, legt fileshift nichts an, sondern übernimmt es:
+
+1. In „Bereiche einrichten“ dem Ordner die Rolle „Ordner in einem Kanal“ geben: Team mit genau dem
+   Namen des vorhandenen Teams, Kanal leer (das ist „Allgemein“) oder ein gewöhnlicher Kanal, den es
+   dort schon gibt, und ein Zielordner, den es dort noch nicht gibt.
+2. Den Bereich wie gewohnt abstimmen und freigeben lassen.
+3. Seite **Teams** › „Gegen Microsoft 365 prüfen“. Das Team steht auf „existiert schon“.
+4. Häkchen setzen und „Team übernehmen“. fileshift liest Kanäle und Adressen und stellt die Zeilen
+   bereit. Ohne `Files.Read.All` die Adresse des Kanalordners von Hand eintragen.
+
+Zu beachten: Wer heute Mitglied des Teams ist, sieht die Daten ab der ersten Kopie. Besitzer und
+Mitglieder ändert fileshift dort nicht, „Mitglieder freischalten“ entfällt. Am Ziel entfernt
+fileshift später nur etwas innerhalb der Zielordner. Soll die Nacharbeit mit `Sites.Selected`
+laufen, braucht auch die Site dieses Teams das Recht „Schreiben“ (Abschnitt 6).
+
 ## 5. Export für Migration Manager (ab Version 0.20.0)
 
 1. Unter **Quellen** muss der UNC-Pfad jeder Quelle so eingetragen sein, wie ihn der Rechner mit dem Migrations-Agenten sieht (z. B. `\\nas-a\abteilungen`).

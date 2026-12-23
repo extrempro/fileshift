@@ -7,10 +7,10 @@
  * Berechtigung: Schreibzugriff auf die Site, entweder `Sites.Selected` mit Schreibrecht
  * auf die betroffenen Sites oder `Files.ReadWrite.All`.
  */
-import { isNotNull } from 'drizzle-orm';
-import { splitFolderUrl } from '../migration-csv.ts';
+import { eq, isNotNull } from 'drizzle-orm';
+import { isUnder, splitFolderUrl } from '../migration-csv.ts';
 import { getDb } from './db/index.ts';
-import { provisionedChannels } from './db/schema.ts';
+import { provisionedChannels, provisionedTeams } from './db/schema.ts';
 import { areaExport, type Leftover } from './export-plan.ts';
 import { GraphError, graphClient, type GraphClient } from './graph.ts';
 
@@ -86,12 +86,28 @@ export async function cleanupArea(
 
 	// Nur Sites, deren Adresse an einem von fileshift angelegten Kanal oder Archiv hängt
 	const known = await getDb()
-		.select({ folderUrl: provisionedChannels.folderUrl })
+		.select({ folderUrl: provisionedChannels.folderUrl, adopted: provisionedTeams.adopted })
 		.from(provisionedChannels)
+		.innerJoin(provisionedTeams, eq(provisionedTeams.id, provisionedChannels.teamId))
 		.where(isNotNull(provisionedChannels.folderUrl));
-	const ownSites = new Set(
-		known.map((k) => splitFolderUrl(k.folderUrl ?? '')?.site.toLowerCase()).filter(Boolean)
+	const siteOf = (k: { folderUrl: string | null }) =>
+		splitFolderUrl(k.folderUrl ?? '')?.site.toLowerCase();
+	const ownSites = new Set(known.map(siteOf).filter(Boolean));
+	// Übernommene Teams: Dort liegt auch Fremdes. Entfernt wird nur innerhalb der Zielordner
+	const adoptedSites = new Set(
+		known
+			.filter((k) => k.adopted)
+			.map(siteOf)
+			.filter(Boolean)
 	);
+	const insideTarget = (site: string, targetPath: string) =>
+		plan.rows.some(
+			(r) =>
+				r.site.toLowerCase() === site.toLowerCase() &&
+				r.folder !== '' &&
+				targetPath.toLowerCase() !== r.folder.toLowerCase() &&
+				isUnder(targetPath.toLowerCase(), r.folder.toLowerCase())
+		);
 
 	const siteIds = new Map<string, string | null>();
 	const siteId = async (site: string): Promise<string | null> => {
@@ -135,6 +151,13 @@ export async function cleanupArea(
 		}
 		if (!ownSites.has(l.site.toLowerCase())) {
 			set('foreign', 'Diese Site hat fileshift nicht angelegt.');
+			continue;
+		}
+		if (adoptedSites.has(l.site.toLowerCase()) && !insideTarget(l.site, l.targetPath)) {
+			set(
+				'foreign',
+				'Dieses Team gab es schon. fileshift entfernt dort nur innerhalb der Zielordner; bitte von Hand prüfen.'
+			);
 			continue;
 		}
 		if (calls >= CLEANUP_BATCH) {

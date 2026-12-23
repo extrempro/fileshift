@@ -78,7 +78,11 @@ export const memberKey = (t: MemberTarget) => `${t.space}|${t.accountId}`;
  * Wer am Stichtag wo dazukommt. Wer in einen privaten Kanal soll, muss auch im Team
  * sein; solche Personen werden deshalb zuerst Mitglied des Teams.
  */
-export function memberTargets(team: Pick<PlanTeam, 'kind' | 'owners' | 'laterIds' | 'channels'>) {
+export function memberTargets(
+	team: Pick<PlanTeam, 'kind' | 'owners' | 'laterIds' | 'channels'> & { adopted?: boolean }
+) {
+	// Übernommenes Team: Wer Mitglied ist, entscheidet nicht fileshift
+	if (team.adopted) return [];
 	if (team.kind === 'archive') {
 		return team.laterIds.map((accountId) => ({ space: 'archive', accountId }));
 	}
@@ -125,6 +129,8 @@ export interface PlanTeam {
 	action: PlanAction;
 	problems: string[];
 	notes: string[];
+	/** Vorhandenes Team, das fileshift übernommen hat (Besitzer und Mitglieder bleiben, wie sie sind) */
+	adopted: boolean;
 }
 
 const lower = (s: string) => s.trim().toLowerCase();
@@ -139,6 +145,8 @@ export function buildPlan(input: {
 	existing: ExistingGroup[] | null;
 	/** Von fileshift schon Angelegtes: „team:<name>“ bzw. „archive:<name>“ in Kleinbuchstaben → Stand */
 	provisioned?: Map<string, string>;
+	/** Davon nur übernommen (gleiche Schlüssel) */
+	adopted?: Set<string>;
 }): PlanTeam[] {
 	const areaById = new Map(input.areas.map((a) => [a.id, a]));
 	const groups = new Map<string, { name: string; kind: 'team' | 'archive'; rows: PlanMapping[] }>();
@@ -238,8 +246,14 @@ export function buildPlan(input: {
 					: input.existing.filter((e) => lower(e.displayName) === lower(g.name));
 			let action: PlanAction = problems.length > 0 ? 'blocked' : 'create';
 			const own = input.provisioned?.get(`${g.kind}:${lower(g.name)}`);
+			const adopted = !!own && !!input.adopted?.has(`${g.kind}:${lower(g.name)}`);
+			if (adopted) {
+				notes.push(
+					'Übernommen: Dieses Team gab es schon. Besitzer, Mitglieder und Kanäle fasst fileshift hier nicht an; wer Mitglied ist, sieht die Daten ab der ersten Kopie.'
+				);
+			}
 			if (own) {
-				// Von fileshift angelegt: kein Abgleich mit gleichnamigen Gruppen nötig
+				// Von fileshift angelegt oder übernommen: kein Abgleich mit gleichnamigen Gruppen nötig
 				action = own === 'ready' ? 'ready' : 'provisioning';
 			} else if (existing && existing.length > 1) {
 				action = 'blocked';
@@ -282,10 +296,33 @@ export function buildPlan(input: {
 				existing,
 				action,
 				problems,
-				notes
+				notes,
+				adopted
 			};
 		})
 		.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+/**
+ * Was dagegen spricht, ein vorhandenes Team zu übernehmen (Zeilen: alle, die in dieses Team
+ * ziehen). In ein vorhandenes Team zieht jeder Ordner in einen eigenen Unterordner, damit sich
+ * nichts mit dem mischt, was dort schon liegt; Kanäle legt fileshift dort nicht an.
+ */
+export function adoptionProblems(
+	rows: { channelType: string | null; targetFolder: string | null }[]
+): string[] {
+	const problems: string[] = [];
+	if (rows.length === 0) problems.push('In dieses Team zieht keine Zeile.');
+	if (rows.some((r) => (r.channelType ?? 'standard') !== 'standard'))
+		problems.push(
+			'Private und geteilte Kanäle gehen nur in Teams, die fileshift selbst anlegt. Wähl für diese Zeilen einen gewöhnlichen Kanal oder ein eigenes Team.'
+		);
+	const bare = rows.filter((r) => !(r.targetFolder ?? '').trim()).length;
+	if (bare > 0)
+		problems.push(
+			`${bare === 1 ? 'Eine Zeile hat' : `${bare} Zeilen haben`} keinen Zielordner. In ein vorhandenes Team zieht jeder Ordner in einen eigenen Unterordner: Wähl „Ordner in einem Kanal“ und gib einen Zielordner an.`
+		);
+	return problems;
 }
 
 /** Namensmuster aus den Einstellungen. */
@@ -363,11 +400,13 @@ export async function computePlan(opts: { areaId: string | null; check: boolean;
 			.select({
 				nameKey: provisionedTeams.nameKey,
 				kind: provisionedTeams.kind,
-				status: provisionedTeams.status
+				status: provisionedTeams.status,
+				adopted: provisionedTeams.adopted
 			})
 			.from(provisionedTeams)
 	]);
 	const provisioned = new Map(ownRows.map((r) => [`${r.kind}:${r.nameKey}`, r.status]));
+	const adopted = new Set(ownRows.filter((r) => r.adopted).map((r) => `${r.kind}:${r.nameKey}`));
 	const planAreas: PlanArea[] = areaRows
 		.filter((a) => opts.areaId === null || a.id === opts.areaId)
 		.map((a) => ({
@@ -401,7 +440,8 @@ export async function computePlan(opts: { areaId: string | null; check: boolean;
 			decisions,
 			pattern,
 			existing: null,
-			provisioned
+			provisioned,
+			adopted
 		}).map((t) => t.name);
 		try {
 			existing = await findGroupsByName(names, opts.get);
@@ -415,7 +455,8 @@ export async function computePlan(opts: { areaId: string | null; check: boolean;
 		decisions,
 		pattern,
 		existing,
-		provisioned
+		provisioned,
+		adopted
 	});
 	return { pattern, checked: existing !== null, checkError, teams };
 }
@@ -435,6 +476,25 @@ export async function loadPlan(opts: { areaId: string | null; check: boolean; ge
 		db.select().from(provisionedTeams),
 		db.select().from(provisionedChannels).orderBy(provisionedChannels.name)
 	]);
+	// Für vorhandene Teams: Was spricht gegen das Übernehmen?
+	const existingNames = plan.teams
+		.filter((t) => t.kind === 'team' && t.action === 'exists')
+		.map((t) => lower(t.name));
+	const adoptRows = existingNames.length
+		? await db
+				.select({
+					teamName: mappings.teamName,
+					channelType: mappings.channelType,
+					targetFolder: mappings.targetFolder
+				})
+				.from(mappings)
+				.where(
+					and(
+						eq(mappings.targetKind, 'team'),
+						inArray(sql`lower(trim(${mappings.teamName}))`, existingNames)
+					)
+				)
+		: [];
 	const nameOf = new Map(names.map((n) => [n.id, n.displayName]));
 	return {
 		pattern: plan.pattern,
@@ -449,6 +509,15 @@ export async function loadPlan(opts: { areaId: string | null; check: boolean; ge
 				...t,
 				laterIds: undefined,
 				phases: undefined,
+				/** Vorhandenes Team: lässt es sich übernehmen, und was spricht dagegen? */
+				adoption:
+					t.kind === 'team' && t.action === 'exists'
+						? {
+								problems: adoptionProblems(
+									adoptRows.filter((r) => lower(r.teamName ?? '') === lower(t.name))
+								)
+							}
+						: null,
 				/** Freischalten der Mitglieder am Stichtag */
 				activation: {
 					total: targets.length,

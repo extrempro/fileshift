@@ -8,6 +8,14 @@ und bekommt hier einen Eintrag. Überschrift genau so:
 „## <Version> · <TT.MM.JJJJ> · <kurzer Titel>“. Darunter Stichpunkte in einfacher Sprache.
 -->
 
+## 0.72.0 · 23.12.2026 · Vorhandenes Team übernehmen
+
+- Ein Ordner kann jetzt in ein Team ziehen, das es in Microsoft 365 schon gibt. Auf der Seite „Teams“ lässt sich ein Team mit dem Stand „existiert schon“ übernehmen; fileshift legt dabei nichts an und ändert dort nichts.
+- Dafür braucht jede Zeile einen Zielordner („Ordner in einem Kanal“). Gibt es den Zielordner im Team schon, wird nicht übernommen.
+- In übernommenen Teams bleiben Besitzer und Mitglieder, wie sie sind: fileshift schaltet dort niemanden frei, und wer Mitglied ist, sieht die Daten ab der ersten Kopie.
+- Am Ziel entfernt fileshift in übernommenen Teams nur etwas innerhalb der Zielordner.
+- Die Übernahme lässt sich zurücknehmen, solange der Umzug der Bereiche nicht begonnen hat.
+
 ## 0.71.1 · 19.12.2026 · Sicherheitsupdate für Node.js
 
 - fileshift läuft jetzt mit Node.js 26.15.1. Die Version behebt eine kritische Lücke in Node.js 26 bis 26.15.0 (CVE-2026-143945). Bitte das neue Image einspielen und die Container neu starten.

@@ -1,0 +1,1 @@
+ALTER TABLE "provisioned_team" ADD COLUMN "adopted" boolean DEFAULT false NOT NULL;

@@ -239,6 +239,13 @@
       "when": 1796715417381,
       "tag": "0033_dateiliste_ergaenzen",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798018096191,
+      "tag": "0034_team_uebernehmen",
+      "breakpoints": true
     }
   ]
 }

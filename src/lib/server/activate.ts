@@ -92,6 +92,10 @@ export async function activateMembers(
 		.where(and(eq(provisionedTeams.nameKey, lower(name)), eq(provisionedTeams.kind, kind)))
 		.limit(1);
 	if (!row) return fail('fileshift hat das noch nicht angelegt.');
+	if (row.adopted)
+		return fail(
+			'Dieses Team gab es schon; fileshift hat es nur übernommen. Wer Mitglied ist, verwaltest du in Teams.'
+		);
 	if (row.status !== 'ready') return fail('Team und Kanäle sind noch nicht fertig angelegt.');
 
 	const plan = await computePlan({ areaId: null, check: false });

@@ -95,12 +95,21 @@
 					{t.kind === 'team' ? 'Team' : 'Archiv (Gruppe ohne Team)'} · aus: {t.areas.join(', ')}
 				</p>
 			</div>
-			<Chip kind={teamActionChip(t.action)} label={actionLabel[t.action]} />
+			<Chip
+				kind={teamActionChip(t.action)}
+				label={t.adopted && t.action === 'ready' ? 'übernommen' : actionLabel[t.action]}
+			/>
 		</div>
-		<p class="small">
-			Besitzer: {t.owners.join(', ') || 'niemand'} · {t.later}
-			{t.later === 1 ? 'weitere Person wird' : 'weitere Personen werden'} erst am Stichtag freigeschaltet
-		</p>
+		{#if t.adopted}
+			<p class="small">
+				Besitzer und Mitglieder: wie im vorhandenen Team, fileshift ändert sie nicht.
+			</p>
+		{:else}
+			<p class="small">
+				Besitzer: {t.owners.join(', ') || 'niemand'} · {t.later}
+				{t.later === 1 ? 'weitere Person wird' : 'weitere Personen werden'} erst am Stichtag freigeschaltet
+			</p>
+		{/if}
 		{#if t.channels.length > 0}
 			<p class="small">
 				Kanäle:
@@ -265,15 +274,63 @@
 						</span>
 					</button>
 					<span class="muted small">
-						{t.kind === 'team'
-							? 'Legt nichts doppelt an: ergänzt fehlende Besitzer, Kanäle und Adressen.'
-							: 'Legt nichts doppelt an: liest die Adresse der Bibliothek, sobald die Site eingerichtet ist.'}
+						{t.adopted
+							? 'Übernommen: zieht neue Zeilen und fehlende Adressen nach, legt nichts an.'
+							: t.kind === 'team'
+								? 'Legt nichts doppelt an: ergänzt fehlende Besitzer, Kanäle und Adressen.'
+								: 'Legt nichts doppelt an: liest die Adresse der Bibliothek, sobald die Site eingerichtet ist.'}
 					</span>
 				</form>
 			{:else if t.action === 'check'}
 				<p class="muted small">
 					Prüfe zuerst gegen Microsoft 365; danach lässt sich das {what} anlegen.
 				</p>
+			{:else if t.adoption}
+				<div class="adopt">
+					<p>
+						<strong>Vorhandenes Team übernehmen:</strong> fileshift merkt sich das Team und stellt die
+						Zeilen bereit, legt aber nichts an und ändert dort nichts.
+					</p>
+					<ul class="notes">
+						<li>
+							Wer heute Mitglied ist, sieht die Daten ab der ersten Kopie, nicht erst am Tag des
+							Umzugs.
+						</li>
+						<li>
+							Besitzer und Mitglieder fasst fileshift nicht an; „Wer darf rein“ aus Schritt 3 wirkt
+							hier nicht.
+						</li>
+						<li>Am Ziel entfernt fileshift später nur etwas innerhalb der Zielordner.</li>
+					</ul>
+					{#if t.adoption.problems.length > 0}
+						<ul class="problems">
+							{#each t.adoption.problems as p (p)}<li>{p}</li>{/each}
+						</ul>
+					{:else}
+						<form method="POST" action="?/uebernehmen" class="go" use:enhance={stay}>
+							<input type="hidden" name="name" value={t.name} />
+							<label class="check">
+								<input type="checkbox" name="sicher" value="1" />
+								Ja, „{t.name}“ ist das richtige Team, und die Zielordner gibt es dort noch nicht
+							</label>
+							<button class="btn" type="submit">Team übernehmen</button>
+						</form>
+					{/if}
+				</div>
+			{/if}
+			{#if t.adopted}
+				<form method="POST" action="?/uebernahmeZurueck" class="go" use:enhance={stay}>
+					<input type="hidden" name="name" value={t.name} />
+					<label class="check">
+						<input type="checkbox" name="sicher" value="1" />
+						Übernahme von „{t.name}“ zurücknehmen
+					</label>
+					<button class="btn btn-secondary" type="submit">Zurücknehmen</button>
+					<span class="muted small">
+						Geht, solange der Umzug der Bereiche nicht begonnen hat. In Microsoft 365 ändert sich
+						nichts.
+					</span>
+				</form>
 			{/if}
 		{/if}
 	</section>
@@ -302,6 +359,14 @@
 	}
 	.go .reason input {
 		width: 100%;
+	}
+	.adopt {
+		border-top: 1px solid var(--border);
+		padding-top: 10px;
+		margin-top: 10px;
+	}
+	.adopt p {
+		margin: 0 0 6px;
 	}
 	.activation {
 		border-top: 1px solid var(--border);

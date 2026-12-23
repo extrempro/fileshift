@@ -5,7 +5,13 @@ import { MAX_SKIP_REASON, validateSkipReason } from '#lib/move.ts';
 import { audit } from '#lib/server/audit.ts';
 
 import { loadPlan, savePattern } from '#lib/server/provision-plan.ts';
-import { advanceArchive, advanceTeam, setFolderUrl } from '#lib/server/provision.ts';
+import {
+	adoptTeam,
+	advanceArchive,
+	advanceTeam,
+	releaseAdoption,
+	setFolderUrl
+} from '#lib/server/provision.ts';
 
 import { isUuid } from '#lib/server/report.ts';
 import { validatePattern } from '#lib/naming.ts';
@@ -60,6 +66,57 @@ export const actions = {
 		if (!result.ok)
 			return fail(400, { team: name, teamError: result.error, teamSteps: result.steps });
 		return { team: name, teamSteps: result.steps };
+	},
+
+	/** Ein Team, das es in Microsoft 365 schon gibt, übernehmen (nur lesend, nichts wird angelegt). */
+	uebernehmen: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '').slice(0, 200);
+		if (!name) error(400, 'Ungültiges Team.');
+		if (form.get('sicher') !== '1') {
+			return fail(400, {
+				team: name,
+				teamError: 'Bitte bestätige das Übernehmen mit dem Häkchen.'
+			});
+		}
+		const result = await adoptTeam(name, locals.principal!.accountId);
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: result.ok ? 'teams.uebernommen' : 'teams.uebernehmen_fehlgeschlagen',
+			objectType: 'team',
+			objectId: name,
+			after: { steps: result.steps, error: result.error }
+		});
+		if (!result.ok)
+			return fail(400, { team: name, teamError: result.error, teamSteps: result.steps });
+		return { team: name, teamSteps: result.steps };
+	},
+
+	/** Übernahme zurücknehmen, solange der Umzug der Bereiche nicht begonnen hat. */
+	uebernahmeZurueck: async ({ request, locals }) => {
+		if (!isItAdmin(locals.principal)) error(403, 'Nur für die IT-Verwaltung.');
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '').slice(0, 200);
+		if (!name) error(400, 'Ungültiges Team.');
+		if (form.get('sicher') !== '1') {
+			return fail(400, {
+				team: name,
+				teamError: 'Bitte bestätige das Zurücknehmen mit dem Häkchen.'
+			});
+		}
+		const result = await releaseAdoption(name);
+		if (!result.ok) return fail(400, { team: name, teamError: result.error });
+		await audit({
+			accountId: locals.principal!.accountId,
+			action: 'teams.uebernahme_zurueckgenommen',
+			objectType: 'team',
+			objectId: name
+		});
+		return {
+			team: name,
+			teamSteps: ['Die Übernahme ist zurückgenommen. In Microsoft 365 wurde nichts geändert.']
+		};
 	},
 
 	/** Am Stichtag: Mitglieder in Team, Kanäle oder Archiv eintragen. */

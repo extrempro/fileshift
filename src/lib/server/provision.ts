@@ -11,10 +11,12 @@
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { DEFAULT_CHANNEL, siteSlug } from '../mapping.ts';
+import { joinFolders, splitFolderUrl } from '../migration-csv.ts';
 import { getDb } from './db/index.ts';
 import { accounts, mappings, provisionedChannels, provisionedTeams } from './db/schema.ts';
 import { GraphError, graphClient, type GraphClient, type GraphGet } from './graph.ts';
-import { computePlan, memberKey, type PlanChannel } from './provision-plan.ts';
+import { lateAreas } from './late-change.ts';
+import { adoptionProblems, computePlan, memberKey, type PlanChannel } from './provision-plan.ts';
 
 const GRAPH_URL = 'https://graph.microsoft.com/v1.0';
 const lower = (s: string) => s.trim().toLowerCase();
@@ -154,6 +156,9 @@ export async function advanceTeam(
 		}
 		return fail(message, row?.status ?? null);
 	};
+
+	// Übernommene Teams: nichts anlegen, niemanden eintragen; nur neue Zeilen und Adressen nachziehen
+	if (row?.adopted) return adoptTeam(name, actor, client);
 
 	// 1. Team anlegen
 	if (!row) {
@@ -419,6 +424,295 @@ export async function advanceTeam(
 }
 
 /** Name der Bibliothek eines Archivs in der Anzeige */
+const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
+
+/**
+ * Übernimmt ein vorhandenes Team, das fileshift nicht angelegt hat: merkt sich Team, Kanäle und
+ * die Adressen der Dateiordner und setzt die Zeilen auf „bereitgestellt“. Angelegt oder geändert
+ * wird in Microsoft 365 nichts (nur lesende Aufrufe). Voraussetzungen: genau ein Team mit dem
+ * Namen, nur gewöhnliche Kanäle, die es dort schon gibt, jede Zeile mit Zielordner, und der
+ * Zielordner darf am Ziel noch nicht existieren (soweit sich das lesen lässt).
+ */
+export async function adoptTeam(
+	name: string,
+	actor: string,
+	client: GraphClient = graphClient
+): Promise<AdvanceResult> {
+	const db = getDb();
+	const steps: string[] = [];
+	const nameKey = lower(name);
+	const fail = (error: string): AdvanceResult => ({ ok: false, steps, status: null, error });
+
+	const plan = await computePlan({
+		areaId: null,
+		check: true,
+		get: (url) => client.get(url) as ReturnType<GraphGet>
+	});
+	const team = plan.teams.find((t) => t.kind === 'team' && lower(t.name) === nameKey);
+	if (!team) return fail('Dieses Team steht nicht im Plan.');
+	if (!plan.checked) {
+		return fail(
+			`Der Bestand in Microsoft 365 ließ sich nicht prüfen (${plan.checkError ?? 'unbekannter Fehler'}). Ohne Prüfung wird nichts übernommen.`
+		);
+	}
+	// Schon übernommen: Der Aufruf zieht nur neue Zeilen, Kanäle und fehlende Adressen nach
+	const [known] = await db
+		.select()
+		.from(provisionedTeams)
+		.where(and(eq(provisionedTeams.nameKey, nameKey), eq(provisionedTeams.kind, 'team')))
+		.limit(1);
+	if (known && !known.adopted) return fail('Dieses Team hat fileshift selbst angelegt.');
+	if (!known && (team.action !== 'exists' || team.existing?.length !== 1)) {
+		return fail(
+			team.problems[0] ??
+				'Übernehmen geht nur, wenn es in Microsoft 365 genau ein Team mit diesem Namen gibt.'
+		);
+	}
+	const before = known
+		? await db.select().from(provisionedChannels).where(eq(provisionedChannels.teamId, known.id))
+		: [];
+	const rows = await db
+		.select()
+		.from(mappings)
+		.where(
+			and(eq(mappings.targetKind, 'team'), sql`lower(trim(${mappings.teamName})) = ${nameKey}`)
+		);
+	const problems = adoptionProblems(rows);
+	if (problems.length > 0) return fail(problems[0]);
+	const groupId = known?.groupId ?? team.existing![0].id;
+
+	try {
+		// Kanäle: der erste des Teams und jeder geplante, den es dort schon gibt
+		const channels: {
+			/** Zeile in fileshift; null = neu */
+			rowId: string | null;
+			name: string;
+			isPrimary: boolean;
+			channelId: string;
+			folderUrl: string | null;
+		}[] = before
+			.filter((c) => c.channelId)
+			.map((c) => ({
+				rowId: c.id,
+				name: c.name,
+				isPrimary: c.isPrimary,
+				channelId: c.channelId!,
+				folderUrl: c.folderUrl
+			}));
+		if (!channels.some((c) => c.isPrimary)) {
+			const primary = (await client.get(
+				`/teams/${groupId}/primaryChannel?$select=id,displayName`
+			)) as { id?: string; displayName?: string } | null;
+			if (!primary?.id) return fail('Der erste Kanal des Teams ließ sich nicht lesen.');
+			channels.push({
+				rowId: null,
+				name: primary.displayName ?? DEFAULT_CHANNEL,
+				isPrimary: true,
+				channelId: primary.id,
+				folderUrl: null
+			});
+		}
+		for (const c of team.channels) {
+			if (channels.some((x) => !x.isPrimary && lower(x.name) === lower(c.name))) continue;
+			const res = (await client.get(
+				`/teams/${groupId}/channels?$filter=${encodeURIComponent(`displayName eq '${quote(c.name)}'`)}&$select=id,displayName,membershipType`
+			)) as { value?: { id: string; membershipType?: string }[] } | null;
+			const hit = res?.value?.[0];
+			if (!hit?.id) {
+				return fail(
+					`Den Kanal „${c.name}“ gibt es in diesem Team nicht. In einem übernommenen Team legt fileshift keine Kanäle an: Leg ihn in Teams an oder wähl einen vorhandenen.`
+				);
+			}
+			if (hit.membershipType && hit.membershipType !== 'standard') {
+				return fail(
+					`Der Kanal „${c.name}“ ist in diesem Team privat oder geteilt. Übernommen werden nur gewöhnliche Kanäle.`
+				);
+			}
+			channels.push({
+				rowId: null,
+				name: c.name,
+				isPrimary: false,
+				channelId: hit.id,
+				folderUrl: null
+			});
+		}
+
+		// Adressen der Dateiordner (braucht Files.Read.All; sonst von Hand)
+		let denied = false;
+		for (const c of channels) {
+			if (denied) break;
+			if (c.folderUrl) continue;
+			try {
+				const folder = (await client.get(
+					`/teams/${groupId}/channels/${encodeURIComponent(c.channelId)}/filesFolder?$select=webUrl`
+				)) as { webUrl?: string } | null;
+				if (folder?.webUrl && isSharePointUrl(folder.webUrl)) c.folderUrl = folder.webUrl;
+			} catch (err) {
+				if (err instanceof GraphError && err.status === 403) denied = true;
+				else if (!(err instanceof GraphError && err.status === 404)) throw err;
+			}
+		}
+
+		// Gibt es einen Zielordner am Ziel schon? Dann mischte sich die Kopie mit Vorhandenem
+		const taken: string[] = [];
+		let unchecked = denied;
+		const siteIds = new Map<string, string | null>();
+		// Nur für Zeilen, die noch nicht bereitgestellt sind: Was schon kopiert wird, liegt dort zu Recht
+		for (const m of rows.filter((r) => r.status === 'released')) {
+			if (unchecked) break;
+			const cName = lower(m.channelName ?? '');
+			const isDefault = cName === '' || cName === lower(DEFAULT_CHANNEL);
+			const channel = channels.find((c) => (isDefault ? c.isPrimary : lower(c.name) === cName));
+			const address = channel?.folderUrl ? splitFolderUrl(channel.folderUrl) : null;
+			if (!address) {
+				unchecked = true;
+				break;
+			}
+			try {
+				if (!siteIds.has(address.site)) {
+					const url = new URL(address.site);
+					const site = (await client.get(`/sites/${url.hostname}:${url.pathname}?$select=id`)) as {
+						id?: string;
+					} | null;
+					siteIds.set(address.site, site?.id ?? null);
+				}
+				const siteId = siteIds.get(address.site);
+				if (!siteId) {
+					unchecked = true;
+					break;
+				}
+				const path = joinFolders(address.folder, m.targetFolder ?? '');
+				await client.get(`/sites/${siteId}/drive/root:/${encodePath(path)}?$select=id`);
+				taken.push(`${channel!.name}/${m.targetFolder}`);
+			} catch (err) {
+				if (err instanceof GraphError && err.status === 404) continue;
+				unchecked = true;
+			}
+		}
+		if (taken.length > 0) {
+			return fail(
+				`Am Ziel gibt es schon: ${taken.join(', ')}. Wähl für diese Zeilen einen anderen Zielordner, damit sich die Kopie nicht mit Vorhandenem mischt.`
+			);
+		}
+
+		const row = await db.transaction(async (tx) => {
+			const made =
+				known ??
+				(
+					await tx
+						.insert(provisionedTeams)
+						.values({
+							name: team.name,
+							nameKey,
+							groupId,
+							status: 'ready',
+							adopted: true,
+							createdBy: actor
+						})
+						.returning()
+				)[0];
+			for (const c of channels) {
+				if (c.rowId) {
+					await tx
+						.update(provisionedChannels)
+						.set({ folderUrl: c.folderUrl })
+						.where(eq(provisionedChannels.id, c.rowId));
+				} else {
+					await tx.insert(provisionedChannels).values({
+						teamId: made.id,
+						name: c.name,
+						nameKey: lower(c.name),
+						type: 'standard',
+						isPrimary: c.isPrimary,
+						channelId: c.channelId,
+						folderUrl: c.folderUrl
+					});
+				}
+			}
+			return made;
+		});
+		await syncMappings(row.id, nameKey, true);
+		steps.push(
+			known
+				? 'Zeilen, Kanäle und Adressen sind abgeglichen. In Microsoft 365 wurde nichts geändert.'
+				: 'Das Team ist übernommen. In Microsoft 365 wurde nichts geändert.'
+		);
+		if (denied) {
+			steps.push(
+				'Die Adressen der Dateiordner ließen sich nicht lesen (dafür bräuchte die App Files.Read.All). Trag sie unten von Hand ein.'
+			);
+		}
+		if (unchecked) {
+			steps.push(
+				'Ob es die Zielordner am Ziel schon gibt, ließ sich nicht prüfen. Sieh bitte in Teams nach, bevor du kopierst.'
+			);
+		} else if (rows.some((r) => r.status === 'released')) {
+			steps.push('Die Zielordner gibt es am Ziel noch nicht.');
+		}
+		return { ok: true, steps, status: 'ready', error: null };
+	} catch (err) {
+		return fail(explain(err, 'Channel.ReadBasic.All'));
+	}
+}
+
+/**
+ * Nimmt die Übernahme zurück, solange noch nichts kopiert wird: Alle beteiligten Bereiche stehen
+ * auf „Vorbereitung“. Die Zeilen gehen auf „freigegeben“ zurück und verlieren ihre Zieladresse.
+ * In Microsoft 365 ändert sich nichts.
+ */
+export async function releaseAdoption(
+	name: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+	const db = getDb();
+	const nameKey = lower(name);
+	const [row] = await db
+		.select()
+		.from(provisionedTeams)
+		.where(and(eq(provisionedTeams.nameKey, nameKey), eq(provisionedTeams.kind, 'team')))
+		.limit(1);
+	if (!row?.adopted) return { ok: false, error: 'Dieses Team ist nicht übernommen.' };
+	const rows = await db
+		.select({ id: mappings.id, areaId: mappings.areaId })
+		.from(mappings)
+		.where(
+			and(eq(mappings.targetKind, 'team'), sql`lower(trim(${mappings.teamName})) = ${nameKey}`)
+		);
+	const late = await lateAreas(rows.map((r) => r.areaId));
+	if (late.length > 0) {
+		return {
+			ok: false,
+			error: `Der Umzug von ${late.map((a) => `„${a.name}“`).join(', ')} hat schon begonnen. Die Übernahme lässt sich nicht mehr zurücknehmen.`
+		};
+	}
+	await db.transaction(async (tx) => {
+		if (rows.length > 0) {
+			await tx
+				.update(mappings)
+				.set({ targetSiteUrl: null })
+				.where(
+					inArray(
+						mappings.id,
+						rows.map((r) => r.id)
+					)
+				);
+			await tx
+				.update(mappings)
+				.set({ status: 'released' })
+				.where(
+					and(
+						inArray(
+							mappings.id,
+							rows.map((r) => r.id)
+						),
+						eq(mappings.status, 'provisioned')
+					)
+				);
+		}
+		await tx.delete(provisionedTeams).where(eq(provisionedTeams.id, row.id));
+	});
+	return { ok: true };
+}
+
 export const ARCHIVE_LIBRARY = 'Dokumente';
 
 /** Kurzname für die E-Mail-Adresse der Gruppe: nur ASCII, ohne Leer- und Sonderzeichen. */
